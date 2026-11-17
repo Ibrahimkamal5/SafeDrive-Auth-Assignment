@@ -1,0 +1,43 @@
+# ===================== .NET (backend) =====================
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userprefs
+.vs/
+*.rsuser
+TestResults/
+*.log
+
+# Secrets — never commit real settings (use appsettings.Example.json)
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.pfx
+.env
+.env.*
+!.env.example
+
+# Uploaded files (photos) saved by the API at runtime
+backend/**/wwwroot/uploads/
+
+# ===================== Angular (frontend) =====================
+node_modules/
+.angular/
+dist/
+out-tsc/
+coverage/
+.sass-cache/
+npm-debug.log*
+yarn-error.log*
+
+# ===================== Editors / OS =====================
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
