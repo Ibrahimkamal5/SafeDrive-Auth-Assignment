@@ -4,4 +4,17 @@
 GET {{SafeDrive.API_HostAddress}}/openapi/v1.json
 Accept: application/json
 
+### Login (demo admin) - copy "token" from the response
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@safedrive.local",
+  "password": "SafeDrive@123"
+}
+
+### Current user - paste the token after "Bearer "
+GET {{SafeDrive.API_HostAddress}}/api/auth/me
+Authorization: Bearer <token>
+
 ###

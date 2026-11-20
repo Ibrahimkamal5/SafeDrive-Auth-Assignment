@@ -1,0 +1,49 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SafeDrive.API.Extensions;
+using SafeDrive.Core.DTOs.Auth;
+using SafeDrive.Core.Interfaces.Services;
+
+namespace SafeDrive.API.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+[Produces("application/json")]
+public sealed class AuthController : ControllerBase
+{
+    private readonly IAuthService _authService;
+
+    public AuthController(IAuthService authService)
+    {
+        _authService = authService;
+    }
+
+    /// <summary>Logs in with e-mail and password and returns a JWT (FR-02).</summary>
+    /// <response code="200">Valid credentials: token, expiry and the signed-in user.</response>
+    /// <response code="400">Missing or malformed e-mail / password.</response>
+    /// <response code="401">Wrong e-mail or password.</response>
+    /// <response code="403">The account is deactivated.</response>
+    [AllowAnonymous]
+    [HttpPost("login")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _authService.LoginAsync(request, cancellationToken);
+        return Ok(response);
+    }
+
+    /// <summary>Returns the user that owns the token — a quick way to test the token in Swagger.</summary>
+    /// <response code="200">The signed-in user.</response>
+    /// <response code="401">Missing, expired or invalid token.</response>
+    [HttpGet("me")]
+    [ProducesResponseType<UserSummaryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UserSummaryDto>> Me(CancellationToken cancellationToken)
+    {
+        var user = await _authService.GetCurrentUserAsync(User.GetUserId(), cancellationToken);
+        return Ok(user);
+    }
+}
