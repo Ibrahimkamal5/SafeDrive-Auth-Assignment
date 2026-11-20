@@ -50,12 +50,43 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
 
 1. Install the .NET 10 SDK, PostgreSQL and pgAdmin.
 2. Open `backend/SafeDrive04.slnx` in Visual Studio.
-3. Right-click `SafeDrive.API` → **Manage User Secrets**, and paste the settings from
-   `SafeDrive.API/appsettings.Example.json` with your own values (connection string, JWT key, SMTP).
-   Never put real secrets in `appsettings.json` and never commit them.
+3. Right-click `SafeDrive.API` → **Manage User Secrets** and paste your local settings
+   (use `SafeDrive.API/appsettings.Example.json` as the template). The minimum to start the API is:
+
+   ```json
+   {
+     "ConnectionStrings": {
+       "DefaultConnection": "Host=localhost;Port=5432;Database=safedrive;Username=postgres;Password=YOUR_PASSWORD"
+     }
+   }
+   ```
+
+   Secrets stay on your machine (the project has a shared `UserSecretsId`), never in `appsettings.json`.
 4. Set `SafeDrive.API` as the startup project, choose the `https` profile and press **F5**.
+   On startup the API applies all pending migrations, so the `safedrive` database and its tables are
+   created automatically together with the reference data (3 roles, 5 score rules).
 5. API: `https://localhost:7001` · OpenAPI document: `/openapi/v1.json`
    (Swagger UI with the JWT **Authorize** button is added under issue #1).
 
-The database is created by EF Core Code First migrations (issue #2). The SQL scripts in
-[`../database`](../database) are the reference design that the migrations must match.
+## Database and migrations (EF Core Code First)
+
+- Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`
+- `AppDbContext` and one Fluent API configuration per entity: `SafeDrive.Infra/Data`
+- Migrations: `SafeDrive.Infra/Data/Migrations`
+- Reference data (roles, score rules): `SafeDrive.Infra/Data/Seed/SeedData.cs`
+- The model mirrors the reference design in [`../database/01_schema.sql`](../database/01_schema.sql):
+  same table and column names, keys, unique indexes, check constraints and the partial unique index
+  that allows only one trip in progress per driver.
+
+Enums are stored as text (`'InProgress'`, `'High'`, ...) so the data stays readable in pgAdmin.
+
+**Changing the model** — after editing an entity or configuration, from the `backend` folder:
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <DescriptiveName> --project SafeDrive.Infra --startup-project SafeDrive.API --output-dir Data/Migrations
+```
+
+Then run the API: the new migration is applied on startup. Never edit or delete a migration that is
+already on `main`; add a new one instead. Generated migration files do not count toward contribution
+(brief §8.4), so keep model changes in the same pull request as the feature that needs them.
