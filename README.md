@@ -74,4 +74,14 @@ git config --global user.email "the-email-on-your-github-account@example.com"
 
 ## Demo logins
 
-_To be added with the seed data._
+Created automatically on the first run of the API (development / demo only). Password for all accounts: **`SafeDrive@123`**
+
+| Role | E-mail | Name |
+|---|---|---|
+| Admin | `admin@safedrive.local` | Fleet Administrator |
+| Safety Manager | `manager1@safedrive.local` | Lina Haddad |
+| Safety Manager | `manager2@safedrive.local` | Omar Khalil |
+| Driver | `driver1@safedrive.local` | Yousef Saleh |
+| Driver | `driver2@safedrive.local` | Hamza Nasser |
+
+More drivers, vehicles, trips and events are added to the seed by each feature owner.
