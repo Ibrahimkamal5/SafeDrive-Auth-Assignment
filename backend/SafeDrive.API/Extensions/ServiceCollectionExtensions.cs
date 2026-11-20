@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using SafeDrive.Infra.Data;
+
 namespace SafeDrive.API.Extensions;
 
 /// <summary>
@@ -21,11 +24,19 @@ public static class ServiceCollectionExtensions
     /// <summary>Repositories, DbContext and external integrations from SafeDrive.Infra.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Connection string 'DefaultConnection' is not configured. " +
+                "Right-click SafeDrive.API > Manage User Secrets and add it (see backend/README.md).");
+        }
+
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));   // #2
+
         // For example:
-        // services.AddDbContext<AppDbContext>(o =>
-        //     o.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));   // #2
-        // services.AddScoped<ITripRepository, TripRepository>();                       // #13 FR-10
-        // services.AddScoped<IEmailSender, SmtpEmailSender>();                         // #29 FR-24
+        // services.AddScoped<ITripRepository, TripRepository>();       // #13 FR-10
+        // services.AddScoped<IEmailSender, SmtpEmailSender>();         // #29 FR-24
         return services;
     }
 }

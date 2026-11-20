@@ -1,4 +1,5 @@
 using SafeDrive.API.Extensions;
+using SafeDrive.Infra.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,9 @@ builder.Services.AddCoreServices();                          // Service layer   
 builder.Services.AddInfrastructure(builder.Configuration);   // Repository layer (SafeDrive.Infra)
 
 var app = builder.Build();
+
+// Create / upgrade the database on startup (applies migrations + reference data).
+await app.Services.InitializeDatabaseAsync();
 
 if (app.Environment.IsDevelopment())
 {
