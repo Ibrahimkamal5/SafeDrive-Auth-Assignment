@@ -57,6 +57,9 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
    {
      "ConnectionStrings": {
        "DefaultConnection": "Host=localhost;Port=5432;Database=safedrive;Username=postgres;Password=YOUR_PASSWORD"
+     },
+     "Jwt": {
+       "Key": "A_LONG_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS"
      }
    }
    ```
@@ -64,10 +67,26 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
    Secrets stay on your machine (the project has a shared `UserSecretsId`), never in `appsettings.json`.
 4. Set `SafeDrive.API` as the startup project, choose the `https` profile and press **F5**.
    On startup the API applies all pending migrations, so the `safedrive` database and its tables are
-   created automatically together with the reference data (3 roles, 5 score rules).
+   created automatically together with the reference data (3 roles, 5 score rules) and the demo accounts.
 5. The browser opens **Swagger UI** at `https://localhost:7001/swagger`
    (OpenAPI document: `/openapi/v1.json`). To call protected endpoints, log in, copy the token,
    click **Authorize** and paste it — Swagger then sends `Authorization: Bearer <token>` on every request.
+
+## Authentication (JWT)
+
+- `POST /api/auth/login` with e-mail and password returns `{ token, expiresAt, user }` (FR-02).
+- Every other endpoint requires `Authorization: Bearer <token>`; without a valid token the API answers **401**.
+  This is the default for all controllers — mark an action `[AllowAnonymous]` only if it must be public.
+- Restrict by role with `[Authorize(Roles = RoleNames.Admin)]` or `[Authorize(Roles = RoleNames.Staff)]`
+  (`SafeDrive.Core/Common/RoleNames.cs`).
+- Read the current user in a controller with `User.GetUserId()` (`Extensions/ClaimsPrincipalExtensions.cs`).
+- Token claims: `sub` (user id), `email`, `name`, `role`, `must_change_password`. Lifetime: `Jwt:ExpiresMinutes`.
+- Passwords are hashed with PBKDF2 (ASP.NET Core Identity `PasswordHasher`); deactivated accounts get **403**.
+- Errors use RFC 7807 ProblemDetails. Services throw `NotFoundException`, `BadRequestException`,
+  `ConflictException`, `ForbiddenException` or `UnauthorizedException` (`SafeDrive.Core/Exceptions`) and
+  `GlobalExceptionHandler` turns them into 404 / 400 / 409 / 403 / 401.
+
+Demo logins are listed in the root [`README.md`](../README.md#demo-logins).
 
 ## Database and migrations (EF Core Code First)
 

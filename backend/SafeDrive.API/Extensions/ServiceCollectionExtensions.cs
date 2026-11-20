@@ -1,5 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using SafeDrive.Core.Interfaces.External;
+using SafeDrive.Core.Interfaces.Repositories;
+using SafeDrive.Core.Interfaces.Services;
+using SafeDrive.Core.Services;
 using SafeDrive.Infra.Data;
+using SafeDrive.Infra.External.Security;
+using SafeDrive.Infra.Repositories;
 
 namespace SafeDrive.API.Extensions;
 
@@ -15,6 +21,8 @@ public static class ServiceCollectionExtensions
     /// <summary>Business services from SafeDrive.Core (Service layer).</summary>
     public static IServiceCollection AddCoreServices(this IServiceCollection services)
     {
+        services.AddScoped<IAuthService, AuthService>();                // #5 FR-02
+
         // Each ticket owner registers their services here as features land, for example:
         // services.AddScoped<ITripService, TripService>();          // #13 FR-10
         // services.AddScoped<IScoringService, ScoringService>();    // #19 FR-15
@@ -33,6 +41,14 @@ public static class ServiceCollectionExtensions
         }
 
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));   // #2
+
+        // ---- Repositories ----
+        services.AddScoped<IUserRepository, UserRepository>();         // #5 FR-02
+
+        // ---- Security ----
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.AddSingleton<ITokenService, JwtTokenService>();       // #5 FR-02
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 
         // For example:
         // services.AddScoped<ITripRepository, TripRepository>();       // #13 FR-10

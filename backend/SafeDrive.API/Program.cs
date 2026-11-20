@@ -1,11 +1,15 @@
 using SafeDrive.API.Extensions;
+using SafeDrive.API.Middleware;
 using SafeDrive.Infra.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ---- Presentation (API) layer ----
 builder.Services.AddControllers();
-builder.Services.AddSafeDriveOpenApi();      // OpenAPI document + JWT "Authorize" button
+builder.Services.AddSafeDriveOpenApi();                       // OpenAPI document + JWT "Authorize" button
+builder.Services.AddProblemDetails();                         // RFC 7807 error bodies
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddJwtAuthentication(builder.Configuration); // JWT bearer, secure by default (#5)
 
 // ---- Onion layers wired by Dependency Injection ----
 builder.Services.AddCoreServices();                          // Service layer   (SafeDrive.Core)
@@ -13,8 +17,10 @@ builder.Services.AddInfrastructure(builder.Configuration);   // Repository layer
 
 var app = builder.Build();
 
-// Create / upgrade the database on startup (applies migrations + reference data).
+// Create / upgrade the database on startup (migrations + reference data + demo accounts).
 await app.Services.InitializeDatabaseAsync();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
@@ -23,6 +29,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();                        // serves wwwroot/uploads (profile and vehicle photos)
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
