@@ -65,8 +65,9 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
 4. Set `SafeDrive.API` as the startup project, choose the `https` profile and press **F5**.
    On startup the API applies all pending migrations, so the `safedrive` database and its tables are
    created automatically together with the reference data (3 roles, 5 score rules).
-5. API: `https://localhost:7001` · OpenAPI document: `/openapi/v1.json`
-   (Swagger UI with the JWT **Authorize** button is added under issue #1).
+5. The browser opens **Swagger UI** at `https://localhost:7001/swagger`
+   (OpenAPI document: `/openapi/v1.json`). To call protected endpoints, log in, copy the token,
+   click **Authorize** and paste it — Swagger then sends `Authorization: Bearer <token>` on every request.
 
 ## Database and migrations (EF Core Code First)
 

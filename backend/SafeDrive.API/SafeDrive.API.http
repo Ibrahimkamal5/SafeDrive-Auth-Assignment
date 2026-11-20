@@ -1,6 +1,7 @@
-@SafeDrive.API_HostAddress = http://localhost:5037
+@SafeDrive.API_HostAddress = https://localhost:7001
 
-GET {{SafeDrive.API_HostAddress}}/weatherforecast/
+### OpenAPI document (Development)
+GET {{SafeDrive.API_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###

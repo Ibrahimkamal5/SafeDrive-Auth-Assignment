@@ -5,7 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---- Presentation (API) layer ----
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();               // Swagger UI + JWT "Authorize" button: issue #1
+builder.Services.AddSafeDriveOpenApi();      // OpenAPI document + JWT "Authorize" button
 
 // ---- Onion layers wired by Dependency Injection ----
 builder.Services.AddCoreServices();                          // Service layer   (SafeDrive.Core)
@@ -18,7 +18,7 @@ await app.Services.InitializeDatabaseAsync();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSafeDriveSwagger();               // https://localhost:7001/swagger
 }
 
 app.UseHttpsRedirection();
