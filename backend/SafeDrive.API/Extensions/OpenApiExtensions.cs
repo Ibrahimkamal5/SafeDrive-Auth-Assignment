@@ -26,7 +26,8 @@ public static class OpenApiExtensions
 
     public static WebApplication UseSafeDriveSwagger(this WebApplication app)
     {
-        app.MapOpenApi();
+        // The document must stay reachable without a token (authorization is secure by default).
+        app.MapOpenApi().AllowAnonymous();
 
         app.UseSwaggerUI(options =>
         {
