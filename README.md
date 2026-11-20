@@ -20,22 +20,32 @@ watch driving events live, drivers can dispute wrong events, and high-risk drive
 
 ```
 safedrive-04/
-├── backend/    # ASP.NET Core API + driving simulator
-├── frontend/   # Angular app
-└── docs/       # brief, architecture, plan, presentation, erd.png, screenshots/
+├── backend/        ASP.NET Core Web API — open backend/SafeDrive04.slnx in Visual Studio
+│   ├── SafeDrive.Core/     entities, DTOs, interfaces, services (business rules)
+│   ├── SafeDrive.Infra/    EF Core DbContext, repositories, email, storage, security, reports
+│   └── SafeDrive.API/      controllers, SignalR hub, middleware, DI wiring
+├── database/       PostgreSQL reference design: schema scripts, ERD, table descriptions
+├── frontend/       Angular app — open in VS Code
+└── docs/           brief, plan, presentation, erd.png, screenshots/
 ```
+
+Backend architecture and run steps: [`backend/README.md`](backend/README.md) ·
+Database design: [`database/README.md`](database/README.md)
 
 ## Team
 
 | Member | Area (proposed, to be confirmed) | Requirements |
 |---|---|---|
 | Ashraf Awwad (team leader) | Repo & project setup, JWT & roles, interceptor & guards, user management, profile & photo, Swagger, seed & README coordination | FR-01 → FR-06 |
-| Anas Alnajjar | Vehicles & score rules, paginated lists, dashboard & charts, Excel/PDF export | FR-07 → FR-09, FR-25 → FR-28 |
-| Rasmi Ghanem | Trips & events, scoring engine, DriverScoreHistory, Hangfire jobs + admin trigger | FR-10 → FR-13, FR-15 → FR-18, §6.2 |
+| Anas Alnajar | Vehicles & score rules, paginated lists, dashboard & charts, Excel/PDF export | FR-07 → FR-09, FR-25 → FR-28 |
+| Rasmi Mohammed Ghanem | Trips & events, scoring engine, DriverScoreHistory, Hangfire jobs + admin trigger | FR-10 → FR-13, FR-15 → FR-18, §6.2 |
 | Ibrahim Kamal | Driving simulator, live monitoring with SignalR, Leaflet maps, trip details page | FR-11 (simulator), FR-14, FR-19, §6.1 |
-| Aya Jayyousi | Disputes & coaching workflows, notifications + counter, emails & weekly scorecard | FR-20 → FR-24 |
+| Aya Akram Al-Jayousi | Disputes & coaching workflows, notifications + counter, emails & weekly scorecard | FR-20 → FR-24 |
 
 ## How we work on GitHub
+
+Full terminal commands (clone, branch, commit, push, pull request, review): **[CONTRIBUTING.md](CONTRIBUTING.md)**
+
 
 1. **Every task is an issue** whose title starts with the requirement ID, e.g. `FR-18 Calculate the trip score`.
    Assign it to yourself and add a label (`backend`, `frontend`, `bug`).
@@ -56,7 +66,11 @@ git config --global user.email "the-email-on-your-github-account@example.com"
 
 ## Setup
 
-_To be completed as the project is built: database, secrets (`appsettings.Example.json`), backend, frontend._
+1. **Database:** install PostgreSQL and pgAdmin. The database is created by EF Core migrations (issue #2).
+2. **Secrets:** copy the settings from `backend/SafeDrive.API/appsettings.Example.json` into
+   *Manage User Secrets* of `SafeDrive.API` with your own values. Never commit real secrets.
+3. **Backend:** open `backend/SafeDrive04.slnx`, set `SafeDrive.API` as startup project, run the `https` profile.
+4. **Frontend:** _added with the Angular app (issue #1)._
 
 ## Demo logins
 

@@ -21,8 +21,9 @@ secrets.json
 .env.*
 !.env.example
 
-# Uploaded files (photos) saved by the API at runtime
-backend/**/wwwroot/uploads/
+# Uploaded files (photos) saved by the API at runtime (keep the empty folder)
+backend/**/wwwroot/uploads/*
+!backend/**/wwwroot/uploads/.gitkeep
 
 # ===================== Angular (frontend) =====================
 node_modules/
