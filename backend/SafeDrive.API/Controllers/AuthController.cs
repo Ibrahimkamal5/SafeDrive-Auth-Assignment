@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SafeDrive.API.Extensions;
+using SafeDrive.API.Filters;
 using SafeDrive.Core.DTOs.Auth;
 using SafeDrive.Core.Interfaces.Services;
 
@@ -39,11 +40,30 @@ public sealed class AuthController : ControllerBase
     /// <response code="200">The signed-in user.</response>
     /// <response code="401">Missing, expired or invalid token.</response>
     [HttpGet("me")]
+    [AllowPendingPasswordChange]
     [ProducesResponseType<UserSummaryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserSummaryDto>> Me(CancellationToken cancellationToken)
     {
         var user = await _authService.GetCurrentUserAsync(User.GetUserId(), cancellationToken);
         return Ok(user);
+    }
+
+    /// <summary>
+    /// Replaces the signed-in user's password. Required at first login for accounts created by the Admin
+    /// with a temporary password (FR-01). Returns a new token: use it instead of the old one.
+    /// </summary>
+    /// <response code="200">Password changed: new token, expiry and the user (mustChangePassword = false).</response>
+    /// <response code="400">Weak new password, wrong current password, or the same password again.</response>
+    /// <response code="401">Missing, expired or invalid token.</response>
+    [HttpPost("change-password")]
+    [AllowPendingPasswordChange]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<LoginResponse>> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _authService.ChangePasswordAsync(User.GetUserId(), request, cancellationToken);
+        return Ok(response);
     }
 }

@@ -1,11 +1,13 @@
 using SafeDrive.API.Extensions;
+using SafeDrive.API.Filters;
 using SafeDrive.API.Middleware;
 using SafeDrive.Infra.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ---- Presentation (API) layer ----
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    options.Filters.Add<PasswordChangeRequiredFilter>());       // temporary password must be changed first (#4)
 builder.Services.AddSafeDriveOpenApi();                       // OpenAPI document + JWT "Authorize" button
 builder.Services.AddProblemDetails();                         // RFC 7807 error bodies
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

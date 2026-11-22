@@ -9,4 +9,10 @@ public interface IAuthService
 
     /// <summary>Returns the signed-in user.</summary>
     Task<UserSummaryDto> GetCurrentUserAsync(int userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces the signed-in user's password, clears <c>MustChangePassword</c> (FR-01) and returns
+    /// a fresh token that no longer carries the "password change required" flag.
+    /// </summary>
+    Task<LoginResponse> ChangePasswordAsync(int userId, ChangePasswordRequest request, CancellationToken cancellationToken = default);
 }
