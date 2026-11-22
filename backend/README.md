@@ -88,6 +88,20 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
 
 Demo logins are listed in the root [`README.md`](../README.md#demo-logins).
 
+## User accounts and temporary passwords (FR-01)
+
+- `POST /api/users` (Admin only) creates an account with full name, e-mail, phone, role and a temporary password.
+  E-mail is unique (**409** if taken). Drivers may also get a licence number (unique) and a join date (defaults to today).
+- New accounts have `MustChangePassword = true`. After logging in with the temporary password the user calls
+  `POST /api/auth/change-password` with the current and the new password, and receives a **new token**.
+- Until then the token carries `must_change_password = true` and every endpoint answers
+  **403 "Password change required"**, except `GET /api/auth/me` and `POST /api/auth/change-password`.
+  This is enforced globally by `Filters/PasswordChangeRequiredFilter.cs`; to let such a user call another
+  action, mark it `[AllowPendingPasswordChange]`.
+- Password rule (`SafeDrive.Core/Common/PasswordPolicy.cs`): 8-100 characters with an upper-case letter,
+  a lower-case letter and a digit.
+- A unique-index violation that slips past the service checks is also returned as **409** by `GlobalExceptionHandler`.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`

@@ -1,20 +1,205 @@
 @SafeDrive.API_HostAddress = https://localhost:7001
+@DemoPassword = SafeDrive@123
 
-### OpenAPI document (Development)
+### 1) OpenAPI document - anonymous access (expected 200)
 GET {{SafeDrive.API_HostAddress}}/openapi/v1.json
 Accept: application/json
 
-### Login (demo admin) - copy "token" from the response
+### 2) Login - Admin (expected 200 + token, role = Admin)
+# @name loginAdmin
 POST {{SafeDrive.API_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
   "email": "admin@safedrive.local",
-  "password": "SafeDrive@123"
+  "password": "{{DemoPassword}}"
 }
 
-### Current user - paste the token after "Bearer "
+### 3) Login - Safety Manager (expected 200, role = SafetyManager)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager1@safedrive.local",
+  "password": "{{DemoPassword}}"
+}
+
+### 4) Login - Driver (expected 200, role = Driver)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver1@safedrive.local",
+  "password": "{{DemoPassword}}"
+}
+
+### 5) Login - email is case-insensitive (expected 200)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ADMIN@SafeDrive.Local",
+  "password": "{{DemoPassword}}"
+}
+
+### 6) Login - wrong password (expected 401)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@safedrive.local",
+  "password": "WrongPassword!1"
+}
+
+### 7) Login - unknown email (expected 401, same message as wrong password)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody@safedrive.local",
+  "password": "{{DemoPassword}}"
+}
+
+### 8) Login - invalid email format (expected 400 validation problem)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "{{DemoPassword}}"
+}
+
+### 9) Current user - no token (expected 401)
 GET {{SafeDrive.API_HostAddress}}/api/auth/me
-Authorization: Bearer <token>
+
+### 10) Current user - invalid token (expected 401)
+GET {{SafeDrive.API_HostAddress}}/api/auth/me
+Authorization: Bearer invalid.token.value
+
+### 11) Current user - Admin token from request 2 (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/auth/me
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+# ===================== FR-01 Admin creates accounts (#4) =====================
+
+### 12) Admin creates a driver with a temporary password (expected 201, mustChangePassword = true)
+# @name createDriver
+POST {{SafeDrive.API_HostAddress}}/api/users
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Khaled Mansour",
+  "email": "khaled.{{$randomInt 10000 99999}}@safedrive.local",
+  "phoneNumber": "0791234567",
+  "role": "Driver",
+  "temporaryPassword": "Temp@1234",
+  "licenceNumber": "DL-{{$randomInt 200000 999999}}"
+}
+
+### 13) Get the new user by id (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/users/{{createDriver.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 14) Same e-mail again (expected 409)
+POST {{SafeDrive.API_HostAddress}}/api/users
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Duplicate Email",
+  "email": "{{createDriver.response.body.$.email}}",
+  "phoneNumber": "0791234568",
+  "role": "Driver",
+  "temporaryPassword": "Temp@1234"
+}
+
+### 15) Invalid input: weak password and unknown role (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/users
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Bad Input",
+  "email": "bad.input@safedrive.local",
+  "phoneNumber": "0791234569",
+  "role": "Owner",
+  "temporaryPassword": "123"
+}
+
+### 16) A non-admin cannot create accounts (expected 403)
+# @name loginDriver
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver1@safedrive.local",
+  "password": "{{DemoPassword}}"
+}
+
+###
+POST {{SafeDrive.API_HostAddress}}/api/users
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Not Allowed",
+  "email": "not.allowed@safedrive.local",
+  "phoneNumber": "0791234570",
+  "role": "Driver",
+  "temporaryPassword": "Temp@1234"
+}
+
+### 17) Admin creates another Admin with a temporary password (expected 201)
+# @name createAdmin
+POST {{SafeDrive.API_HostAddress}}/api/users
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Sara Odeh",
+  "email": "sara.{{$randomInt 10000 99999}}@safedrive.local",
+  "phoneNumber": "+962791112233",
+  "role": "Admin",
+  "temporaryPassword": "Temp@1234"
+}
+
+### 18) The new admin logs in with the temporary password (expected 200, mustChangePassword = true)
+# @name loginNewUser
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{createAdmin.response.body.$.email}}",
+  "password": "Temp@1234"
+}
+
+### 19) Before changing the password, other endpoints are blocked (expected 403 "Password change required")
+GET {{SafeDrive.API_HostAddress}}/api/users/1
+Authorization: Bearer {{loginNewUser.response.body.$.token}}
+
+### 20) Change the temporary password (expected 200 + new token, mustChangePassword = false)
+# @name changePassword
+POST {{SafeDrive.API_HostAddress}}/api/auth/change-password
+Authorization: Bearer {{loginNewUser.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Temp@1234",
+  "newPassword": "MyNewPass1"
+}
+
+### 21) With the new token the same endpoint works (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/users/1
+Authorization: Bearer {{changePassword.response.body.$.token}}
+
+### 22) Log in with the new password (expected 200, mustChangePassword = false)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{createAdmin.response.body.$.email}}",
+  "password": "MyNewPass1"
+}
 
 ###
