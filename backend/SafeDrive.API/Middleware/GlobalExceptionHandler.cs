@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SafeDrive.Core.Exceptions;
 
 namespace SafeDrive.API.Middleware;
@@ -29,6 +31,9 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),
             NotFoundException => (StatusCodes.Status404NotFound, "Not found"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
+            // Safety net for races the service checks cannot see (two requests with the same e-mail at once).
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
+                => (StatusCodes.Status409Conflict, "Conflict"),
             _ => (StatusCodes.Status500InternalServerError, "Server error")
         };
 
@@ -47,7 +52,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             {
                 Status = status,
                 Title = title,
-                Detail = exception is AppException ? exception.Message : "An unexpected error occurred."
+                Detail = exception switch
+                {
+                    AppException => exception.Message,
+                    DbUpdateException when status == StatusCodes.Status409Conflict => "A record with the same unique value already exists.",
+                    _ => "An unexpected error occurred."
+                }
             }
         });
     }
