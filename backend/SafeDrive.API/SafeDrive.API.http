@@ -202,4 +202,49 @@ Content-Type: application/json
   "password": "MyNewPass1"
 }
 
+# ===================== FR-06 Admin manages users (#9) =====================
+
+### 23) List users: first page, sorted by name (expected 200 + items, totalCount, totalPages)
+GET {{SafeDrive.API_HostAddress}}/api/users?page=1&pageSize=10&sortBy=name
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 24) Search by name, e-mail or phone (expected 200, only matching users)
+GET {{SafeDrive.API_HostAddress}}/api/users?search=ibrahim
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 25) Filter by role and status, newest first (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/users?role=Driver&isActive=true&sortBy=createdAt&sortDirection=desc
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 26) Invalid paging / sorting (expected 400)
+GET {{SafeDrive.API_HostAddress}}/api/users?pageSize=500&sortBy=password
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 27) Change the role of the driver created in request 12 to SafetyManager (expected 200, licence cleared)
+PUT {{SafeDrive.API_HostAddress}}/api/users/{{createDriver.response.body.$.id}}/role
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "role": "SafetyManager"
+}
+
+### 28) Deactivate that account (expected 200, isActive = false; the user can no longer log in)
+PUT {{SafeDrive.API_HostAddress}}/api/users/{{createDriver.response.body.$.id}}/status
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 29) The Admin cannot deactivate their own account (expected 400)
+PUT {{SafeDrive.API_HostAddress}}/api/users/{{loginAdmin.response.body.$.user.id}}/status
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
 ###

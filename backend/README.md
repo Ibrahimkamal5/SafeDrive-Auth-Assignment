@@ -102,6 +102,28 @@ Demo logins are listed in the root [`README.md`](../README.md#demo-logins).
   a lower-case letter and a digit.
 - A unique-index violation that slips past the service checks is also returned as **409** by `GlobalExceptionHandler`.
 
+## User management (FR-06)
+
+All endpoints are Admin only.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/users` | Paged list. Query: `search` (name, e-mail or phone), `role`, `isActive`, `sortBy` (`name`, `email`, `role`, `createdAt`, `score`), `sortDirection` (`asc` / `desc`), `page`, `pageSize` (max 100) |
+| `GET /api/users/{id}` | One account |
+| `PUT /api/users/{id}/role` | `{ "role": "SafetyManager" }`. Moving a driver to another role clears the driver-only fields; trips stay in history |
+| `PUT /api/users/{id}/status` | `{ "isActive": false }` deactivates, `true` reactivates |
+
+Rules: an Admin cannot change their own role or deactivate their own account (**400**), and the system always
+keeps at least one active Admin (**409**). A deactivated user gets **403** at login.
+
+**Tokens are re-checked on every request** (`AuthenticationExtensions.RejectStaleTokensAsync`): if the account
+was deactivated or its role changed after the token was issued, the request gets **401** and the client must log
+in again. This costs one primary-key lookup per request.
+
+**Paging for every list:** inherit the query class from `Core/Common/PagedQuery` (`page`, `pageSize`) and return
+`Core/Common/PagedResult<T>` (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`,
+`hasPreviousPage`). Break ties by `Id` in the same direction as the sort so pages never overlap and `desc` is the exact reverse of `asc`.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`
