@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IAuthService, AuthService>();                // #5 FR-02
         services.AddScoped<IUserService, UserService>();                // #4 FR-01
+        services.AddScoped<IScoreRuleService, ScoreRuleService>();      // #11 FR-08
 
         // Each ticket owner registers their services here as features land, for example:
         // services.AddScoped<ITripService, TripService>();          // #13 FR-10
@@ -46,6 +47,7 @@ public static class ServiceCollectionExtensions
         // ---- Repositories ----
         services.AddScoped<IUserRepository, UserRepository>();         // #5 FR-02
         services.AddScoped<IRoleRepository, RoleRepository>();         // #4 FR-01
+        services.AddScoped<IScoreRuleRepository, ScoreRuleRepository>(); // #11 FR-08
 
         // ---- Security ----
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
