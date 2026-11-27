@@ -34,13 +34,22 @@ Database design: [`database/README.md`](database/README.md)
 
 ## Team
 
-| Member | Area (proposed, to be confirmed) | Requirements |
-|---|---|---|
-| Ashraf Awwad (team leader) | Repo & project setup, JWT & roles, interceptor & guards, user management, profile & photo, Swagger, seed & README coordination | FR-01 → FR-06 |
-| Anas Alnajar | Vehicles & score rules, paginated lists, dashboard & charts, Excel/PDF export | FR-07 → FR-09, FR-25 → FR-28 |
-| Rasmi Mohammed Ghanem | Trips & events, scoring engine, DriverScoreHistory, Hangfire jobs + admin trigger | FR-10 → FR-13, FR-15 → FR-18, §6.2 |
-| Ibrahim Kamal | Driving simulator, live monitoring with SignalR, Leaflet maps, trip details page | FR-11 (simulator), FR-14, FR-19, §6.1 |
-| Aya Akram Al-Jayousi | Disputes & coaching workflows, notifications + counter, emails & weekly scorecard | FR-20 → FR-24 |
+Every issue is assigned to its owner on GitHub and tracked on the **SafeDrive-04 Board**.
+
+| Member | GitHub | Area | Requirements (issues) |
+|---|---|---|---|
+| Ashraf Awwad (team leader) | `AshrafAwwad96` | Project setup & API contract, authentication & roles, user management, profile & photo, score rules, Hangfire jobs, Angular core (interceptor, guards), documentation | FR-01 → FR-06, FR-08, §6.2 (#1 – #9, #11, #23, #34) |
+| Anas Alnajjar | `anas-alnajjar98` | Trips & driving events, driving simulator, paginated lists, trip list & details with map, trip score | FR-09 → FR-15 (#12 – #19) |
+| Ibrahim Kamal | `Ibrahimkamal5` | Vehicles, driver 30-day score, risk levels | FR-07, FR-16, FR-17 (#10, #20, #21) |
+| Rasmi Ghanem | `arim0l0lm-create` | Dashboard KPI cards & charts, driver scorecard, Excel / PDF export | FR-25 → FR-28 (#30 – #33) |
+| Aya Al-Jayousi | `ayajayousi02` | Disputes & coaching workflows, notifications + unread counter, emails & weekly scorecard | FR-20 → FR-24 (#25 – #29) |
+
+**Shared work (Ashraf + Anas):** score recalculation triggers & `DriverScoreHistory` (FR-18, #22) and live
+monitoring with SignalR (FR-19, #24).
+
+**Critical path:** trips and events (#13, #14) → trip score (#19) → driver score and risk level (#20, #21)
+→ recalculation and history (#22) → dashboard, scorecard and export (#30 – #33). Notifications (#29) are
+used by disputes, coaching and the Hangfire jobs, so they are built early.
 
 ## How we work on GitHub
 
@@ -74,14 +83,15 @@ git config --global user.email "the-email-on-your-github-account@example.com"
 
 ## Demo logins
 
-Created automatically on the first run of the API (development / demo only). Password for all accounts: **`SafeDrive@123`**
+Created automatically when the API starts (development / demo only). The accounts use the team members'
+names; the e-mail shows the role. Password for all accounts: **`SafeDrive@123`**
 
 | Role | E-mail | Name |
 |---|---|---|
-| Admin | `admin@safedrive.local` | Fleet Administrator |
-| Safety Manager | `manager1@safedrive.local` | Lina Haddad |
-| Safety Manager | `manager2@safedrive.local` | Omar Khalil |
-| Driver | `driver1@safedrive.local` | Yousef Saleh |
-| Driver | `driver2@safedrive.local` | Hamza Nasser |
+| Admin | `admin@safedrive.local` | Ashraf Awwad |
+| Safety Manager | `manager1@safedrive.local` | Anas Alnajjar |
+| Safety Manager | `manager2@safedrive.local` | Rasmi Ghanem |
+| Driver | `driver1@safedrive.local` | Ibrahim Kamal |
+| Driver | `driver2@safedrive.local` | Aya Al-Jayousi |
 
 More drivers, vehicles, trips and events are added to the seed by each feature owner.

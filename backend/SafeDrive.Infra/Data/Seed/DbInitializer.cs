@@ -30,46 +30,60 @@ public static class DbInitializer
         await SeedDemoAccountsAsync(db, passwordHasher, logger, cancellationToken);
     }
 
+    /// <summary>
+    /// Creates the demo accounts that are missing and keeps the names of existing ones in line with
+    /// <see cref="DemoAccounts.All"/>, so every teammate's local database shows the same demo data.
+    /// Passwords and any other data a user changed are left untouched.
+    /// </summary>
     private static async Task SeedDemoAccountsAsync(AppDbContext db, IPasswordHasher passwordHasher, ILogger logger, CancellationToken cancellationToken)
     {
-        if (await db.Users.AnyAsync(cancellationToken))
+        var emails = DemoAccounts.All.Select(a => a.Email).ToList();
+        var existing = await db.Users
+            .Where(u => emails.Contains(u.Email))
+            .ToDictionaryAsync(u => u.Email, cancellationToken);
+
+        string? passwordHash = null;
+        var created = 0;
+        var renamed = 0;
+
+        foreach (var account in DemoAccounts.All)
+        {
+            if (existing.TryGetValue(account.Email, out var user))
+            {
+                if (user.FullName != account.FullName)
+                {
+                    user.FullName = account.FullName;
+                    renamed++;
+                }
+
+                continue;
+            }
+
+            passwordHash ??= passwordHasher.Hash(DemoAccounts.Password);
+            db.Users.Add(new User
+            {
+                RoleId = account.RoleId,
+                FullName = account.FullName,
+                Email = account.Email,
+                PhoneNumber = account.PhoneNumber,
+                PasswordHash = passwordHash,
+                MustChangePassword = false,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                LicenceNumber = account.LicenceNumber,
+                JoinedAt = account.JoinedMonthsAgo is int months
+                    ? DateTime.SpecifyKind(DateTime.UtcNow.Date.AddMonths(-months), DateTimeKind.Utc)
+                    : null
+            });
+            created++;
+        }
+
+        if (created == 0 && renamed == 0)
         {
             return;
         }
 
-        var passwordHash = passwordHasher.Hash(DemoAccounts.Password);
-        var joined = DateTime.UtcNow.Date.AddMonths(-6);
-
-        db.Users.AddRange(
-            new User
-            {
-                RoleId = SeedData.AdminRoleId, FullName = "Fleet Administrator", Email = DemoAccounts.AdminEmail,
-                PhoneNumber = "0790000001", PasswordHash = passwordHash, MustChangePassword = false
-            },
-            new User
-            {
-                RoleId = SeedData.SafetyManagerRoleId, FullName = "Lina Haddad", Email = DemoAccounts.Manager1Email,
-                PhoneNumber = "0790000002", PasswordHash = passwordHash, MustChangePassword = false
-            },
-            new User
-            {
-                RoleId = SeedData.SafetyManagerRoleId, FullName = "Omar Khalil", Email = DemoAccounts.Manager2Email,
-                PhoneNumber = "0790000003", PasswordHash = passwordHash, MustChangePassword = false
-            },
-            new User
-            {
-                RoleId = SeedData.DriverRoleId, FullName = "Yousef Saleh", Email = DemoAccounts.Driver1Email,
-                PhoneNumber = "0790000004", PasswordHash = passwordHash, MustChangePassword = false,
-                LicenceNumber = "DL-100001", JoinedAt = joined
-            },
-            new User
-            {
-                RoleId = SeedData.DriverRoleId, FullName = "Hamza Nasser", Email = DemoAccounts.Driver2Email,
-                PhoneNumber = "0790000005", PasswordHash = passwordHash, MustChangePassword = false,
-                LicenceNumber = "DL-100002", JoinedAt = joined.AddMonths(2)
-            });
-
         await db.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Seeded demo accounts (admin, 2 safety managers, 2 drivers).");
+        logger.LogInformation("Demo accounts: {Created} created, {Renamed} renamed.", created, renamed);
     }
 }
