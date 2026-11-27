@@ -247,4 +247,40 @@ Content-Type: application/json
   "isActive": false
 }
 
+# ===================== FR-08 Admin manages score rules (#11) =====================
+
+### 30) List the score rules (expected 200, five rules)
+GET {{SafeDrive.API_HostAddress}}/api/score-rules
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 31) Change Speeding to 12 points (expected 200, updatedAt changes)
+PUT {{SafeDrive.API_HostAddress}}/api/score-rules/1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "penaltyPoints": 12,
+  "isActive": true
+}
+
+### 32) Points outside 0 - 100 (expected 400)
+PUT {{SafeDrive.API_HostAddress}}/api/score-rules/1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "penaltyPoints": 150,
+  "isActive": true
+}
+
+### 33) Restore the suggested value for Speeding (expected 200)
+PUT {{SafeDrive.API_HostAddress}}/api/score-rules/1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "penaltyPoints": 10,
+  "isActive": true
+}
+
 ###

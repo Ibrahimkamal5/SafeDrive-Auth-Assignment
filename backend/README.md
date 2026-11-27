@@ -124,6 +124,22 @@ in again. This costs one primary-key lookup per request.
 `Core/Common/PagedResult<T>` (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`,
 `hasPreviousPage`). Break ties by `Id` in the same direction as the sort so pages never overlap and `desc` is the exact reverse of `asc`.
 
+## Score rules (FR-08)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `GET /api/score-rules` | Admin, Safety Manager | The five rules (one per event type), ordered by id |
+| `GET /api/score-rules/{id}` | Admin, Safety Manager | One rule |
+| `PUT /api/score-rules/{id}` | Admin | `{ "penaltyPoints": 12, "isActive": true }`, points 0 - 100 |
+
+There is no create or delete: the five event types are fixed and seeded with the database. Saving the same
+values again does not change `UpdatedAt`.
+
+**For score calculation (FR-15):** call `IScoreRuleService.GetPenaltyTableAsync()` when a score is calculated.
+It returns the current points for every event type (an inactive rule counts **0**); multiply by the severity
+(Low ×1, Medium ×2, High ×3). Because the table is read at calculation time, a rule change affects only scores
+calculated from then on, and trip scores already stored keep their value.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`
