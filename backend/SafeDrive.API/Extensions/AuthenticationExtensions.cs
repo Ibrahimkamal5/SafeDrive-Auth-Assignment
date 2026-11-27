@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using SafeDrive.Core.Common;
+using SafeDrive.Core.Interfaces.Repositories;
 using SafeDrive.Infra.External.Security;
 
 namespace SafeDrive.API.Extensions;
@@ -42,6 +43,10 @@ public static class AuthenticationExtensions
                     NameClaimType = SafeDriveClaims.Name,
                     RoleClaimType = SafeDriveClaims.Role   // makes [Authorize(Roles = RoleNames.Admin)] work
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = RejectStaleTokensAsync
+                };
             });
 
         services.AddAuthorization(options =>
@@ -52,5 +57,34 @@ public static class AuthenticationExtensions
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// FR-06: a token stays valid for its whole lifetime, so a deactivated account or a changed role would
+    /// otherwise keep working until it expires. Each request re-checks the account (one primary-key lookup):
+    /// deactivated, deleted, or role changed since the token was issued → 401, and the client logs in again.
+    /// </summary>
+    private static async Task RejectStaleTokensAsync(TokenValidatedContext context)
+    {
+        var principal = context.Principal;
+        if (!int.TryParse(principal?.FindFirst(SafeDriveClaims.UserId)?.Value, out var userId))
+        {
+            context.Fail("The token has no valid user id.");
+            return;
+        }
+
+        var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+        var state = await users.GetAccessStateAsync(userId, context.HttpContext.RequestAborted);
+
+        if (state is null || !state.IsActive)
+        {
+            context.Fail("The account no longer exists or has been deactivated.");
+            return;
+        }
+
+        if (!string.Equals(state.Role, principal!.FindFirst(SafeDriveClaims.Role)?.Value, StringComparison.Ordinal))
+        {
+            context.Fail("The account role has changed. Log in again.");
+        }
     }
 }
