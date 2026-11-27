@@ -75,6 +75,91 @@ public sealed class UserService : IUserService
         return UserDto.From(user);
     }
 
+    public async Task<PagedResult<UserDto>> SearchAsync(UserQuery query, CancellationToken cancellationToken = default)
+    {
+        var page = await _users.SearchAsync(query, cancellationToken);
+        return page.Map(UserDto.From);
+    }
+
+    public async Task<UserDto> ChangeRoleAsync(int actorId, int userId, ChangeRoleRequest request, CancellationToken cancellationToken = default)
+    {
+        if (actorId == userId)
+        {
+            throw new BadRequestException("You cannot change your own role.");
+        }
+
+        var user = await _users.GetByIdAsync(userId, cancellationToken)
+                   ?? throw new NotFoundException($"User {userId} was not found.");
+
+        if (user.Role.Name == request.Role)
+        {
+            return UserDto.From(user);   // nothing to change; the call is idempotent
+        }
+
+        var role = await _roles.GetByNameAsync(request.Role, cancellationToken)
+                   ?? throw new BadRequestException("Role must be Admin, SafetyManager or Driver.");
+
+        if (user.Role.Name == RoleNames.Admin && user.IsActive)
+        {
+            await EnsureAnotherActiveAdminAsync(cancellationToken);
+        }
+
+        var wasDriver = user.Role.Name == RoleNames.Driver;
+        user.Role = role;
+
+        if (role.Name == RoleNames.Driver)
+        {
+            user.JoinedAt ??= DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
+        }
+        else if (wasDriver)
+        {
+            // Driver-only fields are null for the other roles (see User). Trips stay in history.
+            user.LicenceNumber = null;
+            user.JoinedAt = null;
+            user.CurrentScore = null;
+            user.RiskLevel = null;
+        }
+
+        await _users.SaveChangesAsync(cancellationToken);
+        return UserDto.From(user);
+    }
+
+    public async Task<UserDto> ChangeStatusAsync(int actorId, int userId, ChangeStatusRequest request, CancellationToken cancellationToken = default)
+    {
+        var activate = request.IsActive!.Value;   // [Required] on the DTO guarantees a value
+
+        if (actorId == userId && !activate)
+        {
+            throw new BadRequestException("You cannot deactivate your own account.");
+        }
+
+        var user = await _users.GetByIdAsync(userId, cancellationToken)
+                   ?? throw new NotFoundException($"User {userId} was not found.");
+
+        if (user.IsActive == activate)
+        {
+            return UserDto.From(user);   // already in the requested state
+        }
+
+        if (!activate && user.Role.Name == RoleNames.Admin)
+        {
+            await EnsureAnotherActiveAdminAsync(cancellationToken);
+        }
+
+        user.IsActive = activate;
+        await _users.SaveChangesAsync(cancellationToken);
+        return UserDto.From(user);
+    }
+
+    /// <summary>The system must always keep at least one active Admin who can manage accounts.</summary>
+    private async Task EnsureAnotherActiveAdminAsync(CancellationToken cancellationToken)
+    {
+        if (await _users.CountActiveAdminsAsync(cancellationToken) <= 1)
+        {
+            throw new ConflictException("The system must keep at least one active Admin.");
+        }
+    }
+
     /// <summary>Stores the join date as a UTC date (PostgreSQL timestamptz needs UTC); never in the future.</summary>
     private static DateTime ResolveJoinedAt(DateTime? joinedAt)
     {
