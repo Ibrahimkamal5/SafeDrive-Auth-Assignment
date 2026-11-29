@@ -1,0 +1,31 @@
+/*
+ * Global styles for every page. Bootstrap 5 is loaded first from angular.json ("styles" array);
+ * this file adds the SafeDrive colors on top of it. Component styles stay in each component's .css file.
+ */
+
+:root {
+  --sd-primary: #1d4ed8;
+  --sd-primary-soft: #e8efff;
+  --sd-bg: #f5f7fb;
+
+  /* Bootstrap uses these variables, so buttons, links and badges follow the SafeDrive color. */
+  --bs-primary: #1d4ed8;
+  --bs-primary-rgb: 29, 78, 216;
+  --bs-link-color: #1d4ed8;
+  --bs-link-color-rgb: 29, 78, 216;
+  --bs-link-hover-color: #1e40af;
+  --bs-body-bg: var(--sd-bg);
+}
+
+body {
+  background: var(--sd-bg);
+}
+
+.btn-primary {
+  --bs-btn-bg: #1d4ed8;
+  --bs-btn-border-color: #1d4ed8;
+  --bs-btn-hover-bg: #1e40af;
+  --bs-btn-hover-border-color: #1e40af;
+  --bs-btn-active-bg: #1e3a8a;
+  --bs-btn-active-border-color: #1e3a8a;
+}

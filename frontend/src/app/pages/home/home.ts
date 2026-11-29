@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { apiErrorMessage } from '../../core/http/api-error';
+import { apiErrorMessage } from '../../helpers/api-error';
 
 type ApiState =
   | { kind: 'checking' }
@@ -15,8 +15,9 @@ interface OpenApiInfo {
 /** Start page. Until the role dashboards exist it shows whether the Angular app can reach the API. */
 @Component({
   selector: 'app-home',
+  imports: [],
   templateUrl: './home.html',
-  styleUrl: './home.scss',
+  styleUrl: './home.css',
 })
 export class Home implements OnInit {
   private readonly http = inject(HttpClient);

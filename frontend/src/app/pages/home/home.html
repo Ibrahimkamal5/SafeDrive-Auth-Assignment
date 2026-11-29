@@ -1,0 +1,32 @@
+<section class="mb-4">
+  <h1 class="fw-bold mb-2">SafeDrive</h1>
+  <p class="lead text-body-secondary mb-0">
+    Fair, evidence-based driver safety: trip scores, 30-day driver scores and risk levels, live monitoring,
+    disputes and coaching.
+  </p>
+</section>
+
+<section class="card shadow-sm" aria-live="polite">
+  <div class="card-body">
+    <h2 class="h5 card-title mb-3">System status</h2>
+
+    @let state = api();
+    @if (state.kind === 'checking') {
+      <p class="d-flex align-items-center gap-2 mb-0">
+        <span class="spinner-border spinner-border-sm text-warning" aria-hidden="true"></span>
+        Checking the API…
+      </p>
+    } @else if (state.kind === 'online') {
+      <p class="d-flex align-items-center gap-2 mb-0">
+        <span class="status-dot bg-success" aria-hidden="true"></span>
+        Connected to {{ state.title }} {{ state.version }}
+      </p>
+    } @else {
+      <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
+        <span class="status-dot bg-danger" aria-hidden="true"></span>
+        {{ state.message }}
+      </div>
+      <button type="button" class="btn btn-primary" (click)="checkApi()">Try again</button>
+    }
+  </div>
+</section>

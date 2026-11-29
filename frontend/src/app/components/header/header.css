@@ -1,0 +1,13 @@
+.navbar {
+  min-height: 64px;
+}
+
+.nav-link {
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+.nav-link.active {
+  background: var(--sd-primary-soft);
+  color: var(--sd-primary);
+}
