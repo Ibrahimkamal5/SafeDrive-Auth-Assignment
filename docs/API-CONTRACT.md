@@ -188,6 +188,20 @@ riskLevel, isActive, mustChangePassword, createdAt }`. Driver-only fields are `n
 `ScoreRuleDto`: `{ id, eventType, penaltyPoints, isActive, updatedAt }`. For score calculation use
 `IScoreRuleService.GetPenaltyTableAsync()` (inactive rule = 0 points).
 
+### Event review and disputes (FR-20, FR-21) — Aya
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/events/{id}/mark-reviewed` | Staff | | 200 `DrivingEventDto` (Reviewed) | 400 not New, 404 |
+| POST | `/api/events/{id}/dispute` | Driver (own event, within 7 days) | `{ reason }` (5-1000) | 200 `DrivingEventDto` (Disputed) | 400 late / already disputed / final, 404 not yours |
+| POST | `/api/events/{id}/accept` | Staff | | 200 `DrivingEventDto` (Accepted: the event stays in the score) | 400 not Disputed, 404 |
+| POST | `/api/events/{id}/dismiss` | Staff | `{ note }` (5-1000, required) | 200 `DrivingEventDto` (Dismissed: removed from the score) | 400 no note / not Disputed, 404 |
+
+`DrivingEventDto`: `{ id, tripId, driverId, type, severity, speedKmh, latitude, longitude, occurredAt, reviewStatus,
+disputeReason, disputedAt, reviewNote, reviewedById, reviewedByName, reviewedAt }`.
+Side effects (brief §5.1): a dispute notifies every active safety manager; accept and dismiss notify the driver;
+dismiss recalculates the trip score without the event (the driver's 30-day score follows with FR-16 / FR-18).
+
 ---
 
 ## 3. Planned endpoints 🟡
@@ -243,18 +257,14 @@ public interface IDriverScoreService
 |---|---|---|---|---|
 | GET | `/api/drivers/{id}/score-history` | Driver: own · Staff | `from, to` (default last 8 weeks) | 200 `[{ date, score }]` one row per day |
 
-### 3.5 Event review and disputes (FR-20, FR-21) — Aya
+### 3.5 Event list (FR-21) — Aya
+
+The review actions are implemented (section 2). Still planned: the list the review screen and the driver's
+"my events" page read from.
 
 | Method | Route | Who | Body / query | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/api/events` | Driver: own · Staff: all | `driverId, tripId, type, severity, reviewStatus, from, to, sortBy (occurredAt, severity), sortDirection, page, pageSize` | 200 `PagedResult<DrivingEventDto>` | 400 |
-| POST | `/api/events/{id}/mark-reviewed` | Staff | | 200 `DrivingEventDto` (Reviewed) | 400 wrong status, 404 |
-| POST | `/api/events/{id}/dispute` | Driver (own, within 7 days) | `{ reason }` | 200 `DrivingEventDto` (Disputed) | 400 late / wrong status / no reason, 404 |
-| POST | `/api/events/{id}/accept` | Staff | `{ note? }` | 200 `DrivingEventDto` (Accepted) | 400, 404 |
-| POST | `/api/events/{id}/dismiss` | Staff | `{ note }` (required) | 200 `DrivingEventDto` (Dismissed) | 400, 404 |
-
-Side effects as in brief §5.1: dispute notifies safety managers; accept / dismiss notify the driver; dismiss
-queues the recalculation of the trip and the driver.
 
 ### 3.6 Live monitoring (FR-19) — Ashraf + Anas
 

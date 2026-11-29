@@ -422,4 +422,39 @@ Content-Type: application/json
 DELETE {{SafeDrive.API_HostAddress}}/api/profile/photo
 Authorization: Bearer {{loginDriver.response.body.$.token}}
 
+### ===================== FR-20 / FR-21 Event review and disputes (#25, #26) =====================
+# Trips and events are created by FR-10 / FR-11. Until then, set @eventId to an event of driver1 in your database.
+@eventId = 1
+
+### 51) Driver disputes own event within 7 days (expected 200, reviewStatus = Disputed)
+POST {{SafeDrive.API_HostAddress}}/api/events/{{eventId}}/dispute
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reason": "I braked hard because a child ran into the road."
+}
+
+### 52) Dismiss without a note (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/events/{{eventId}}/dismiss
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "note": ""
+}
+
+### 53) Dismiss with a note: the event leaves the trip score (expected 200, reviewStatus = Dismissed)
+POST {{SafeDrive.API_HostAddress}}/api/events/{{eventId}}/dismiss
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "note": "Dashcam confirms the braking avoided a pedestrian."
+}
+
+### 54) A final decision cannot change (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/events/{{eventId}}/accept
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
 ###

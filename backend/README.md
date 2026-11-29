@@ -181,6 +181,22 @@ Rules: the plate number is stored trimmed and in upper case and is unique (**409
 (served as `/uploads/vehicles/...`); the file content must really be a jpg, png or webp image, and the old file is
 removed when the photo is replaced or the vehicle is deleted. Paging, search and filters for the list are FR-09.
 
+## Event review and disputes (FR-20, FR-21)
+
+Each step of the event review lifecycle (brief §5.1) is its own action; the client never sends a status.
+
+| Endpoint | Who | From → To |
+|---|---|---|
+| `POST /api/events/{id}/mark-reviewed` | Safety Manager, Admin | New → Reviewed |
+| `POST /api/events/{id}/dispute` `{ "reason": "..." }` | The event's driver, within 7 days | New or Reviewed → Disputed |
+| `POST /api/events/{id}/accept` | Safety Manager, Admin | Disputed → **Accepted** (the event stays in the score) |
+| `POST /api/events/{id}/dismiss` `{ "note": "..." }` | Safety Manager, Admin | Disputed → **Dismissed** (removed from the score) |
+
+Any other change returns **400** with the reason; Accepted and Dismissed are final. A driver asking for another
+driver's event gets **404**. A dispute notifies every active safety manager; accept and dismiss notify the driver.
+Dismissing recalculates the trip score without the event (FR-15); the driver's 30-day score follows with FR-16.
+The rules live in `DisputeService`; the database check constraints in `DrivingEventConfiguration` back them up.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`
