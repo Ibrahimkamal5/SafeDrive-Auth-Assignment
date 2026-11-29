@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SafeDrive.API.Services;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Vehicles;
 using SafeDrive.Core.Interfaces.Services;
@@ -13,19 +14,13 @@ namespace SafeDrive.API.Controllers;
 [Produces("application/json")]
 public sealed class VehiclesController : ControllerBase
 {
-    private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
-    private const long MaxPhotoBytes = 2 * 1024 * 1024;
-    private const string PhotoUrlPrefix = "/uploads/vehicles/";
-
     private readonly IVehicleService _vehicleService;
-    private readonly IWebHostEnvironment _env;
-    private readonly ILogger<VehiclesController> _logger;
+    private readonly IPhotoStorage _photos;
 
-    public VehiclesController(IVehicleService vehicleService, IWebHostEnvironment env, ILogger<VehiclesController> logger)
+    public VehiclesController(IVehicleService vehicleService, IPhotoStorage photos)
     {
         _vehicleService = vehicleService;
-        _env = env;
-        _logger = logger;
+        _photos = photos;
     }
 
     /// <summary>All vehicles ordered by plate number.</summary>
@@ -104,7 +99,7 @@ public sealed class VehiclesController : ControllerBase
         var result = await _vehicleService.DeleteAsync(id, cancellationToken);
         if (!result.Succeeded) return ToError(result.Error);
 
-        DeletePhotoFile(result.Vehicle?.PhotoUrl);
+        _photos.Delete(result.Vehicle?.PhotoUrl);
         return NoContent();
     }
 
@@ -126,74 +121,20 @@ public sealed class VehiclesController : ControllerBase
         if (existing is null)
             return ToError(VehicleError.NotFound);
 
-        if (file is null || file.Length == 0)
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "No file uploaded.");
+        var invalid = await _photos.ValidateAsync(file, cancellationToken);
+        if (invalid is not null)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: invalid);
 
-        if (file.Length > MaxPhotoBytes)
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "File is too large (max 2MB).");
-
-        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedExtensions.Contains(extension))
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Only jpg, jpeg, png and webp files are allowed.");
-
-        // The extension is chosen by the client, so also check the file really starts like an image.
-        if (!await HasImageSignatureAsync(file, cancellationToken))
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The file is not a valid jpg, png or webp image.");
-
-        var folder = Path.Combine(WebRoot, "uploads", "vehicles");
-        Directory.CreateDirectory(folder);
-
-        // Random name: we never trust the name the client sent.
-        var fileName = $"{Guid.NewGuid()}{extension}";
-        await using (var stream = System.IO.File.Create(Path.Combine(folder, fileName)))
-        {
-            await file.CopyToAsync(stream, cancellationToken);
-        }
-
-        var newUrl = PhotoUrlPrefix + fileName;
+        var newUrl = await _photos.SaveAsync(file, IPhotoStorage.Vehicles, cancellationToken);
         var result = await _vehicleService.SetPhotoAsync(id, newUrl, cancellationToken);
         if (!result.Succeeded)
         {
-            DeletePhotoFile(newUrl);   // the vehicle was deleted meanwhile: do not leave the file behind
+            _photos.Delete(newUrl);   // the vehicle was deleted meanwhile: do not leave the file behind
             return ToError(result.Error);
         }
 
-        DeletePhotoFile(existing.PhotoUrl);
+        _photos.Delete(existing.PhotoUrl);
         return Ok(result.Vehicle);
-    }
-
-    private string WebRoot => _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
-
-    private static async Task<bool> HasImageSignatureAsync(IFormFile file, CancellationToken cancellationToken)
-    {
-        var header = new byte[12];
-        await using var stream = file.OpenReadStream();
-        var read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken);
-        if (read < 4) return false;
-
-        var isJpeg = header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
-        var isPng = header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
-        var isWebp = read >= 12
-                     && header[0] == (byte)'R' && header[1] == (byte)'I' && header[2] == (byte)'F' && header[3] == (byte)'F'
-                     && header[8] == (byte)'W' && header[9] == (byte)'E' && header[10] == (byte)'B' && header[11] == (byte)'P';
-        return isJpeg || isPng || isWebp;
-    }
-
-    /// <summary>Removes a photo file this controller saved. Anything outside /uploads/vehicles/ is ignored.</summary>
-    private void DeletePhotoFile(string? photoUrl)
-    {
-        if (string.IsNullOrEmpty(photoUrl) || !photoUrl.StartsWith(PhotoUrlPrefix, StringComparison.Ordinal)) return;
-
-        var path = Path.Combine(WebRoot, "uploads", "vehicles", Path.GetFileName(photoUrl));
-        try
-        {
-            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // A leftover file is not worth failing the request for.
-            _logger.LogWarning(ex, "Could not delete vehicle photo {Path}", path);
-        }
     }
 
     private ObjectResult ToError(VehicleError error) => error switch

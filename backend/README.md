@@ -140,6 +140,26 @@ It returns the current points for every event type (an inactive rule counts **0*
 (Low ×1, Medium ×2, High ×3). Because the table is read at calculation time, a rule change affects only scores
 calculated from then on, and trip scores already stored keep their value.
 
+## Profile and profile photo (FR-05)
+
+Every signed-in user (all three roles) manages their **own** profile; there is no way to reach someone else's here.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/profile` | Own account, including licence number and join date for drivers |
+| `PUT /api/profile` | `{ "fullName": "...", "phoneNumber": "..." }` |
+| `POST /api/profile/photo` | `multipart/form-data`, field `file`: jpg, jpeg, png or webp, max 2 MB |
+| `DELETE /api/profile/photo` | Removes the photo |
+
+E-mail, role, licence number and join date are read-only for the user. The Admin edits them with
+`PUT /api/users/{id}` (`fullName`, `phoneNumber`, and for drivers `licenceNumber` and `joinedAt`): licence numbers
+stay unique (**409**), a join date cannot be in the future, and driver fields on another role are rejected (**400**).
+The name inside an existing token changes only at the next login, so the client should read `GET /api/profile`.
+
+**Photos** (profiles and vehicles) go through `SafeDrive.API/Services/PhotoStorage.cs`: the content must really be a
+jpg, png or webp image, the file gets a random name under `wwwroot/uploads/{users|vehicles}`, and the old file is
+removed when a photo is replaced or deleted.
+
 ## Vehicles (FR-07)
 
 All endpoints are Admin only.

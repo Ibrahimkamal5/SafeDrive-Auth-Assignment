@@ -33,16 +33,14 @@ public sealed class UserService : IUserService
                    ?? throw new BadRequestException("Role must be Admin, SafetyManager or Driver.");
 
         var isDriver = role.Name == RoleNames.Driver;
-        var licenceNumber = string.IsNullOrWhiteSpace(request.LicenceNumber)
-            ? null
-            : request.LicenceNumber.Trim().ToUpperInvariant();
+        var licenceNumber = NormalizeLicence(request.LicenceNumber);
 
         if (!isDriver && (licenceNumber is not null || request.JoinedAt is not null))
         {
             throw new BadRequestException("Licence number and join date apply to drivers only.");
         }
 
-        if (licenceNumber is not null && await _users.LicenceNumberExistsAsync(licenceNumber, cancellationToken))
+        if (licenceNumber is not null && await _users.LicenceNumberExistsAsync(licenceNumber, null, cancellationToken))
         {
             throw new ConflictException("A driver with this licence number already exists.");
         }
@@ -150,6 +148,71 @@ public sealed class UserService : IUserService
         await _users.SaveChangesAsync(cancellationToken);
         return UserDto.From(user);
     }
+
+    public async Task<UserDto> UpdateAsync(int userId, UpdateUserRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _users.GetByIdAsync(userId, cancellationToken)
+                   ?? throw new NotFoundException($"User {userId} was not found.");
+
+        var isDriver = user.Role.Name == RoleNames.Driver;
+        var licenceNumber = NormalizeLicence(request.LicenceNumber);
+
+        if (!isDriver && (licenceNumber is not null || request.JoinedAt is not null))
+        {
+            throw new BadRequestException("Licence number and join date apply to drivers only.");
+        }
+
+        if (licenceNumber is not null && licenceNumber != user.LicenceNumber
+            && await _users.LicenceNumberExistsAsync(licenceNumber, user.Id, cancellationToken))
+        {
+            throw new ConflictException("A driver with this licence number already exists.");
+        }
+
+        user.FullName = request.FullName.Trim();
+        user.PhoneNumber = request.PhoneNumber.Trim();
+
+        if (isDriver)
+        {
+            user.LicenceNumber = licenceNumber;
+            if (request.JoinedAt is not null)
+            {
+                user.JoinedAt = ResolveJoinedAt(request.JoinedAt);
+            }
+        }
+
+        await _users.SaveChangesAsync(cancellationToken);
+        return UserDto.From(user);
+    }
+
+    public async Task<UserDto> UpdateProfileAsync(int userId, UpdateProfileRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _users.GetByIdAsync(userId, cancellationToken)
+                   ?? throw new NotFoundException("User not found.");
+
+        user.FullName = request.FullName.Trim();
+        user.PhoneNumber = request.PhoneNumber.Trim();
+
+        await _users.SaveChangesAsync(cancellationToken);
+        return UserDto.From(user);
+    }
+
+    public async Task<(UserDto User, string? PreviousPhotoUrl)> SetPhotoAsync(int userId, string? photoUrl, CancellationToken cancellationToken = default)
+    {
+        var user = await _users.GetByIdAsync(userId, cancellationToken)
+                   ?? throw new NotFoundException("User not found.");
+
+        var previous = user.PhotoUrl;
+        if (previous != photoUrl)
+        {
+            user.PhotoUrl = photoUrl;
+            await _users.SaveChangesAsync(cancellationToken);
+        }
+
+        return (UserDto.From(user), previous);
+    }
+
+    private static string? NormalizeLicence(string? licenceNumber) =>
+        string.IsNullOrWhiteSpace(licenceNumber) ? null : licenceNumber.Trim().ToUpperInvariant();
 
     /// <summary>The system must always keep at least one active Admin who can manage accounts.</summary>
     private async Task EnsureAnotherActiveAdminAsync(CancellationToken cancellationToken)

@@ -12,7 +12,7 @@ public sealed class CreateUserRequest
     [Required, EmailAddress, MaxLength(256)]
     public string Email { get; set; } = string.Empty;
 
-    [Required, RegularExpression(@"^\+?[0-9][0-9 \-]{6,18}$", ErrorMessage = "Phone number must contain 7-20 digits, optionally starting with +.")]
+    [Required, RegularExpression(UserFieldRules.PhonePattern, ErrorMessage = UserFieldRules.PhoneMessage)]
     public string PhoneNumber { get; set; } = string.Empty;
 
     /// <summary>Admin, SafetyManager or Driver.</summary>

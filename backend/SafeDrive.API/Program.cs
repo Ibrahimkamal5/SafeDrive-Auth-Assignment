@@ -1,6 +1,7 @@
 using SafeDrive.API.Extensions;
 using SafeDrive.API.Filters;
 using SafeDrive.API.Middleware;
+using SafeDrive.API.Services;
 using SafeDrive.Infra.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +13,7 @@ builder.Services.AddSafeDriveOpenApi();                       // OpenAPI documen
 builder.Services.AddProblemDetails();                         // RFC 7807 error bodies
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddJwtAuthentication(builder.Configuration); // JWT bearer, secure by default (#5)
+builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>(); // profile and vehicle photos (#8, #10)
 
 // ---- Onion layers wired by Dependency Injection ----
 builder.Services.AddCoreServices();                          // Service layer   (SafeDrive.Core)

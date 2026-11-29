@@ -355,4 +355,71 @@ Authorization: Bearer {{loginAdmin.response.body.$.token}}
 GET {{SafeDrive.API_HostAddress}}/api/vehicles/{{createVehicle.response.body.$.id}}
 Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
+### ===================== FR-05 Own profile and profile photo (#8) =====================
+# Photo upload (POST /api/profile/photo, multipart field "file") is easiest to try from Swagger.
+
+### 43) Driver reads own profile, including licence and join date (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/profile
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 44) Driver changes own name and phone (expected 200)
+PUT {{SafeDrive.API_HostAddress}}/api/profile
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Ibrahim Kamal",
+  "phoneNumber": "0790000004"
+}
+
+### 45) Invalid phone number (expected 400)
+PUT {{SafeDrive.API_HostAddress}}/api/profile
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Ibrahim Kamal",
+  "phoneNumber": "abc"
+}
+
+### 46) Profile without a token (expected 401)
+GET {{SafeDrive.API_HostAddress}}/api/profile
+
+### 47) Admin edits a driver's licence number and join date (expected 200)
+PUT {{SafeDrive.API_HostAddress}}/api/users/{{createDriver.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Khaled Mansour",
+  "phoneNumber": "0791234567",
+  "licenceNumber": "dl-{{$randomInt 100000 999999}}",
+  "joinedAt": "2025-03-01"
+}
+
+### 48) Licence number on a non-driver (expected 400)
+PUT {{SafeDrive.API_HostAddress}}/api/users/1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Ashraf Awwad",
+  "phoneNumber": "0790000001",
+  "licenceNumber": "DL-1"
+}
+
+### 49) A driver cannot edit other accounts (expected 403)
+PUT {{SafeDrive.API_HostAddress}}/api/users/1
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "fullName": "Not Allowed",
+  "phoneNumber": "0790000001"
+}
+
+### 50) Remove own profile photo (expected 200, photoUrl null)
+DELETE {{SafeDrive.API_HostAddress}}/api/profile/photo
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
 ###

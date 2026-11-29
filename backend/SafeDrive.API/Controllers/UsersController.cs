@@ -7,7 +7,7 @@ using SafeDrive.Core.Interfaces.Services;
 
 namespace SafeDrive.API.Controllers;
 
-/// <summary>User management — Admin only (FR-01, FR-06).</summary>
+/// <summary>User management — Admin only (FR-01, FR-05, FR-06).</summary>
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = RoleNames.Admin)]
@@ -69,6 +69,28 @@ public sealed class UsersController : ControllerBase
     public async Task<ActionResult<UserDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var user = await _userService.GetByIdAsync(id, cancellationToken);
+        return Ok(user);
+    }
+
+    /// <summary>Edits an account's details (FR-05): name, phone and, for drivers, licence number and join date.</summary>
+    /// <remarks>Full update: send the name and phone every time. For a driver an empty <c>licenceNumber</c> clears it and an
+    /// empty <c>joinedAt</c> keeps the current date. E-mail and role are not changed here.</remarks>
+    /// <response code="200">The updated account.</response>
+    /// <response code="400">Invalid input, driver-only fields on another role, or a join date in the future.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="403">The caller is not an Admin.</response>
+    /// <response code="404">No account with this id.</response>
+    /// <response code="409">Another driver already has this licence number.</response>
+    [HttpPut("{id:int}")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UserDto>> Update(int id, UpdateUserRequest request, CancellationToken cancellationToken)
+    {
+        var user = await _userService.UpdateAsync(id, request, cancellationToken);
         return Ok(user);
     }
 

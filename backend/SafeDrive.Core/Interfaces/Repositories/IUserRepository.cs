@@ -24,8 +24,8 @@ public interface IUserRepository
     /// <summary>True if any account already uses this e-mail (already normalised to lower case).</summary>
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
 
-    /// <summary>True if any driver already uses this licence number.</summary>
-    Task<bool> LicenceNumberExistsAsync(string licenceNumber, CancellationToken cancellationToken = default);
+    /// <summary>True if any driver (other than <paramref name="excludeUserId"/>) already uses this licence number.</summary>
+    Task<bool> LicenceNumberExistsAsync(string licenceNumber, int? excludeUserId = null, CancellationToken cancellationToken = default);
 
     Task AddAsync(User user, CancellationToken cancellationToken = default);
 

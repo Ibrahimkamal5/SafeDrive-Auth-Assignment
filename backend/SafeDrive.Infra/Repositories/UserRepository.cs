@@ -72,8 +72,8 @@ public sealed class UserRepository : IUserRepository
     public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default) =>
         _db.Users.AnyAsync(u => u.Email == email, cancellationToken);
 
-    public Task<bool> LicenceNumberExistsAsync(string licenceNumber, CancellationToken cancellationToken = default) =>
-        _db.Users.AnyAsync(u => u.LicenceNumber == licenceNumber, cancellationToken);
+    public Task<bool> LicenceNumberExistsAsync(string licenceNumber, int? excludeUserId = null, CancellationToken cancellationToken = default) =>
+        _db.Users.AnyAsync(u => u.LicenceNumber == licenceNumber && (excludeUserId == null || u.Id != excludeUserId), cancellationToken);
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default) =>
         await _db.Users.AddAsync(user, cancellationToken);
