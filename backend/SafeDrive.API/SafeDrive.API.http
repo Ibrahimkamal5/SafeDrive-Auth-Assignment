@@ -80,7 +80,7 @@ Authorization: Bearer invalid.token.value
 GET {{SafeDrive.API_HostAddress}}/api/auth/me
 Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
-# ===================== FR-01 Admin creates accounts (#4) =====================
+### ===================== FR-01 Admin creates accounts (#4) =====================
 
 ### 12) Admin creates a driver with a temporary password (expected 201, mustChangePassword = true)
 # @name createDriver
@@ -202,7 +202,7 @@ Content-Type: application/json
   "password": "MyNewPass1"
 }
 
-# ===================== FR-06 Admin manages users (#9) =====================
+### ===================== FR-06 Admin manages users (#9) =====================
 
 ### 23) List users: first page, sorted by name (expected 200 + items, totalCount, totalPages)
 GET {{SafeDrive.API_HostAddress}}/api/users?page=1&pageSize=10&sortBy=name
@@ -247,7 +247,7 @@ Content-Type: application/json
   "isActive": false
 }
 
-# ===================== FR-08 Admin manages score rules (#11) =====================
+### ===================== FR-08 Admin manages score rules (#11) =====================
 
 ### 30) List the score rules (expected 200, five rules)
 GET {{SafeDrive.API_HostAddress}}/api/score-rules
@@ -282,5 +282,77 @@ Content-Type: application/json
   "penaltyPoints": 10,
   "isActive": true
 }
+
+### ===================== FR-07 Admin manages vehicles (#10) =====================
+# Photo upload (POST /api/vehicles/{id}/photo, multipart field "file") is easiest to try from Swagger.
+
+### 34) Create a vehicle - plate is trimmed and upper-cased (expected 201)
+# @name createVehicle
+POST {{SafeDrive.API_HostAddress}}/api/vehicles
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "plateNumber": " ab-{{$randomInt 1000 9999}} ",
+  "model": "Toyota Hiace",
+  "type": "Van",
+  "year": 2022
+}
+
+### 35) List vehicles (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 36) Get the new vehicle by id (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles/{{createVehicle.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 37) Same plate again, different case (expected 409)
+POST {{SafeDrive.API_HostAddress}}/api/vehicles
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "plateNumber": "{{createVehicle.response.body.$.plateNumber}}",
+  "model": "Another Van",
+  "type": "Van",
+  "year": 2020
+}
+
+### 38) Invalid type and year (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/vehicles
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "plateNumber": "XY-1",
+  "model": "Bus",
+  "type": "Bus",
+  "year": 1950
+}
+
+### 39) Update the vehicle (expected 200)
+PUT {{SafeDrive.API_HostAddress}}/api/vehicles/{{createVehicle.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "plateNumber": "{{createVehicle.response.body.$.plateNumber}}",
+  "model": "Toyota Hiace 2.8",
+  "type": "Van",
+  "year": 2023
+}
+
+### 40) A driver cannot manage vehicles (expected 403)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 41) Delete the vehicle (expected 204)
+DELETE {{SafeDrive.API_HostAddress}}/api/vehicles/{{createVehicle.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 42) The deleted vehicle is gone (expected 404)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles/{{createVehicle.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
 ###

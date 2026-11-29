@@ -140,6 +140,24 @@ It returns the current points for every event type (an inactive rule counts **0*
 (Low ×1, Medium ×2, High ×3). Because the table is read at calculation time, a rule change affects only scores
 calculated from then on, and trip scores already stored keep their value.
 
+## Vehicles (FR-07)
+
+All endpoints are Admin only.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/vehicles` | All vehicles, ordered by plate number |
+| `GET /api/vehicles/{id}` | One vehicle |
+| `POST /api/vehicles` | `{ "plateNumber": "ab-1234", "model": "Toyota Hiace", "type": "Van", "year": 2022 }` -> **201** |
+| `PUT /api/vehicles/{id}` | Full update, same body |
+| `DELETE /api/vehicles/{id}` | **204**; **409** when the vehicle has trips (trips keep it for history and reports) |
+| `POST /api/vehicles/{id}/photo` | `multipart/form-data`, field `file`: jpg, jpeg, png or webp, max 2 MB |
+
+Rules: the plate number is stored trimmed and in upper case and is unique (**409** on a duplicate). `type` is
+`Van`, `Truck` or `Car`; `year` is 1980 - 2100. A photo gets a random file name under `wwwroot/uploads/vehicles`
+(served as `/uploads/vehicles/...`); the file content must really be a jpg, png or webp image, and the old file is
+removed when the photo is replaced or the vehicle is deleted. Paging, search and filters for the list are FR-09.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`

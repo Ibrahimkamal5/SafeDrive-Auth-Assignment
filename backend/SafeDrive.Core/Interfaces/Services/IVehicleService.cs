@@ -1,0 +1,13 @@
+using SafeDrive.Core.DTOs.Vehicles;
+
+namespace SafeDrive.Core.Interfaces.Services;
+
+public interface IVehicleService
+{
+    Task<IReadOnlyList<VehicleDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<VehicleDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<VehicleResult> CreateAsync(SaveVehicleDto request, CancellationToken cancellationToken = default);
+    Task<VehicleResult> UpdateAsync(int id, SaveVehicleDto request, CancellationToken cancellationToken = default);
+    Task<VehicleResult> DeleteAsync(int id, CancellationToken cancellationToken = default);
+    Task<VehicleResult> SetPhotoAsync(int id, string photoUrl, CancellationToken cancellationToken = default);
+}
