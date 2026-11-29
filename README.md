@@ -25,7 +25,7 @@ safedrive-04/
 │   ├── SafeDrive.Infra/    EF Core DbContext, repositories, email, storage, security, reports
 │   └── SafeDrive.API/      controllers, SignalR hub, middleware, DI wiring
 ├── database/       PostgreSQL reference design: schema scripts, ERD, table descriptions
-├── frontend/       Angular app — open in VS Code
+├── frontend/       Angular 22 app — open in VS Code, run with npm start
 └── docs/           brief, plan, presentation, erd.png, screenshots/
 ```
 
@@ -80,7 +80,8 @@ git config --global user.email "the-email-on-your-github-account@example.com"
 2. **Secrets:** copy the settings from `backend/SafeDrive.API/appsettings.Example.json` into
    *Manage User Secrets* of `SafeDrive.API` with your own values. Never commit real secrets.
 3. **Backend:** open `backend/SafeDrive04.slnx`, set `SafeDrive.API` as startup project, run the `https` profile.
-4. **Frontend:** _added with the Angular app (issue #1)._
+4. **Frontend:** install Node.js 22.22+ or 24.15+, then `cd frontend`, `npm install`, `npm start` and open
+   `http://localhost:4200` (the API must be running). Details: [`frontend/README.md`](frontend/README.md).
 
 ## Demo logins
 
