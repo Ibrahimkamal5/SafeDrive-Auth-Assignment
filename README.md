@@ -30,6 +30,7 @@ safedrive-04/
 ```
 
 Backend architecture and run steps: [`backend/README.md`](backend/README.md) ·
+API contract (endpoints, DTOs, error and paging rules): [`docs/API-CONTRACT.md`](docs/API-CONTRACT.md) ·
 Database design: [`database/README.md`](database/README.md)
 
 ## Team

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SafeDrive.API.Extensions;
 using SafeDrive.API.Filters;
 using SafeDrive.API.Middleware;
@@ -8,7 +9,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---- Presentation (API) layer ----
 builder.Services.AddControllers(options =>
-    options.Filters.Add<PasswordChangeRequiredFilter>());       // temporary password must be changed first (#4)
+        options.Filters.Add<PasswordChangeRequiredFilter>())    // temporary password must be changed first (#4)
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter())); // enums as names (API contract, #3)
 builder.Services.AddSafeDriveOpenApi();                       // OpenAPI document + JWT "Authorize" button
 builder.Services.AddProblemDetails();                         // RFC 7807 error bodies
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

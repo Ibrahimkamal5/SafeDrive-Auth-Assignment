@@ -1,0 +1,332 @@
+# SafeDrive API contract
+
+The agreement between the backend and the Angular app: the rules every endpoint follows, the endpoints that
+exist today, and the endpoints each owner will add. **Swagger (`/swagger`) is the source of truth for exact
+schemas**; this file is the plan and the rules.
+
+**Status:** ✅ implemented on `main` · 🟡 planned (shape agreed, may get extra fields)
+
+**Changing the contract:** when you add or change an endpoint, update this file in the same pull request and
+switch the row to ✅. A change to an existing ✅ endpoint needs the team leader's review, because the Angular
+app may already use it.
+
+---
+
+## 1. Rules for every endpoint
+
+### 1.1 Basics
+
+| Topic | Rule |
+|---|---|
+| Base URL | `https://localhost:7001` in development; every route starts with `/api` |
+| Format | JSON, property names in **camelCase** (`plateNumber`, `mustChangePassword`) |
+| Enums | Sent and returned as their **names**: `"Driver"`, `"Speeding"`, `"High"`, `"InProgress"` (never numbers) |
+| Dates | ISO 8601 in **UTC**, e.g. `2026-11-29T14:21:24Z`. The client converts to local time for display |
+| Ids | `int`, in the route: `/api/trips/15` |
+| Scores | Scores are numbers 0 - 100 with up to 2 decimals; `null` means "No data" |
+| Routes | Plural nouns in kebab-case: `/api/score-rules`, `/api/coaching-sessions` |
+
+### 1.2 Authentication and roles
+
+- Every endpoint needs `Authorization: Bearer <token>` except `POST /api/auth/login` and the OpenAPI document.
+  This is enforced by a fallback policy, so a new endpoint is protected even if you forget `[Authorize]`.
+- Roles: `Admin`, `SafetyManager`, `Driver`. Use the constants in `Core/Common/RoleNames.cs`
+  (`RoleNames.Staff` = Admin or SafetyManager), never string literals.
+- Token claims: `sub` (user id), `email`, `name`, `role`, `must_change_password`. Read the id with
+  `User.GetUserId()` in a controller; never take the caller's id from the body or the query.
+- A user with a temporary password gets **403 "Password change required"** everywhere except `GET /api/auth/me`
+  and `POST /api/auth/change-password` (mark other exceptions with `[AllowPendingPasswordChange]`).
+- Tokens are re-checked on every request: if the account was deactivated or its role changed, the request gets
+  **401** and the client must log in again.
+- **"Own only" rows** of the permissions matrix (a driver's trips, events, sessions, scorecard) are filtered
+  in the service by the caller's id. A driver asking for another driver's record gets **404**, not 403, so ids
+  of other people's data are not revealed.
+
+### 1.3 Status codes
+
+| Code | When |
+|---|---|
+| 200 OK | Read or update succeeded; the body is the resource |
+| 201 Created | `POST` created a resource; body = the resource, `Location` header = its URL |
+| 202 Accepted | Work was queued (Hangfire trigger endpoints) |
+| 204 No Content | Delete succeeded |
+| 400 Bad Request | Validation failed, or a workflow rule refused the change (wrong status, missing note, date in the past) |
+| 401 Unauthorized | No token, invalid or expired token, or wrong login |
+| 403 Forbidden | Signed in but the role is not allowed, or the password must be changed first |
+| 404 Not Found | The id does not exist, or it belongs to another user ("own only") |
+| 409 Conflict | Unique value already used, or the action conflicts with the current state (second trip in progress, deleting a vehicle with trips) |
+
+### 1.4 Errors
+
+Every error body is an RFC 7807 **ProblemDetails** object, so Angular can show `detail` (or `title`) in one place:
+
+```json
+{ "type": "...", "title": "Conflict", "status": 409, "detail": "A user with this email already exists.", "traceId": "..." }
+```
+
+Validation errors (400 from data annotations) add an `errors` map, one array of messages per field:
+
+```json
+{ "title": "One or more validation errors occurred.", "status": 400,
+  "errors": { "PageSize": ["PageSize must be between 1 and 100."] } }
+```
+
+In the service layer, throw the exceptions in `Core/Exceptions` (`BadRequestException`, `NotFoundException`,
+`ConflictException`, `ForbiddenException`); `GlobalExceptionHandler` turns them into the right status with your
+message. A unique-index violation that slips past the service checks also becomes **409**. Unexpected errors
+become **500** with a generic message and are logged; internal details never reach the client.
+
+### 1.5 Lists, paging, search and sorting
+
+Every list that can grow takes these query parameters and returns `PagedResult<T>`:
+
+| Query | Meaning |
+|---|---|
+| `page` | 1-based, default 1 |
+| `pageSize` | 1 - 100, default 10 |
+| `search` | Optional free text, case-insensitive |
+| `sortBy` | One of the fields listed for that endpoint (anything else is **400**) |
+| `sortDirection` | `asc` (default) or `desc` |
+| filters | Endpoint-specific, e.g. `role`, `isActive`, `type`, `riskLevel`, `from`, `to` |
+
+```json
+{ "items": [ ... ], "page": 1, "pageSize": 10, "totalCount": 37, "totalPages": 4,
+  "hasNextPage": true, "hasPreviousPage": false }
+```
+
+Backend: inherit the query class from `Core/Common/PagedQuery` and return `Core/Common/PagedResult<T>`. Break ties
+by `Id` in the same direction as the sort so pages never overlap. Date-range filters `from` / `to` are inclusive
+UTC dates.
+
+### 1.6 Request and response classes
+
+| Kind | Name | Example |
+|---|---|---|
+| Response | `XxxDto` | `UserDto`, `VehicleDto`, `TripDto` |
+| Create / update body | `XxxRequest` (or `SaveXxxDto` for one body used by create and update) | `CreateUserRequest`, `SaveVehicleDto` |
+| List query | `XxxQuery : PagedQuery` | `UserQuery`, `TripQuery` |
+| Workflow action body | `<Action>Request` | `DisputeEventRequest`, `CompleteSessionRequest` |
+
+DTOs live in `SafeDrive.Core/DTOs/<Area>/` with namespace `SafeDrive.Core.DTOs.<Area>`. Never return an entity
+or a password hash. Validate with data annotations (`[Required]`, `[Range]`, `[AllowedValues]`); make value
+types nullable with `[Required]` (`int? VehicleId`) so a missing value is a 400 and not a silent 0.
+
+### 1.7 Workflows (brief §5)
+
+The client never sets a status. Each transition is its own action endpoint (`POST /api/events/{id}/dismiss`),
+and the service checks the transition table; a change that is not allowed returns **400** with a clear message.
+Final states (Accepted, Dismissed, Completed, Missed) refuse every action.
+
+### 1.8 Files
+
+- Upload: `multipart/form-data` with one field named `file`; jpg, jpeg, png or webp up to 2 MB. The content is
+  checked, not only the extension. Use `SafeDrive.API/Services/PhotoStorage.cs`.
+- Photos are served as static files: `photoUrl` is a path such as `/uploads/users/<guid>.png`; prefix it with the
+  API base URL in Angular.
+- Downloads (Excel / PDF): the response is the file with `Content-Disposition: attachment` and the right content
+  type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` or `application/pdf`).
+
+---
+
+## 2. Implemented endpoints ✅
+
+### Authentication (FR-01, FR-02) — Ashraf
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/auth/login` | Anyone | `{ email, password }` | 200 `{ token, expiresAt, user }` | 400, 401, 403 deactivated |
+| GET | `/api/auth/me` | Signed in | | 200 `UserSummaryDto` | 401 |
+| POST | `/api/auth/change-password` | Signed in | `{ currentPassword, newPassword }` | 200 new `{ token, expiresAt, user }` | 400, 401 |
+
+`user` in the login response: `{ id, fullName, email, role, photoUrl, mustChangePassword }`. When
+`mustChangePassword` is true, Angular sends the user to the change-password page first.
+
+### Users (FR-01, FR-05, FR-06) — Ashraf
+
+| Method | Route | Who | Body / query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/users` | Admin | `search, role, isActive, sortBy (name, email, role, createdAt, score), sortDirection, page, pageSize` | 200 `PagedResult<UserDto>` | 400 |
+| GET | `/api/users/{id}` | Admin | | 200 `UserDto` | 404 |
+| POST | `/api/users` | Admin | `{ fullName, email, phoneNumber, role, temporaryPassword, licenceNumber?, joinedAt? }` | 201 `UserDto` | 400, 409 |
+| PUT | `/api/users/{id}` | Admin | `{ fullName, phoneNumber, licenceNumber?, joinedAt? }` | 200 `UserDto` | 400, 404, 409 |
+| PUT | `/api/users/{id}/role` | Admin | `{ role }` | 200 `UserDto` | 400 own role, 404, 409 last Admin |
+| PUT | `/api/users/{id}/status` | Admin | `{ isActive }` | 200 `UserDto` | 400 self, 404, 409 last Admin |
+
+`UserDto`: `{ id, fullName, email, phoneNumber, role, photoUrl, licenceNumber, joinedAt, currentScore,
+riskLevel, isActive, mustChangePassword, createdAt }`. Driver-only fields are `null` for other roles.
+
+### Own profile (FR-05) — Ashraf
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/profile` | Signed in | | 200 `UserDto` | 401 |
+| PUT | `/api/profile` | Signed in | `{ fullName, phoneNumber }` | 200 `UserDto` | 400 |
+| POST | `/api/profile/photo` | Signed in | multipart `file` | 200 `UserDto` | 400 |
+| DELETE | `/api/profile/photo` | Signed in | | 200 `UserDto` | |
+
+### Vehicles (FR-07) — Ibrahim
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/vehicles` | Admin | | 200 `VehicleDto[]` ordered by plate (paged by FR-09, below) | |
+| GET | `/api/vehicles/{id}` | Admin | | 200 `VehicleDto` | 404 |
+| POST | `/api/vehicles` | Admin | `{ plateNumber, model, type, year }` | 201 `VehicleDto` | 400, 409 plate |
+| PUT | `/api/vehicles/{id}` | Admin | same | 200 `VehicleDto` | 400, 404, 409 |
+| DELETE | `/api/vehicles/{id}` | Admin | | 204 | 404, 409 has trips |
+| POST | `/api/vehicles/{id}/photo` | Admin | multipart `file` | 200 `VehicleDto` | 400, 404 |
+
+`VehicleDto`: `{ id, plateNumber, model, type (Van, Truck, Car), year, photoUrl }`.
+
+### Score rules (FR-08) — Ashraf
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/score-rules` | Staff | | 200 `ScoreRuleDto[]` (5 rules) | |
+| GET | `/api/score-rules/{id}` | Staff | | 200 `ScoreRuleDto` | 404 |
+| PUT | `/api/score-rules/{id}` | Admin | `{ penaltyPoints (0-100), isActive }` | 200 `ScoreRuleDto` | 400, 404 |
+
+`ScoreRuleDto`: `{ id, eventType, penaltyPoints, isActive, updatedAt }`. For score calculation use
+`IScoreRuleService.GetPenaltyTableAsync()` (inactive rule = 0 points).
+
+---
+
+## 3. Planned endpoints 🟡
+
+### 3.1 Lists for vehicles and drivers (FR-09) — Anas
+
+| Method | Route | Who | Query | Success |
+|---|---|---|---|---|
+| GET | `/api/vehicles` | Admin | `search (plate, model), type, sortBy (plateNumber, model, year), sortDirection, page, pageSize` | 200 `PagedResult<VehicleDto>` |
+| GET | `/api/drivers` | Staff | `search (name, email, licence), riskLevel (Low, Medium, High, NoData), sortBy (name, score), sortDirection, page, pageSize` | 200 `PagedResult<DriverDto>` |
+
+`GET /api/vehicles` changes from an array to `PagedResult` when FR-09 lands: build the Angular vehicles page
+against the paged shape. The trip page also needs `GET /api/vehicles?pageSize=100` (Driver may read it to pick a
+vehicle: FR-09 adds `Driver` to the read endpoints).
+`DriverDto`: `{ id, fullName, email, phoneNumber, photoUrl, licenceNumber, joinedAt, currentScore, riskLevel, isActive }`.
+
+### 3.2 Trips and driving events (FR-10 to FR-14) — Anas
+
+| Method | Route | Who | Body / query | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/trips` | Driver | `{ vehicleId }` | 201 `TripDto` (InProgress) | 400, 404 vehicle, **409 a trip already in progress** |
+| GET | `/api/trips/current` | Driver | | 200 `TripDto` or 204 when none | |
+| POST | `/api/trips/{id}/events` | Driver (own trip) | `{ type, severity, speedKmh, latitude, longitude, occurredAt }` | 201 `DrivingEventDto` | 400 trip not in progress / invalid values, 404 |
+| POST | `/api/trips/{id}/end` | Driver (own trip) | `{ distanceKm }` | 200 `TripDto` with `score` | 400 not in progress, 404 |
+| GET | `/api/trips` | Driver: own · Staff: all | `driverId, vehicleId, from, to, minScore, maxScore, status, sortBy (startedAt, score, distanceKm), sortDirection, page, pageSize` | 200 `PagedResult<TripDto>` | 400 |
+| GET | `/api/trips/{id}` | Driver: own · Staff | | 200 `TripDetailsDto` | 404 |
+
+`TripDto`: `{ id, driverId, driverName, vehicleId, plateNumber, startedAt, endedAt, distanceKm, score, status, eventCount }`.
+`TripDetailsDto`: `TripDto` + `events: DrivingEventDto[]` (for the list and the map markers).
+`DrivingEventDto`: `{ id, tripId, type, severity, speedKmh, latitude, longitude, occurredAt, reviewStatus,
+disputeReason, reviewNote, reviewedByName, reviewedAt }`.
+
+Rules: `occurredAt` must be within the trip (not before `startedAt`, not in the future); latitude -90 to 90,
+longitude -180 to 180; speed 0 - 300. Saving an event pushes it to the live screen (3.6). Ending a trip
+calculates the trip score (FR-15) and triggers the driver recalculation (FR-18).
+
+### 3.3 Driver score and risk level (FR-16, FR-17) — Ibrahim
+
+No new public endpoint: the values are `currentScore` and `riskLevel` on `UserDto` / `DriverDto`. The service
+the others call:
+
+```csharp
+public interface IDriverScoreService
+{
+    Task RecalculateDriverAsync(int driverId, CancellationToken ct = default);   // 30-day weighted score + risk level
+    Task RecalculateAllAsync(CancellationToken ct = default);                    // nightly job
+}
+```
+
+### 3.4 Score history (FR-18) — Ashraf + Anas
+
+| Method | Route | Who | Query | Success |
+|---|---|---|---|---|
+| GET | `/api/drivers/{id}/score-history` | Driver: own · Staff | `from, to` (default last 8 weeks) | 200 `[{ date, score }]` one row per day |
+
+### 3.5 Event review and disputes (FR-20, FR-21) — Aya
+
+| Method | Route | Who | Body / query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/events` | Driver: own · Staff: all | `driverId, tripId, type, severity, reviewStatus, from, to, sortBy (occurredAt, severity), sortDirection, page, pageSize` | 200 `PagedResult<DrivingEventDto>` | 400 |
+| POST | `/api/events/{id}/mark-reviewed` | Staff | | 200 `DrivingEventDto` (Reviewed) | 400 wrong status, 404 |
+| POST | `/api/events/{id}/dispute` | Driver (own, within 7 days) | `{ reason }` | 200 `DrivingEventDto` (Disputed) | 400 late / wrong status / no reason, 404 |
+| POST | `/api/events/{id}/accept` | Staff | `{ note? }` | 200 `DrivingEventDto` (Accepted) | 400, 404 |
+| POST | `/api/events/{id}/dismiss` | Staff | `{ note }` (required) | 200 `DrivingEventDto` (Dismissed) | 400, 404 |
+
+Side effects as in brief §5.1: dispute notifies safety managers; accept / dismiss notify the driver; dismiss
+queues the recalculation of the trip and the driver.
+
+### 3.6 Live monitoring (FR-19) — Ashraf + Anas
+
+| Item | Value |
+|---|---|
+| Hub URL | `/hubs/safety` |
+| Auth | Same JWT; the browser sends it as `?access_token=<token>` (SignalR cannot set headers on WebSockets) |
+| Who | Staff; on connect the user joins the group `safety-managers` |
+| Server → client | `eventReceived` with `LiveEventDto` |
+
+`LiveEventDto`: `{ id, tripId, driverId, driverName, plateNumber, type, severity, speedKmh, latitude, longitude,
+occurredAt, isHighSeverity }`. The client adds it to the top of the list and the map, highlights
+`isHighSeverity`, and shows a "Live / Reconnecting" badge (automatic reconnect).
+
+### 3.7 Coaching sessions (FR-22, FR-23) — Aya
+
+| Method | Route | Who | Body / query | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/coaching-sessions` | Staff | `{ driverId, scheduledAt, topic, eventIds: [] }` | 201 `CoachingSessionDto` | 400 past date / no events / events of another driver, 404 |
+| GET | `/api/coaching-sessions` | Driver: own · Staff: all | `driverId, status, from, to, sortBy (scheduledAt), sortDirection, page, pageSize` | 200 `PagedResult<CoachingSessionDto>` | 400 |
+| GET | `/api/coaching-sessions/{id}` | Driver: own · Staff | | 200 `CoachingSessionDto` with events | 404 |
+| POST | `/api/coaching-sessions/{id}/reschedule` | Staff | `{ scheduledAt }` | 200 | 400, 404 |
+| POST | `/api/coaching-sessions/{id}/complete` | Staff | `{ notes }` (required) | 200 | 400, 404 |
+| POST | `/api/coaching-sessions/{id}/mark-missed` | Staff | | 200 | 400 before the scheduled time, 404 |
+
+`CoachingSessionDto`: `{ id, driverId, driverName, managerId, managerName, scheduledAt, topic, status, notes,
+createdAt, events: DrivingEventDto[] }`.
+
+### 3.8 Notifications (FR-24) — Aya
+
+| Method | Route | Who | Query | Success |
+|---|---|---|---|---|
+| GET | `/api/notifications` | Signed in (own) | `unreadOnly, page, pageSize` (newest first) | 200 `PagedResult<NotificationDto>` |
+| GET | `/api/notifications/unread-count` | Signed in | | 200 `{ count }` |
+| POST | `/api/notifications/{id}/read` | Signed in (own) | | 204 (404 if not yours) |
+| POST | `/api/notifications/read-all` | Signed in | | 204 |
+
+`NotificationDto`: `{ id, title, message, link, isRead, createdAt }`. Other features create notifications
+through one service (`INotificationService.NotifyAsync(userId, title, message, link)` and
+`NotifyRoleAsync(role, ...)`), which also sends the email.
+
+### 3.9 Dashboard, scorecard and export (FR-25 to FR-28) — Rasmi
+
+| Method | Route | Who | Query | Success |
+|---|---|---|---|---|
+| GET | `/api/dashboard/kpis` | Staff | | 200 `{ activeDrivers, fleetAverageScore, highRiskDrivers, eventsThisWeek }` |
+| GET | `/api/dashboard/fleet-score-weekly` | Staff | `weeks` (default 8) | 200 `[{ weekStart, averageScore }]` |
+| GET | `/api/dashboard/events-by-type` | Staff | `days` (default 30) | 200 `[{ type, count }]` |
+| GET | `/api/scorecard/me` | Driver | | 200 `{ currentScore, riskLevel, weekly: [{ weekStart, score }], eventsByType: [{ type, count }] }` |
+| GET | `/api/reports/scorecard` | Staff: any driver · Driver: own | `from, to, driverId?, format (xlsx, pdf)` | 200 file download |
+
+Weeks start on **Sunday** (brief FR-25). Dismissed events are never counted.
+
+### 3.10 Background jobs (§6.2) — Ashraf
+
+| Method | Route | Who | Success |
+|---|---|---|---|
+| GET | `/hangfire` | Admin (dashboard) | Hangfire UI |
+| POST | `/api/admin/jobs/recalculate-scores` | Admin | 202 (then "flag high-risk drivers" runs) |
+| POST | `/api/admin/jobs/weekly-scorecard` | Admin | 202 |
+
+---
+
+## 4. Enum values
+
+| Enum | Values |
+|---|---|
+| Role | `Admin`, `SafetyManager`, `Driver` |
+| VehicleType | `Van`, `Truck`, `Car` |
+| TripStatus | `InProgress`, `Completed` |
+| DrivingEventType | `Speeding`, `HarshBraking`, `HarshAcceleration`, `SharpTurn`, `PhoneUse` |
+| Severity | `Low`, `Medium`, `High` (penalty × 1, × 2, × 3) |
+| ReviewStatus | `New`, `Reviewed`, `Disputed`, `Accepted`, `Dismissed` |
+| CoachingSessionStatus | `Scheduled`, `Completed`, `Missed` |
+| RiskLevel | `Low` (80+), `Medium` (60-79), `High` (below 60); `null` = "No data" |

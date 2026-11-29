@@ -2,6 +2,9 @@
 
 ASP.NET Core Web API (.NET 10) · EF Core (Npgsql) · PostgreSQL · JWT · SignalR · Hangfire
 
+**API contract** (rules for every endpoint, implemented and planned endpoints per owner):
+[`docs/API-CONTRACT.md`](../docs/API-CONTRACT.md). Update it in the same pull request when you add an endpoint.
+
 ## Solution layout (Onion Architecture)
 
 ```
