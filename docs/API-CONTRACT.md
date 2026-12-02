@@ -215,6 +215,21 @@ every trip has distance 0), and `null` with `riskLevel` "No data" when there are
 Medium 60 up to 80, High below 60. The values are saved on the driver (`currentScore`, `riskLevel`).
 The nightly job (§6.2) and the recalculation triggers (FR-18) call `IDriverScoreService` directly.
 
+### Coaching sessions (FR-22, FR-23) — Aya
+
+| Method | Route | Who | Body / query | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/coaching-sessions` | Staff | `{ driverId, scheduledAt, topic, eventIds: [] }` | 201 `CoachingSessionDto` | 400 past date / no events / events of another driver / dismissed event / not an active driver, 404 |
+| GET | `/api/coaching-sessions` | Driver: own · Staff: all | `driverId, status, from, to, sortBy (scheduledAt), sortDirection, page, pageSize` | 200 `PagedResult<CoachingSessionDto>` | 400 |
+| GET | `/api/coaching-sessions/{id}` | Driver: own · Staff | | 200 `CoachingSessionDto` with events | 404 (also another driver's session) |
+| POST | `/api/coaching-sessions/{id}/reschedule` | Staff | `{ scheduledAt }` (future) | 200 `CoachingSessionDto` | 400 past date / not Scheduled, 404 |
+| POST | `/api/coaching-sessions/{id}/complete` | Staff | `{ notes }` (3-2000, required) | 200 `CoachingSessionDto` (Completed) | 400 before the scheduled time / no notes / not Scheduled, 404 |
+| POST | `/api/coaching-sessions/{id}/mark-missed` | Staff | | 200 `CoachingSessionDto` (Missed) | 400 before the scheduled time / not Scheduled, 404 |
+
+`CoachingSessionDto`: `{ id, driverId, driverName, managerId, managerName, scheduledAt, topic, status, notes,
+createdAt, events: DrivingEventDto[] }`. Lifecycle (brief §5.2): Scheduled → Completed or Missed, both final.
+Scheduling and rescheduling notify the driver. Marking overdue sessions as Missed automatically is a job (§6.2).
+
 ---
 
 ## 3. Planned endpoints 🟡
@@ -291,21 +306,7 @@ The review actions are implemented (section 2). Still planned: the list the revi
 occurredAt, isHighSeverity }`. The client adds it to the top of the list and the map, highlights
 `isHighSeverity`, and shows a "Live / Reconnecting" badge (automatic reconnect).
 
-### 3.7 Coaching sessions (FR-22, FR-23) — Aya
-
-| Method | Route | Who | Body / query | Success | Errors |
-|---|---|---|---|---|---|
-| POST | `/api/coaching-sessions` | Staff | `{ driverId, scheduledAt, topic, eventIds: [] }` | 201 `CoachingSessionDto` | 400 past date / no events / events of another driver, 404 |
-| GET | `/api/coaching-sessions` | Driver: own · Staff: all | `driverId, status, from, to, sortBy (scheduledAt), sortDirection, page, pageSize` | 200 `PagedResult<CoachingSessionDto>` | 400 |
-| GET | `/api/coaching-sessions/{id}` | Driver: own · Staff | | 200 `CoachingSessionDto` with events | 404 |
-| POST | `/api/coaching-sessions/{id}/reschedule` | Staff | `{ scheduledAt }` | 200 | 400, 404 |
-| POST | `/api/coaching-sessions/{id}/complete` | Staff | `{ notes }` (required) | 200 | 400, 404 |
-| POST | `/api/coaching-sessions/{id}/mark-missed` | Staff | | 200 | 400 before the scheduled time, 404 |
-
-`CoachingSessionDto`: `{ id, driverId, driverName, managerId, managerName, scheduledAt, topic, status, notes,
-createdAt, events: DrivingEventDto[] }`.
-
-### 3.8 Notifications (FR-24) — Aya
+### 3.7 Notifications (FR-24) — Aya
 
 | Method | Route | Who | Query | Success |
 |---|---|---|---|---|
@@ -318,7 +319,7 @@ createdAt, events: DrivingEventDto[] }`.
 through one service (`INotificationService.NotifyAsync(userId, title, message, link)` and
 `NotifyRoleAsync(role, ...)`), which also sends the email.
 
-### 3.9 Dashboard, scorecard and export (FR-25 to FR-28) — Rasmi
+### 3.8 Dashboard, scorecard and export (FR-25 to FR-28) — Rasmi
 
 | Method | Route | Who | Query | Success |
 |---|---|---|---|---|
@@ -330,7 +331,7 @@ through one service (`INotificationService.NotifyAsync(userId, title, message, l
 
 Weeks start on **Sunday** (brief FR-25). Dismissed events are never counted.
 
-### 3.10 Background jobs (§6.2) — Ashraf
+### 3.9 Background jobs (§6.2) — Ashraf
 
 | Method | Route | Who | Success |
 |---|---|---|---|

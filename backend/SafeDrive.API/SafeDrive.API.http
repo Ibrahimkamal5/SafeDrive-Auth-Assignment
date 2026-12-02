@@ -475,4 +475,46 @@ Authorization: Bearer {{loginDriver.response.body.$.token}}
 POST {{SafeDrive.API_HostAddress}}/api/driver-scores/999999/recalculate
 Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
+### ===================== FR-22 / FR-23 Coaching sessions (#27, #28) =====================
+# Uses @eventId (an event of driver1) from the dispute section. Pick one that is not Dismissed.
+
+### 59) Schedule a session (expected 201, status = Scheduled)
+# @name createSession
+POST {{SafeDrive.API_HostAddress}}/api/coaching-sessions
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "driverId": {{loginDriver.response.body.$.user.id}},
+  "scheduledAt": "2030-01-15T09:00:00Z",
+  "topic": "Safe braking distance",
+  "eventIds": [ {{eventId}} ]
+}
+
+### 60) Driver lists own sessions (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/coaching-sessions?status=Scheduled&page=1&pageSize=10
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 61) Reschedule (expected 200)
+POST {{SafeDrive.API_HostAddress}}/api/coaching-sessions/{{createSession.response.body.$.id}}/reschedule
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "scheduledAt": "2030-01-20T09:00:00Z"
+}
+
+### 62) Complete before the scheduled time (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/coaching-sessions/{{createSession.response.body.$.id}}/complete
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "notes": "Reviewed the braking events together."
+}
+
+### 63) Mark missed before the scheduled time (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/coaching-sessions/{{createSession.response.body.$.id}}/mark-missed
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
 ###

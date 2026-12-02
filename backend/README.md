@@ -211,6 +211,22 @@ The calculation lives in `DriverScoreCalculator` and `RiskLevelClassifier` (pure
 `DriverScoreService` saves `CurrentScore` and `RiskLevel` on the driver. `becameHighRisk` in the result lets the
 nightly job (§6.2) notify safety managers when a driver turns High (FR-24).
 
+## Coaching sessions (FR-22, FR-23)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/coaching-sessions` `{ driverId, scheduledAt, topic, eventIds }` | Safety Manager, Admin | Schedules a session (**201**) and notifies the driver |
+| `GET /api/coaching-sessions?driverId=&status=&from=&to=&page=&pageSize=` | Driver: own · Staff: all | Paged list, ordered by `scheduledAt` |
+| `GET /api/coaching-sessions/{id}` | Driver: own · Staff | One session with its linked events |
+| `POST /api/coaching-sessions/{id}/reschedule` `{ scheduledAt }` | Safety Manager, Admin | New future time; notifies the driver |
+| `POST /api/coaching-sessions/{id}/complete` `{ notes }` | Safety Manager, Admin | Scheduled → **Completed** (notes required) |
+| `POST /api/coaching-sessions/{id}/mark-missed` | Safety Manager, Admin | Scheduled → **Missed** |
+
+Rules (brief §5.2): a session is for an active driver, in the future, and links at least one of **that driver's**
+events; dismissed events cannot be linked because they no longer count in the score. Complete and mark-missed are
+allowed only once the scheduled time has started. Completed and Missed are final (**400**). A driver asking for
+another driver's session gets **404**. The rules live in `CoachingSessionService`.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`
