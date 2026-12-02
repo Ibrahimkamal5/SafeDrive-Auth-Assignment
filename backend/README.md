@@ -227,6 +227,19 @@ events; dismissed events cannot be linked because they no longer count in the sc
 allowed only once the scheduled time has started. Completed and Missed are final (**400**). A driver asking for
 another driver's session gets **404**. The rules live in `CoachingSessionService`.
 
+## Start a trip (FR-10)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/trips` `{ "vehicleId": 1 }` | Driver | Starts a trip **In Progress** for the caller (**201**) |
+| `GET /api/trips/current` | Driver | The caller's trip in progress (**200**), or **204** when there is none |
+
+Rules (brief §3.3): the driver is always the signed-in user. An unknown vehicle is **404**. A driver can have
+only **one** trip In Progress: a second start returns **409**, and the partial unique index
+`UX_Trips_OneInProgressPerDriver` returns **409** too when two requests arrive at the same moment. The rules live
+in `TripService`. Six demo vehicles (`SD-1001` … `SD-3002`) are added on startup (`Seed/DemoVehicles.cs`) so a
+driver can start a trip on a fresh database. Events, ending a trip, the trip list and details follow (FR-11 to FR-14).
+
 ## Background jobs (Hangfire, §6.2)
 
 Hangfire runs inside the API and keeps its jobs in the `hangfire` schema of the same PostgreSQL database

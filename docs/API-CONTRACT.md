@@ -232,6 +232,18 @@ createdAt, events: DrivingEventDto[] }`. Lifecycle (brief §5.2): Scheduled → 
 Scheduling and rescheduling notify the driver. Sessions still Scheduled 24 hours after their time are marked
 Missed by the `mark-missed-sessions` job (§6.2).
 
+### Start a trip (FR-10) — Anas
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/trips` | Driver | `{ vehicleId }` | 201 `TripDto` (InProgress), `Location: /api/trips/{id}` | 400, 404 vehicle, **409 a trip already in progress** |
+| GET | `/api/trips/current` | Driver | | 200 `TripDto` or 204 when none | |
+
+`TripDto`: `{ id, driverId, driverName, vehicleId, plateNumber, startedAt, endedAt, distanceKm, score, status, eventCount }`.
+The driver is always the caller (`User.GetUserId()`). The partial unique index `UX_Trips_OneInProgressPerDriver`
+also returns **409** when two start requests arrive at the same moment. `GET /api/trips/{id}` (the `Location`
+target) arrives with FR-14. Six demo vehicles (`SD-1001` … `SD-3002`) are seeded on startup.
+
 ### Background jobs (§6.2) — Ashraf
 
 | Method | Route | Who | Body | Success | Errors |
@@ -268,12 +280,12 @@ against the paged shape. The trip page also needs `GET /api/vehicles?pageSize=10
 vehicle: FR-09 adds `Driver` to the read endpoints).
 `DriverDto`: `{ id, fullName, email, phoneNumber, photoUrl, licenceNumber, joinedAt, currentScore, riskLevel, isActive }`.
 
-### 3.2 Trips and driving events (FR-10 to FR-14) — Anas
+### 3.2 Trips and driving events (FR-11 to FR-14) — Anas
+
+Starting a trip and reading the current trip (FR-10) are implemented (section 2). Still planned:
 
 | Method | Route | Who | Body / query | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/api/trips` | Driver | `{ vehicleId }` | 201 `TripDto` (InProgress) | 400, 404 vehicle, **409 a trip already in progress** |
-| GET | `/api/trips/current` | Driver | | 200 `TripDto` or 204 when none | |
 | POST | `/api/trips/{id}/events` | Driver (own trip) | `{ type, severity, speedKmh, latitude, longitude, occurredAt }` | 201 `DrivingEventDto` | 400 trip not in progress / invalid values, 404 |
 | POST | `/api/trips/{id}/end` | Driver (own trip) | `{ distanceKm }` | 200 `TripDto` with `score` | 400 not in progress, 404 |
 | GET | `/api/trips` | Driver: own · Staff: all | `driverId, vehicleId, from, to, minScore, maxScore, status, sortBy (startedAt, score, distanceKm), sortDirection, page, pageSize` | 200 `PagedResult<TripDto>` | 400 |

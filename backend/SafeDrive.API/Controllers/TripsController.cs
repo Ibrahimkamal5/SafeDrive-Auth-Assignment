@@ -1,0 +1,66 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SafeDrive.API.Extensions;
+using SafeDrive.Core.Common;
+using SafeDrive.Core.DTOs.Trips;
+using SafeDrive.Core.Interfaces.Services;
+
+namespace SafeDrive.API.Controllers;
+
+/// <summary>
+/// Trips (FR-10). A driver starts a trip in a vehicle and reads the trip that is In Progress.
+/// Events (FR-11), ending a trip (FR-12), the trip list (FR-13) and trip details (FR-14) are added here next.
+/// </summary>
+[ApiController]
+[Route("api/trips")]
+[Authorize]
+[Produces("application/json")]
+public sealed class TripsController : ControllerBase
+{
+    private readonly ITripService _tripService;
+
+    public TripsController(ITripService tripService)
+    {
+        _tripService = tripService;
+    }
+
+    /// <summary>Starts a trip In Progress for the signed-in driver in the chosen vehicle (FR-10).</summary>
+    /// <response code="201">The new trip (status InProgress); the Location header points to it.</response>
+    /// <response code="400">VehicleId is missing or invalid.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="403">The caller is not a driver.</response>
+    /// <response code="404">No vehicle with this id.</response>
+    /// <response code="409">The driver already has a trip in progress.</response>
+    [HttpPost]
+    [Authorize(Roles = RoleNames.Driver)]
+    [ProducesResponseType<TripDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TripDto>> Start(StartTripRequest request, CancellationToken cancellationToken)
+    {
+        var trip = await _tripService.StartAsync(User.GetUserId(), request, cancellationToken);
+
+        // GET /api/trips/{id} (trip details) arrives with FR-14 (#18).
+        return Created($"/api/trips/{trip.Id}", trip);
+    }
+
+    /// <summary>The signed-in driver's trip that is In Progress, so the app can resume it after a reload.</summary>
+    /// <response code="200">The trip in progress.</response>
+    /// <response code="204">The driver has no trip in progress.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="403">The caller is not a driver.</response>
+    [HttpGet("current")]
+    [Authorize(Roles = RoleNames.Driver)]
+    [ProducesResponseType<TripDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<TripDto>> GetCurrent(CancellationToken cancellationToken)
+    {
+        var trip = await _tripService.GetCurrentAsync(User.GetUserId(), cancellationToken);
+        return trip is null ? NoContent() : Ok(trip);
+    }
+}

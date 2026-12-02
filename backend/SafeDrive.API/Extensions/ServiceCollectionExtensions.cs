@@ -31,9 +31,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDriverScoreService, DriverScoreService>();  // #20 FR-16, #21 FR-17
         services.AddScoped<ICoachingSessionService, CoachingSessionService>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobService, ScheduledJobService>(); // #23 background jobs
+        services.AddScoped<ITripService, TripService>();                // #13 FR-10
 
         // Each ticket owner registers their services here as features land, for example:
-        // services.AddScoped<ITripService, TripService>();          // #13 FR-10
         // services.AddScoped<IScoringService, ScoringService>();    // #19 FR-15
         return services;
     }
@@ -60,6 +60,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDriverScoreRepository, DriverScoreRepository>(); // #20 FR-16, #21 FR-17
         services.AddScoped<ICoachingSessionRepository, CoachingSessionRepository>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobRepository, ScheduledJobRepository>(); // #23 background jobs
+        services.AddScoped<ITripRepository, TripRepository>();          // #13 FR-10
 
         // ---- Security ----
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
@@ -70,8 +71,6 @@ public static class ServiceCollectionExtensions
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
 
-        // For example:
-        // services.AddScoped<ITripRepository, TripRepository>();       // #13 FR-10
         return services;
     }
 }

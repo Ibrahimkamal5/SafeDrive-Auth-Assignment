@@ -28,6 +28,37 @@ public static class DbInitializer
         await db.Database.MigrateAsync(cancellationToken);
 
         await SeedDemoAccountsAsync(db, passwordHasher, logger, cancellationToken);
+        await SeedDemoVehiclesAsync(db, logger, cancellationToken);
+    }
+
+    /// <summary>
+    /// Adds the demo vehicles whose plate number is missing (FR-10: a driver needs a vehicle to start a trip).
+    /// Vehicles the Admin edited or added are left untouched.
+    /// </summary>
+    private static async Task SeedDemoVehiclesAsync(AppDbContext db, ILogger logger, CancellationToken cancellationToken)
+    {
+        var plates = DemoVehicles.All.Select(v => v.PlateNumber).ToList();
+        var existing = await db.Vehicles
+            .Where(v => plates.Contains(v.PlateNumber))
+            .Select(v => v.PlateNumber)
+            .ToListAsync(cancellationToken);
+
+        var missing = DemoVehicles.All.Where(v => !existing.Contains(v.PlateNumber)).ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        db.Vehicles.AddRange(missing.Select(v => new Vehicle
+        {
+            PlateNumber = v.PlateNumber,
+            Model = v.Model,
+            Type = v.Type,
+            Year = v.Year
+        }));
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Demo vehicles: {Created} created.", missing.Count);
     }
 
     /// <summary>

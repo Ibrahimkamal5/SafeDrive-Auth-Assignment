@@ -535,4 +535,74 @@ Authorization: Bearer {{loginAdmin.response.body.$.token}}
 POST {{SafeDrive.API_HostAddress}}/api/admin/jobs/recalculate-scores
 Authorization: Bearer {{loginDriver.response.body.$.token}}
 
+### ===================== FR-10 Driver starts a trip (#13) =====================
+# Uses driver1 (loginDriver, request 16). If driver1 still has a trip in progress from an earlier run,
+# request 70 answers 409 instead of 201; end that trip (FR-12) or clear it in pgAdmin and run again.
+
+### 68) Admin creates a vehicle for the trip (expected 201)
+# @name tripVehicle
+POST {{SafeDrive.API_HostAddress}}/api/vehicles
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "plateNumber": "TR-{{$randomInt 1000 9999}}",
+  "model": "Toyota Hiace",
+  "type": "Van",
+  "year": 2022
+}
+
+### 69) Current trip before starting (expected 204 when none)
+GET {{SafeDrive.API_HostAddress}}/api/trips/current
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 70) Driver starts a trip (expected 201, status = InProgress, Location header)
+# @name startTrip
+POST {{SafeDrive.API_HostAddress}}/api/trips
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{tripVehicle.response.body.$.id}}
+}
+
+### 71) Second trip while one is in progress (expected 409)
+POST {{SafeDrive.API_HostAddress}}/api/trips
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{tripVehicle.response.body.$.id}}
+}
+
+### 72) Current trip (expected 200, same id as request 70)
+GET {{SafeDrive.API_HostAddress}}/api/trips/current
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 73) Unknown vehicle (expected 404)
+POST {{SafeDrive.API_HostAddress}}/api/trips
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "vehicleId": 999999
+}
+
+### 74) Missing vehicleId (expected 400 validation problem)
+POST {{SafeDrive.API_HostAddress}}/api/trips
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+}
+
+### 75) Only drivers start trips (expected 403)
+POST {{SafeDrive.API_HostAddress}}/api/trips
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{tripVehicle.response.body.$.id}}
+}
+
 ###

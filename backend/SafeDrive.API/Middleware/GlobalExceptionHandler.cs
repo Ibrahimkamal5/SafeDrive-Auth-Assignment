@@ -13,6 +13,9 @@ namespace SafeDrive.API.Middleware;
 /// </summary>
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
+    /// <summary>Partial unique index on Trips: one trip In Progress per driver (TripConfiguration).</summary>
+    private const string OneTripInProgressIndex = "UX_Trips_OneInProgressPerDriver";
+
     private readonly IProblemDetailsService _problemDetailsService;
     private readonly ILogger<GlobalExceptionHandler> _logger;
 
@@ -55,6 +58,9 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 Detail = exception switch
                 {
                     AppException => exception.Message,
+                    // Two "start trip" requests at the same moment: the second hits the one-trip-in-progress index (#13).
+                    DbUpdateException { InnerException: PostgresException { ConstraintName: OneTripInProgressIndex } }
+                        => "You already have a trip in progress. End it before starting a new one.",
                     DbUpdateException when status == StatusCodes.Status409Conflict => "A record with the same unique value already exists.",
                     _ => "An unexpected error occurred."
                 }
