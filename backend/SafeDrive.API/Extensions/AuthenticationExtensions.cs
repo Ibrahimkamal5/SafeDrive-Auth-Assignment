@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using SafeDrive.API.Jobs;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.Interfaces.Repositories;
 using SafeDrive.Infra.External.Security;
@@ -45,6 +46,7 @@ public static class AuthenticationExtensions
                 };
                 options.Events = new JwtBearerEvents
                 {
+                    OnMessageReceived = ReadDashboardToken,
                     OnTokenValidated = RejectStaleTokensAsync
                 };
             });
@@ -57,6 +59,33 @@ public static class AuthenticationExtensions
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// The Hangfire dashboard is opened by the browser, which cannot add the Authorization header (#23).
+    /// For <c>/hangfire</c> only, the token is read from <c>?access_token=</c> or from the HttpOnly cookie that
+    /// <see cref="HangfireDashboardAuthorization"/> sets for Admins. Every other path accepts the header only.
+    /// </summary>
+    private static Task ReadDashboardToken(MessageReceivedContext context)
+    {
+        var request = context.Request;
+        if (!request.Path.StartsWithSegments(HangfireDashboardAuthorization.Path))
+        {
+            return Task.CompletedTask;
+        }
+
+        var token = request.Query[HangfireDashboardAuthorization.QueryTokenName].ToString();
+        if (string.IsNullOrEmpty(token))
+        {
+            request.Cookies.TryGetValue(HangfireDashboardAuthorization.CookieName, out token);
+        }
+
+        if (!string.IsNullOrEmpty(token))
+        {
+            context.Token = token;
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>

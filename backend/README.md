@@ -227,6 +227,33 @@ events; dismissed events cannot be linked because they no longer count in the sc
 allowed only once the scheduled time has started. Completed and Missed are final (**400**). A driver asking for
 another driver's session gets **404**. The rules live in `CoachingSessionService`.
 
+## Background jobs (Hangfire, §6.2)
+
+Hangfire runs inside the API and keeps its jobs in the `hangfire` schema of the same PostgreSQL database
+(created automatically on first start). Nothing extra to install.
+
+| Job | When | What it does |
+|---|---|---|
+| `recalculate-scores` | every night 02:00 | Recalculates every driver's 30-day score and risk level, then notifies each Safety Manager (in-app and email) about drivers who just became **High** |
+| `weekly-scorecard` | Sunday 08:00 | Emails each active driver their score, risk level, trips, distance and events of the last 7 days |
+| `mark-missed-sessions` | every night 02:30 | Coaching sessions still Scheduled 24 hours after their time become **Missed**; the driver is notified |
+| driver score | right after a dispute is dismissed | Fire-and-forget recalculation of that driver's 30-day score |
+
+Times use the `Jobs` section of `appsettings.json` (cron, time zone `Asia/Amman`).
+
+**Run a job now (demo):** as Admin, `POST /api/admin/jobs/recalculate-scores`, `/weekly-scorecard` or
+`/mark-missed-sessions`. Each returns **202** with the job id.
+
+**Dashboard:** log in as Admin, copy the token and open `https://localhost:7001/hangfire?access_token=<token>`.
+The token is kept in an HttpOnly cookie for `/hangfire` only, so the dashboard pages keep working. Other roles get 403.
+
+**Emails in development:** with `Smtp:Host` empty (the default) every email is saved as an `.eml` file in
+`SafeDrive.API/App_Data/emails` (ignored by git); double-click to open it. To send real emails, set `Smtp:Host`,
+`Smtp:Port`, `Smtp:Username` and `Smtp:Password` in User Secrets. The same `IEmailSender` serves notifications (FR-24).
+
+The job logic is in `SafeDrive.Core/Jobs/ScheduledJobService.cs` (no Hangfire code in Core); the Hangfire setup is
+in `SafeDrive.API/Extensions/HangfireExtensions.cs`.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`

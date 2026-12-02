@@ -3,6 +3,7 @@ using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.Entities;
 using SafeDrive.Core.Enums;
 using SafeDrive.Core.Exceptions;
+using SafeDrive.Core.Interfaces.External;
 using SafeDrive.Core.Interfaces.Repositories;
 using SafeDrive.Core.Interfaces.Services;
 
@@ -15,7 +16,8 @@ namespace SafeDrive.Core.Services;
 /// New               --mark reviewed (staff)------------------&gt; Reviewed
 /// New | Reviewed    --dispute (driver, within 7 days)---------&gt; Disputed   notify safety managers
 /// Disputed          --accept (staff)--------------------------&gt; Accepted   event stays in the score; notify driver
-/// Disputed          --dismiss (staff, note required)----------&gt; Dismissed  removed from the score; recalculate; notify driver
+/// Disputed          --dismiss (staff, note required)----------&gt; Dismissed  removed from the score; recalculate trip now,
+///                                                                            driver's 30-day score in a background job (#23)
 /// </code>
 /// Accepted and Dismissed are final.
 /// </summary>
@@ -25,11 +27,13 @@ public sealed class DisputeService : IDisputeService
 
     private readonly IDrivingEventRepository _events;
     private readonly IScoreRuleService _scoreRules;
+    private readonly IBackgroundJobQueue _jobs;
 
-    public DisputeService(IDrivingEventRepository events, IScoreRuleService scoreRules)
+    public DisputeService(IDrivingEventRepository events, IScoreRuleService scoreRules, IBackgroundJobQueue jobs)
     {
         _events = events;
         _scoreRules = scoreRules;
+        _jobs = jobs;
     }
 
     public async Task<DrivingEventDto> MarkReviewedAsync(int eventId, int reviewerId, CancellationToken cancellationToken = default)
@@ -133,8 +137,8 @@ public sealed class DisputeService : IDisputeService
         drivingEvent.ReviewedAt = now;
 
         // Dismissing the event means the dispute is upheld: the event leaves the trip score (FR-15, FR-18).
-        // The driver's 30-day score is recalculated from the saved trip scores by IDriverScoreService (#20, FR-16)
-        // and the nightly job (#23) once those are merged.
+        // The trip score is updated in this request; the driver's 30-day score (FR-16) follows in a
+        // fire-and-forget background job queued after the save (#23).
         var trip = drivingEvent.Trip;
         if (trip.Status == TripStatus.Completed)
         {
@@ -146,6 +150,11 @@ public sealed class DisputeService : IDisputeService
             $"The event no longer counts in your score. Note from the safety team: {Shorten(note, 300)}", now, cancellationToken);
 
         await _events.SaveChangesAsync(cancellationToken);
+        if (trip.Status == TripStatus.Completed)
+        {
+            _jobs.EnqueueDriverScoreRecalculation(trip.DriverId);
+        }
+
         return DrivingEventDto.From(drivingEvent, await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
     }
 

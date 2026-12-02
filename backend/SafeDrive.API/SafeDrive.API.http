@@ -517,4 +517,22 @@ Content-Type: application/json
 POST {{SafeDrive.API_HostAddress}}/api/coaching-sessions/{{createSession.response.body.$.id}}/mark-missed
 Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
+### ===================== 6.2 Background jobs (#23) =====================
+
+### 64) Run the nightly score job now (expected 202 with jobId)
+POST {{SafeDrive.API_HostAddress}}/api/admin/jobs/recalculate-scores
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 65) Send the weekly scorecard emails now (expected 202; files in SafeDrive.API/App_Data/emails)
+POST {{SafeDrive.API_HostAddress}}/api/admin/jobs/weekly-scorecard
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 66) Mark overdue coaching sessions as Missed now (expected 202)
+POST {{SafeDrive.API_HostAddress}}/api/admin/jobs/mark-missed-sessions
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 67) Only an Admin can run jobs (expected 403)
+POST {{SafeDrive.API_HostAddress}}/api/admin/jobs/recalculate-scores
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
 ###

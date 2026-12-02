@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using SafeDrive.Core.Interfaces.External;
 using SafeDrive.Core.Interfaces.Repositories;
 using SafeDrive.Core.Interfaces.Services;
+using SafeDrive.Core.Jobs;
 using SafeDrive.Core.Services;
 using SafeDrive.Infra.Data;
+using SafeDrive.Infra.External.Email;
 using SafeDrive.Infra.External.Security;
 using SafeDrive.Infra.Repositories;
 
@@ -28,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDisputeService, DisputeService>();          // #25 FR-20, #26 FR-21
         services.AddScoped<IDriverScoreService, DriverScoreService>();  // #20 FR-16, #21 FR-17
         services.AddScoped<ICoachingSessionService, CoachingSessionService>(); // #27 FR-22, #28 FR-23
+        services.AddScoped<IScheduledJobService, ScheduledJobService>(); // #23 background jobs
 
         // Each ticket owner registers their services here as features land, for example:
         // services.AddScoped<ITripService, TripService>();          // #13 FR-10
@@ -56,15 +59,19 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDrivingEventRepository, DrivingEventRepository>(); // #25 FR-20, #26 FR-21
         services.AddScoped<IDriverScoreRepository, DriverScoreRepository>(); // #20 FR-16, #21 FR-17
         services.AddScoped<ICoachingSessionRepository, CoachingSessionRepository>(); // #27 FR-22, #28 FR-23
+        services.AddScoped<IScheduledJobRepository, ScheduledJobRepository>(); // #23 background jobs
 
         // ---- Security ----
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddSingleton<ITokenService, JwtTokenService>();       // #5 FR-02
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 
+        // ---- Email (#23 weekly scorecard; reused by notifications #29 FR-24) ----
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+
         // For example:
         // services.AddScoped<ITripRepository, TripRepository>();       // #13 FR-10
-        // services.AddScoped<IEmailSender, SmtpEmailSender>();         // #29 FR-24
         return services;
     }
 }

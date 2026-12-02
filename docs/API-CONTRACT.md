@@ -200,7 +200,8 @@ riskLevel, isActive, mustChangePassword, createdAt }`. Driver-only fields are `n
 `DrivingEventDto`: `{ id, tripId, driverId, type, severity, speedKmh, latitude, longitude, occurredAt, reviewStatus,
 disputeReason, disputedAt, reviewNote, reviewedById, reviewedByName, reviewedAt }`.
 Side effects (brief §5.1): a dispute notifies every active safety manager; accept and dismiss notify the driver;
-dismiss recalculates the trip score without the event (the driver's 30-day score follows with FR-16 / FR-18).
+dismiss recalculates the trip score without the event, and a background job then recalculates the driver's
+30-day score (§6.2).
 
 ### Driver score and risk level (FR-16, FR-17) — Ibrahim
 
@@ -228,7 +229,28 @@ The nightly job (§6.2) and the recalculation triggers (FR-18) call `IDriverScor
 
 `CoachingSessionDto`: `{ id, driverId, driverName, managerId, managerName, scheduledAt, topic, status, notes,
 createdAt, events: DrivingEventDto[] }`. Lifecycle (brief §5.2): Scheduled → Completed or Missed, both final.
-Scheduling and rescheduling notify the driver. Marking overdue sessions as Missed automatically is a job (§6.2).
+Scheduling and rescheduling notify the driver. Sessions still Scheduled 24 hours after their time are marked
+Missed by the `mark-missed-sessions` job (§6.2).
+
+### Background jobs (§6.2) — Ashraf
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/admin/jobs/recalculate-scores` | Admin | | 202 `JobQueuedDto` | |
+| POST | `/api/admin/jobs/weekly-scorecard` | Admin | | 202 `JobQueuedDto` | |
+| POST | `/api/admin/jobs/mark-missed-sessions` | Admin | | 202 `JobQueuedDto` | |
+| GET | `/hangfire` | Admin (dashboard) | open `/hangfire?access_token=<token>` once | Hangfire UI | 401, 403 |
+
+`JobQueuedDto`: `{ jobId, job, dashboardUrl }`. Each endpoint runs a recurring job now instead of waiting for its
+schedule (the "Run now" buttons on the Admin page). Hangfire stores its data in the `hangfire` schema of the same
+PostgreSQL database.
+
+| Recurring job | Schedule (`Jobs` settings, Asia/Amman) | What it does |
+|---|---|---|
+| `recalculate-scores` | every night 02:00 | Recalculates every driver (FR-16, FR-17), then notifies each Safety Manager (in-app + email) about drivers who just became High |
+| `weekly-scorecard` | Sunday 08:00 | Emails each active driver their score, risk level, trips, distance and events of the last 7 days (dismissed events excluded) |
+| `mark-missed-sessions` | every night 02:30 | Coaching sessions still Scheduled 24 hours after their time → Missed, and the driver is notified (FR-23) |
+| driver score (fire-and-forget) | when an event is dismissed | Recalculates that driver's 30-day score in the background (FR-21) |
 
 ---
 
@@ -330,14 +352,6 @@ through one service (`INotificationService.NotifyAsync(userId, title, message, l
 | GET | `/api/reports/scorecard` | Staff: any driver · Driver: own | `from, to, driverId?, format (xlsx, pdf)` | 200 file download |
 
 Weeks start on **Sunday** (brief FR-25). Dismissed events are never counted.
-
-### 3.9 Background jobs (§6.2) — Ashraf
-
-| Method | Route | Who | Success |
-|---|---|---|---|
-| GET | `/hangfire` | Admin (dashboard) | Hangfire UI |
-| POST | `/api/admin/jobs/recalculate-scores` | Admin | 202 (then "flag high-risk drivers" runs) |
-| POST | `/api/admin/jobs/weekly-scorecard` | Admin | 202 |
 
 ---
 

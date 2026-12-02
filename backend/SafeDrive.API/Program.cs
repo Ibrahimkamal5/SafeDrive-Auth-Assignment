@@ -4,6 +4,7 @@ using SafeDrive.API.Filters;
 using SafeDrive.API.Middleware;
 using SafeDrive.API.Services;
 using SafeDrive.Infra.Data.Seed;
+using SafeDrive.Infra.External.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,11 @@ builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>(); // profile an
 // ---- Onion layers wired by Dependency Injection ----
 builder.Services.AddCoreServices();                          // Service layer   (SafeDrive.Core)
 builder.Services.AddInfrastructure(builder.Configuration);   // Repository layer (SafeDrive.Infra)
+builder.Services.AddBackgroundJobs(builder.Configuration);   // Hangfire + PostgreSQL storage (#23)
+
+// Development emails go to .eml files under the API folder unless Smtp:Host is set (#23).
+builder.Services.PostConfigure<SmtpOptions>(options =>
+    options.PickupDirectory = Path.Combine(builder.Environment.ContentRootPath, options.PickupDirectory));
 
 var app = builder.Build();
 
@@ -39,5 +45,6 @@ app.UseStaticFiles();                        // serves wwwroot/uploads (profile 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.UseBackgroundJobs();                     // /hangfire dashboard (Admin) + recurring jobs (#23)
 
 app.Run();

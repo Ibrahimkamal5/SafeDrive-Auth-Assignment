@@ -25,6 +25,9 @@ secrets.json
 backend/**/wwwroot/uploads/*
 !backend/**/wwwroot/uploads/.gitkeep
 
+# Development emails written as .eml files when no SMTP host is set (#23)
+backend/**/App_Data/
+
 # ===================== Angular (frontend) =====================
 node_modules/
 .angular/
