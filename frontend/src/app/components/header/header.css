@@ -11,3 +11,42 @@
   background: var(--sd-primary-soft);
   color: var(--sd-primary);
 }
+
+.user-button {
+  border: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+}
+
+.user-button:hover,
+.user-button:focus-visible {
+  background: var(--sd-primary-soft);
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sd-primary);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.user-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-role {
+  font-size: 0.75rem;
+}

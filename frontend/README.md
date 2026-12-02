@@ -38,18 +38,37 @@ src/
 ├── environments/      apiBaseUrl (empty = same origin through the proxy)
 └── app/
     ├── app.ts / app.html / app.css    root component; layout = <app-header /> + <router-outlet /> + <app-footer />
-    ├── app.config.ts                  providers: router, HttpClient (interceptors with #6)
+    ├── app.config.ts                  providers: router, HttpClient with the auth interceptor
     ├── app.routes.ts                  lazy-loaded routes
     ├── components/    parts used on many pages: header, footer
-    ├── pages/         one component per route: home, not-found (login, profile, users... follow)
-    ├── services/      API calls, one service per area (auth, users, vehicles, trips...)
+    ├── pages/         one component per route: home, login, change-password, not-found (profile, users... follow)
+    ├── services/      API calls, one service per area: auth (users, vehicles, trips... follow)
     ├── models/        TypeScript shapes of the API, matching docs/API-CONTRACT.md
     ├── guards/        route guards by role (#7)
-    ├── interceptors/  adds the token, handles 401 / expiry (#6)
-    └── helpers/       small functions, e.g. apiErrorMessage()
+    ├── interceptors/  auth-interceptor: adds the token, handles 401 / expiry and "password change required"
+    └── helpers/       small functions: apiErrorMessage(), password rule, matchFields(), safeReturnUrl()
 public/
 └── images/logo.svg    static files, served from the site root (/images/logo.svg)
 ```
+
+## Sign-in and the session (FR-02, FR-03)
+
+| Piece | File | What it does |
+|---|---|---|
+| `Auth` service | `services/auth.ts` | `login()`, `changePassword()`, `logout()`, `refreshUser()`; signals `user()`, `role()`, `isLoggedIn()`, `mustChangePassword()` |
+| Interceptor | `interceptors/auth-interceptor.ts` | Adds `Authorization: Bearer <token>` to every `/api/...` request (never to other sites) |
+| Login page | `pages/login` | E-mail + password; shows the API message on failure; returns to the page the user asked for |
+| Change password | `pages/change-password` | Forced at first login (temporary password); also in the user menu |
+
+- The token and the user are kept in `localStorage` (`safedrive.session`), so a page refresh keeps the session.
+- **Expiry**: the session ends by itself at `expiresAt`, and an expired token is never sent. The login page then
+  says "Your session has ended" and, after signing in, returns to the page the user was on.
+- **401** on a request that carried a token (expired, account deactivated or role changed) → the session ends and
+  the login page opens. A wrong password at login is just shown on the form.
+- **403 "Password change required"** → the change-password page opens. After the change the API returns a new
+  token, which replaces the old one.
+- In a component: `protected readonly auth = inject(Auth);` then `auth.user()?.fullName`, `auth.role()`.
+  Do not read `localStorage` directly.
 
 ## Conventions
 
