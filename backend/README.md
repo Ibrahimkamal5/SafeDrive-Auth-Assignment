@@ -85,6 +85,11 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
 - Read the current user in a controller with `User.GetUserId()` (`Extensions/ClaimsPrincipalExtensions.cs`).
 - Token claims: `sub` (user id), `email`, `name`, `role`, `must_change_password`. Lifetime: `Jwt:ExpiresMinutes`.
 - Passwords are hashed with PBKDF2 (ASP.NET Core Identity `PasswordHasher`); deactivated accounts get **403**.
+- **Account lockout** (`SafeDrive.Core/Common/LoginLockout.cs`): three consecutive wrong passwords lock the account
+  and the login answers **403**, even with the correct password. Drivers and Safety Managers stay locked until an
+  Admin calls `POST /api/users/{id}/unlock`; an Admin account unlocks itself after 15 minutes so the system always
+  keeps an administrator. Active Admins receive an "Account locked" notification, and a successful login resets
+  the count. An unknown e-mail keeps the generic **401**, so the endpoint does not reveal which e-mails exist.
 - Errors use RFC 7807 ProblemDetails. Services throw `NotFoundException`, `BadRequestException`,
   `ConflictException`, `ForbiddenException` or `UnauthorizedException` (`SafeDrive.Core/Exceptions`) and
   `GlobalExceptionHandler` turns them into 404 / 400 / 409 / 403 / 401.
@@ -111,10 +116,11 @@ All endpoints are Admin only.
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/users` | Paged list. Query: `search` (name, e-mail or phone), `role`, `isActive`, `sortBy` (`name`, `email`, `role`, `createdAt`, `score`), `sortDirection` (`asc` / `desc`), `page`, `pageSize` (max 100) |
+| `GET /api/users` | Paged list. Query: `search` (name, e-mail or phone), `role`, `isActive`, `isLocked`, `sortBy` (`name`, `email`, `role`, `createdAt`, `score`), `sortDirection` (`asc` / `desc`), `page`, `pageSize` (max 100) |
 | `GET /api/users/{id}` | One account |
 | `PUT /api/users/{id}/role` | `{ "role": "SafetyManager" }`. Moving a driver to another role clears the driver-only fields; trips stay in history |
 | `PUT /api/users/{id}/status` | `{ "isActive": false }` deactivates, `true` reactivates |
+| `POST /api/users/{id}/unlock` | Unlocks an account locked after three failed logins and clears the count |
 
 Rules: an Admin cannot change their own role or deactivate their own account (**400**), and the system always
 keeps at least one active Admin (**409**). A deactivated user gets **403** at login.
@@ -275,7 +281,8 @@ in `SafeDrive.API/Extensions/HangfireExtensions.cs`.
 - Reference data (roles, score rules): `SafeDrive.Infra/Data/Seed/SeedData.cs`
 - The model mirrors the reference design in [`../database/01_schema.sql`](../database/01_schema.sql):
   same table and column names, keys, unique indexes, check constraints and the partial unique index
-  that allows only one trip in progress per driver.
+  that allows only one trip in progress per driver. The lockout columns `Users.FailedLoginCount` and
+  `Users.LockedAt` (FR-02) are an addition to that design.
 
 Enums are stored as text (`'InProgress'`, `'High'`, ...) so the data stays readable in pgAdmin.
 

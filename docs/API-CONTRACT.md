@@ -52,7 +52,7 @@ app may already use it.
 | 204 No Content | Delete succeeded |
 | 400 Bad Request | Validation failed, or a workflow rule refused the change (wrong status, missing note, date in the past) |
 | 401 Unauthorized | No token, invalid or expired token, or wrong login |
-| 403 Forbidden | Signed in but the role is not allowed, or the password must be changed first |
+| 403 Forbidden | Signed in but the role is not allowed, or the password must be changed first; on login, the account is deactivated or locked |
 | 404 Not Found | The id does not exist, or it belongs to another user ("own only") |
 | 409 Conflict | Unique value already used, or the action conflicts with the current state (second trip in progress, deleting a vehicle with trips) |
 
@@ -134,26 +134,35 @@ Final states (Accepted, Dismissed, Completed, Missed) refuse every action.
 
 | Method | Route | Who | Body | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/api/auth/login` | Anyone | `{ email, password }` | 200 `{ token, expiresAt, user }` | 400, 401, 403 deactivated |
+| POST | `/api/auth/login` | Anyone | `{ email, password }` | 200 `{ token, expiresAt, user }` | 400, 401, 403 deactivated or locked |
 | GET | `/api/auth/me` | Signed in | | 200 `UserSummaryDto` | 401 |
 | POST | `/api/auth/change-password` | Signed in | `{ currentPassword, newPassword }` | 200 new `{ token, expiresAt, user }` | 400, 401 |
 
 `user` in the login response: `{ id, fullName, email, role, photoUrl, mustChangePassword }`. When
 `mustChangePassword` is true, Angular sends the user to the change-password page first.
 
+**Account lockout (FR-02).** Three consecutive wrong passwords lock the account: the third attempt and every
+later attempt return **403** with a message the login page shows as it is, even when the password is correct.
+Drivers and Safety Managers stay locked until an Admin calls `POST /api/users/{id}/unlock`. An Admin account
+unlocks itself after 15 minutes, so the system is never left without an administrator. Active Admins get an
+"Account locked" notification. A successful login resets the count. An unknown e-mail always returns the
+generic 401, so the endpoint does not reveal which e-mails exist.
+
 ### Users (FR-01, FR-05, FR-06) — Ashraf
 
 | Method | Route | Who | Body / query | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/api/users` | Admin | `search, role, isActive, sortBy (name, email, role, createdAt, score), sortDirection, page, pageSize` | 200 `PagedResult<UserDto>` | 400 |
+| GET | `/api/users` | Admin | `search, role, isActive, isLocked, sortBy (name, email, role, createdAt, score), sortDirection, page, pageSize` | 200 `PagedResult<UserDto>` | 400 |
 | GET | `/api/users/{id}` | Admin | | 200 `UserDto` | 404 |
 | POST | `/api/users` | Admin | `{ fullName, email, phoneNumber, role, temporaryPassword, licenceNumber?, joinedAt? }` | 201 `UserDto` | 400, 409 |
 | PUT | `/api/users/{id}` | Admin | `{ fullName, phoneNumber, licenceNumber?, joinedAt? }` | 200 `UserDto` | 400, 404, 409 |
 | PUT | `/api/users/{id}/role` | Admin | `{ role }` | 200 `UserDto` | 400 own role, 404, 409 last Admin |
 | PUT | `/api/users/{id}/status` | Admin | `{ isActive }` | 200 `UserDto` | 400 self, 404, 409 last Admin |
+| POST | `/api/users/{id}/unlock` | Admin | | 200 `UserDto` | 404 |
 
 `UserDto`: `{ id, fullName, email, phoneNumber, role, photoUrl, licenceNumber, joinedAt, currentScore,
-riskLevel, isActive, mustChangePassword, createdAt }`. Driver-only fields are `null` for other roles.
+riskLevel, isActive, mustChangePassword, isLocked, lockedAt, createdAt }`. Driver-only fields are `null` for other
+roles. `lockedAt` is `null` unless `isLocked` is true.
 
 ### Own profile (FR-05) — Ashraf
 

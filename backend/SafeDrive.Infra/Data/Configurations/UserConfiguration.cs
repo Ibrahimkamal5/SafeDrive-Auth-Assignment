@@ -14,6 +14,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             t.HasCheckConstraint("CK_Users_RiskLevel", "\"RiskLevel\" IN ('Low', 'Medium', 'High')");
             // Score and risk level are set together, or both are "No data".
             t.HasCheckConstraint("CK_Users_Score_Risk_Together", "(\"CurrentScore\" IS NULL) = (\"RiskLevel\" IS NULL)");
+            t.HasCheckConstraint("CK_Users_FailedLoginCount", "\"FailedLoginCount\" >= 0");
         });
 
         builder.HasKey(u => u.Id);
@@ -27,6 +28,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.CurrentScore).HasPrecision(5, 2);
         builder.Property(u => u.RiskLevel).HasConversion<string>().HasMaxLength(10);
         builder.Property(u => u.CreatedAt).HasDefaultValueSql("now()");
+        builder.Property(u => u.FailedLoginCount).HasDefaultValue(0);
 
         builder.HasIndex(u => u.Email).IsUnique().HasDatabaseName("UQ_Users_Email");
         builder.HasIndex(u => u.LicenceNumber).IsUnique().HasDatabaseName("UQ_Users_LicenceNumber");

@@ -49,6 +49,15 @@ public sealed class UserRepository : IUserRepository
             users = users.Where(u => u.IsActive == isActive);
         }
 
+        if (query.IsLocked is bool isLocked)
+        {
+            // Same rule as LoginLockout.IsLocked: an Admin lock ends by itself after the waiting period.
+            var adminLockStart = DateTime.UtcNow - LoginLockout.AdminAutoUnlockAfter;
+            users = isLocked
+                ? users.Where(u => u.LockedAt != null && (u.Role.Name != RoleNames.Admin || u.LockedAt > adminLockStart))
+                : users.Where(u => u.LockedAt == null || (u.Role.Name == RoleNames.Admin && u.LockedAt <= adminLockStart));
+        }
+
         var total = await users.CountAsync(cancellationToken);
 
         var items = await ApplySorting(users, query)
@@ -74,6 +83,16 @@ public sealed class UserRepository : IUserRepository
 
     public Task<bool> LicenceNumberExistsAsync(string licenceNumber, int? excludeUserId = null, CancellationToken cancellationToken = default) =>
         _db.Users.AnyAsync(u => u.LicenceNumber == licenceNumber && (excludeUserId == null || u.Id != excludeUserId), cancellationToken);
+
+    public async Task<IReadOnlyList<int>> GetActiveAdminIdsAsync(CancellationToken cancellationToken = default) =>
+        await _db.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive && u.Role.Name == RoleNames.Admin)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+    public Task AddNotificationsAsync(IEnumerable<Notification> notifications, CancellationToken cancellationToken = default) =>
+        _db.Notifications.AddRangeAsync(notifications, cancellationToken);
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default) =>
         await _db.Users.AddAsync(user, cancellationToken);

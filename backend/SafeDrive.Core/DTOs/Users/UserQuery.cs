@@ -18,6 +18,9 @@ public sealed class UserQuery : PagedQuery
     /// <summary>true = active accounts only, false = deactivated only, empty = all.</summary>
     public bool? IsActive { get; set; }
 
+    /// <summary>true = accounts locked after failed logins only, false = unlocked only, empty = all (FR-02).</summary>
+    public bool? IsLocked { get; set; }
+
     /// <summary>name (default), email, role, createdAt or score.</summary>
     [RegularExpression("(?i)^(name|email|role|createdAt|score)$",
         ErrorMessage = "SortBy must be name, email, role, createdAt or score.")]

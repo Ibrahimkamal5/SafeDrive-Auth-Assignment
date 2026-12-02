@@ -41,6 +41,12 @@ public class User
     /// <summary>True until the user replaces the temporary password from the Admin (FR-01).</summary>
     public bool MustChangePassword { get; set; } = true;
 
+    /// <summary>Consecutive wrong passwords since the last successful login or unlock (FR-02).</summary>
+    public int FailedLoginCount { get; set; }
+
+    /// <summary>When the account was locked after too many failed logins; null when it is not locked (FR-02).</summary>
+    public DateTime? LockedAt { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // ---- Navigation ----

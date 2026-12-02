@@ -445,6 +445,11 @@ namespace SafeDrive.Infra.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<int>("FailedLoginCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -459,6 +464,9 @@ namespace SafeDrive.Infra.Data.Migrations
                     b.Property<string>("LicenceNumber")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("LockedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("MustChangePassword")
                         .HasColumnType("boolean");
@@ -501,6 +509,8 @@ namespace SafeDrive.Infra.Data.Migrations
                     b.ToTable("Users", null, t =>
                         {
                             t.HasCheckConstraint("CK_Users_CurrentScore", "\"CurrentScore\" BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_Users_FailedLoginCount", "\"FailedLoginCount\" >= 0");
 
                             t.HasCheckConstraint("CK_Users_RiskLevel", "\"RiskLevel\" IN ('Low', 'Medium', 'High')");
 

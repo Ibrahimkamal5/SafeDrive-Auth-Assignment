@@ -1,4 +1,6 @@
+using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Auth;
+using SafeDrive.Core.Entities;
 using SafeDrive.Core.Exceptions;
 using SafeDrive.Core.Interfaces.External;
 using SafeDrive.Core.Interfaces.Repositories;
@@ -25,17 +27,40 @@ public sealed class AuthService : IAuthService
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
         var email = request.Email.Trim().ToLowerInvariant();
+        var now = DateTime.UtcNow;
 
-        var user = await _users.GetByEmailAsync(email, cancellationToken);
-        if (user is null || !_passwordHasher.Verify(user.PasswordHash, request.Password))
+        var user = await _users.GetByEmailAsync(email, cancellationToken)
+                   ?? throw new UnauthorizedException(InvalidCredentials);
+
+        // A locked account is refused before the password is checked, so it cannot be guessed while locked.
+        if (LoginLockout.IsLocked(user, now))
         {
-            throw new UnauthorizedException(InvalidCredentials);
+            throw new ForbiddenException(LockedMessage(user, now));
+        }
+
+        // Remembered now: an expired Admin lock is cleared below and must still be saved after a successful login.
+        var hasLockoutState = user.FailedLoginCount != 0 || user.LockedAt is not null;
+
+        if (LoginLockout.HasExpired(user, now))
+        {
+            LoginLockout.Reset(user);   // an Admin lock ends by itself after the waiting period
+        }
+
+        if (!_passwordHasher.Verify(user.PasswordHash, request.Password))
+        {
+            throw await RegisterFailedAttemptAsync(user, now, cancellationToken);
         }
 
         // Checked only after the password is verified, so the account state is not exposed to strangers.
         if (!user.IsActive)
         {
             throw new ForbiddenException("This account is deactivated. Please contact the administrator.");
+        }
+
+        if (hasLockoutState)
+        {
+            LoginLockout.Reset(user);   // a successful login starts the count again
+            await _users.SaveChangesAsync(cancellationToken);
         }
 
         var token = _tokenService.CreateAccessToken(user);
@@ -74,4 +99,47 @@ public sealed class AuthService : IAuthService
         var token = _tokenService.CreateAccessToken(user);
         return new LoginResponse(token.Token, token.ExpiresAt, UserSummaryDto.From(user));
     }
+
+    /// <summary>Counts a wrong password and locks the account on the last allowed attempt (FR-02).
+    /// Returns the error to send back: 401 for a wrong password, 403 once the account is locked.</summary>
+    private async Task<Exception> RegisterFailedAttemptAsync(User user, DateTime now, CancellationToken cancellationToken)
+    {
+        user.FailedLoginCount++;
+
+        if (user.FailedLoginCount < LoginLockout.MaxFailedAttempts)
+        {
+            await _users.SaveChangesAsync(cancellationToken);
+            return new UnauthorizedException(InvalidCredentials);
+        }
+
+        user.LockedAt = now;
+        await NotifyAdminsAsync(user, cancellationToken);
+        await _users.SaveChangesAsync(cancellationToken);
+
+        return new ForbiddenException(LockedMessage(user, now));
+    }
+
+    /// <summary>Tells every other active Admin that an account was locked, so it can be reviewed and unlocked.</summary>
+    private async Task NotifyAdminsAsync(User user, CancellationToken cancellationToken)
+    {
+        var adminIds = await _users.GetActiveAdminIdsAsync(cancellationToken);
+
+        await _users.AddNotificationsAsync(adminIds.Where(id => id != user.Id).Select(id => new Notification
+        {
+            UserId = id,
+            Title = "Account locked",
+            Message = $"The account of {user.FullName} ({user.Email}) was locked after " +
+                      $"{LoginLockout.MaxFailedAttempts} failed login attempts.",
+            Link = $"/users/{user.Id}"
+        }), cancellationToken);
+    }
+
+    private static string LockedMessage(User user, DateTime now) =>
+        user.Role.Name == RoleNames.Admin
+            ? $"This account is locked after {LoginLockout.MaxFailedAttempts} incorrect password attempts. " +
+              $"Try again in {Minutes(LoginLockout.MinutesUntilAutoUnlock(user, now))}."
+            : $"This account is locked after {LoginLockout.MaxFailedAttempts} incorrect password attempts. " +
+              "Please contact the administrator to unlock it.";
+
+    private static string Minutes(int count) => count == 1 ? "1 minute" : $"{count} minutes";
 }

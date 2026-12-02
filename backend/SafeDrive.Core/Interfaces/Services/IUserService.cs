@@ -21,6 +21,9 @@ public interface IUserService
     /// <summary>Deactivates or reactivates another account (FR-06). A deactivated user cannot log in.</summary>
     Task<UserDto> ChangeStatusAsync(int actorId, int userId, ChangeStatusRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Unlocks an account locked after too many failed logins and clears its failed-attempt count (FR-02).</summary>
+    Task<UserDto> UnlockAsync(int userId, CancellationToken cancellationToken = default);
+
     /// <summary>The Admin edits an account's details, including the driver licence number and join date (FR-05).</summary>
     Task<UserDto> UpdateAsync(int userId, UpdateUserRequest request, CancellationToken cancellationToken = default);
 

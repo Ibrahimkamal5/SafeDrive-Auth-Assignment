@@ -1,3 +1,4 @@
+using SafeDrive.Core.Common;
 using SafeDrive.Core.Entities;
 
 namespace SafeDrive.Core.DTOs.Users;
@@ -16,21 +17,30 @@ public sealed record UserDto(
     string? RiskLevel,
     bool IsActive,
     bool MustChangePassword,
+    bool IsLocked,
+    DateTime? LockedAt,
     DateTime CreatedAt)
 {
     /// <summary>Maps a user loaded together with its <see cref="User.Role"/>.</summary>
-    public static UserDto From(User user) => new(
-        user.Id,
-        user.FullName,
-        user.Email,
-        user.PhoneNumber,
-        user.Role.Name,
-        user.PhotoUrl,
-        user.LicenceNumber,
-        user.JoinedAt,
-        user.CurrentScore,
-        user.RiskLevel?.ToString(),
-        user.IsActive,
-        user.MustChangePassword,
-        user.CreatedAt);
+    public static UserDto From(User user)
+    {
+        var isLocked = LoginLockout.IsLocked(user, DateTime.UtcNow);
+
+        return new UserDto(
+            user.Id,
+            user.FullName,
+            user.Email,
+            user.PhoneNumber,
+            user.Role.Name,
+            user.PhotoUrl,
+            user.LicenceNumber,
+            user.JoinedAt,
+            user.CurrentScore,
+            user.RiskLevel?.ToString(),
+            user.IsActive,
+            user.MustChangePassword,
+            isLocked,
+            isLocked ? user.LockedAt : null,
+            user.CreatedAt);
+    }
 }

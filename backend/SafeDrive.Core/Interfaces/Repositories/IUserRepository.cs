@@ -27,6 +27,12 @@ public interface IUserRepository
     /// <summary>True if any driver (other than <paramref name="excludeUserId"/>) already uses this licence number.</summary>
     Task<bool> LicenceNumberExistsAsync(string licenceNumber, int? excludeUserId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>Ids of the active Admin accounts, used to notify them about locked accounts.</summary>
+    Task<IReadOnlyList<int>> GetActiveAdminIdsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Queues in-app notifications; they are written by <see cref="SaveChangesAsync"/>.</summary>
+    Task AddNotificationsAsync(IEnumerable<Notification> notifications, CancellationToken cancellationToken = default);
+
     Task AddAsync(User user, CancellationToken cancellationToken = default);
 
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

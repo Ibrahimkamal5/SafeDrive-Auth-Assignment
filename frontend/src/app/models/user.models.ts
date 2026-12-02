@@ -30,6 +30,10 @@ export interface UserDto {
   riskLevel: RiskLevel | null;
   isActive: boolean;
   mustChangePassword: boolean;
+  /** True after three failed logins until an Admin unlocks the account (FR-02). */
+  isLocked: boolean;
+  /** When the account was locked; null unless isLocked is true. */
+  lockedAt: string | null;
   createdAt: string;
 }
 

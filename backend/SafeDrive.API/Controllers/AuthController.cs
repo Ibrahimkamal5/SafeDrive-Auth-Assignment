@@ -23,7 +23,7 @@ public sealed class AuthController : ControllerBase
     /// <response code="200">Valid credentials: token, expiry and the signed-in user.</response>
     /// <response code="400">Missing or malformed e-mail / password.</response>
     /// <response code="401">Wrong e-mail or password.</response>
-    /// <response code="403">The account is deactivated.</response>
+    /// <response code="403">The account is deactivated, or locked after three failed attempts.</response>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]

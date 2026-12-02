@@ -605,4 +605,61 @@ Content-Type: application/json
   "vehicleId": {{tripVehicle.response.body.$.id}}
 }
 
+### ===================== FR-02 Account lockout after three failed logins (#55) =====================
+### Run 76-78 in order: the third wrong password locks driver1. Request 81 unlocks the account again.
+
+### 76) First wrong password (expected 401)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver1@safedrive.local",
+  "password": "Wrong@1234"
+}
+
+### 77) Second wrong password (expected 401)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver1@safedrive.local",
+  "password": "Wrong@1234"
+}
+
+### 78) Third wrong password locks the account (expected 403 "This account is locked ...")
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver1@safedrive.local",
+  "password": "Wrong@1234"
+}
+
+### 79) The correct password is refused while locked (expected 403)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver1@safedrive.local",
+  "password": "{{DemoPassword}}"
+}
+
+### 80) The Admin lists locked accounts (expected 200, driver1 with isLocked = true)
+# @name lockedUsers
+GET {{SafeDrive.API_HostAddress}}/api/users?isLocked=true
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 81) The Admin unlocks the first locked account (expected 200, isLocked = false)
+POST {{SafeDrive.API_HostAddress}}/api/users/{{lockedUsers.response.body.$.items[0].id}}/unlock
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 82) The driver can log in again (expected 200)
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver1@safedrive.local",
+  "password": "{{DemoPassword}}"
+}
+
 ###

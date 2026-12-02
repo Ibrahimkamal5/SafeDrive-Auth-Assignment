@@ -107,4 +107,23 @@ describe('Login', () => {
     );
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
+
+  it('shows the locked-account message after three failed attempts', async () => {
+    fill('driver1@safedrive.local', 'SafeDrive@123');
+    submit();
+    http.expectOne('/api/auth/login').flush(
+      {
+        title: 'Forbidden',
+        status: 403,
+        detail:
+          'This account is locked after 3 incorrect password attempts. Please contact the administrator to unlock it.',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await fixture.whenStable();
+    expect(element.querySelector('.alert-danger')?.textContent).toContain(
+      'Please contact the administrator to unlock it.',
+    );
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
 });

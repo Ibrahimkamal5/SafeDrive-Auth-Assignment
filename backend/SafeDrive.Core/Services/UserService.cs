@@ -149,6 +149,21 @@ public sealed class UserService : IUserService
         return UserDto.From(user);
     }
 
+    public async Task<UserDto> UnlockAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _users.GetByIdAsync(userId, cancellationToken)
+                   ?? throw new NotFoundException($"User {userId} was not found.");
+
+        if (user.FailedLoginCount == 0 && user.LockedAt is null)
+        {
+            return UserDto.From(user);   // not locked; the call is idempotent
+        }
+
+        LoginLockout.Reset(user);
+        await _users.SaveChangesAsync(cancellationToken);
+        return UserDto.From(user);
+    }
+
     public async Task<UserDto> UpdateAsync(int userId, UpdateUserRequest request, CancellationToken cancellationToken = default)
     {
         var user = await _users.GetByIdAsync(userId, cancellationToken)

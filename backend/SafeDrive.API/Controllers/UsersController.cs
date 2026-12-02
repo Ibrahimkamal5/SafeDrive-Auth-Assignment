@@ -22,7 +22,7 @@ public sealed class UsersController : ControllerBase
     }
 
     /// <summary>Lists accounts with search, filters, sorting and server-side paging (FR-06).</summary>
-    /// <remarks>Example: <c>GET /api/users?search=ali&amp;role=Driver&amp;isActive=true&amp;sortBy=name&amp;page=1&amp;pageSize=10</c></remarks>
+    /// <remarks>Example: <c>GET /api/users?search=ali&amp;role=Driver&amp;isActive=true&amp;isLocked=false&amp;sortBy=name&amp;page=1&amp;pageSize=10</c></remarks>
     /// <response code="200">One page of accounts with the total count.</response>
     /// <response code="400">Invalid paging, filter or sort value.</response>
     /// <response code="401">Missing or invalid token.</response>
@@ -131,6 +131,23 @@ public sealed class UsersController : ControllerBase
     public async Task<ActionResult<UserDto>> ChangeStatus(int id, ChangeStatusRequest request, CancellationToken cancellationToken)
     {
         var user = await _userService.ChangeStatusAsync(User.GetUserId(), id, request, cancellationToken);
+        return Ok(user);
+    }
+
+    /// <summary>Unlocks an account that was locked after three failed login attempts (FR-02).</summary>
+    /// <remarks>Clears the failed-attempt count. Calling it for an account that is not locked changes nothing.</remarks>
+    /// <response code="200">The updated account.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="403">The caller is not an Admin.</response>
+    /// <response code="404">No account with this id.</response>
+    [HttpPost("{id:int}/unlock")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UserDto>> Unlock(int id, CancellationToken cancellationToken)
+    {
+        var user = await _userService.UnlockAsync(id, cancellationToken);
         return Ok(user);
     }
 }
