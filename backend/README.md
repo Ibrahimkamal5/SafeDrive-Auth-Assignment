@@ -197,6 +197,20 @@ driver's event gets **404**. A dispute notifies every active safety manager; acc
 Dismissing recalculates the trip score without the event (FR-15); the driver's 30-day score follows with FR-16.
 The rules live in `DisputeService`; the database check constraints in `DrivingEventConfiguration` back them up.
 
+## Driver score and risk level (FR-16, FR-17)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/driver-scores/{driverId}/recalculate` | Admin | Recalculates one driver and returns the result (**404** for an id that is not a driver) |
+| `POST /api/driver-scores/recalculate-all` | Admin | Recalculates every driver with the same 30-day window |
+
+The score is the average of the driver's completed trips that ended in the last 30 days, weighted by distance
+(a 100 km trip counts ten times a 10 km trip), rounded to 2 decimals. With no trips the score is `null` and the
+risk level is "No data". Risk level: **Low** 80 and above, **Medium** 60 up to 80, **High** below 60.
+The calculation lives in `DriverScoreCalculator` and `RiskLevelClassifier` (pure classes, no database), and
+`DriverScoreService` saves `CurrentScore` and `RiskLevel` on the driver. `becameHighRisk` in the result lets the
+nightly job (§6.2) notify safety managers when a driver turns High (FR-24).
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`

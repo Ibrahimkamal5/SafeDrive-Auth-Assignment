@@ -457,4 +457,22 @@ Content-Type: application/json
 POST {{SafeDrive.API_HostAddress}}/api/events/{{eventId}}/accept
 Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
+### ===================== FR-16 / FR-17 Driver score and risk level (#20, #21) =====================
+
+### 55) Recalculate one driver (expected 200: score, riskLevel, tripsCounted)
+POST {{SafeDrive.API_HostAddress}}/api/driver-scores/{{createDriver.response.body.$.id}}/recalculate
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 56) Recalculate every driver (expected 200, one row per driver)
+POST {{SafeDrive.API_HostAddress}}/api/driver-scores/recalculate-all
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 57) Only an Admin can recalculate (expected 403)
+POST {{SafeDrive.API_HostAddress}}/api/driver-scores/recalculate-all
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 58) An id that is not a driver (expected 404)
+POST {{SafeDrive.API_HostAddress}}/api/driver-scores/999999/recalculate
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
 ###

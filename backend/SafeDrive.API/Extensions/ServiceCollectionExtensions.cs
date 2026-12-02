@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScoreRuleService, ScoreRuleService>();      // #11 FR-08
         services.AddScoped<IVehicleService, VehicleService>();          // #10 FR-07
         services.AddScoped<IDisputeService, DisputeService>();          // #25 FR-20, #26 FR-21
+        services.AddScoped<IDriverScoreService, DriverScoreService>();  // #20 FR-16, #21 FR-17
 
         // Each ticket owner registers their services here as features land, for example:
         // services.AddScoped<ITripService, TripService>();          // #13 FR-10
@@ -52,6 +53,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScoreRuleRepository, ScoreRuleRepository>(); // #11 FR-08
         services.AddScoped<IVehicleRepository, VehicleRepository>();    // #10 FR-07
         services.AddScoped<IDrivingEventRepository, DrivingEventRepository>(); // #25 FR-20, #26 FR-21
+        services.AddScoped<IDriverScoreRepository, DriverScoreRepository>(); // #20 FR-16, #21 FR-17
 
         // ---- Security ----
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));

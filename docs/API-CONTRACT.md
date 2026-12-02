@@ -202,6 +202,19 @@ disputeReason, disputedAt, reviewNote, reviewedById, reviewedByName, reviewedAt 
 Side effects (brief §5.1): a dispute notifies every active safety manager; accept and dismiss notify the driver;
 dismiss recalculates the trip score without the event (the driver's 30-day score follows with FR-16 / FR-18).
 
+### Driver score and risk level (FR-16, FR-17) — Ibrahim
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/driver-scores/{driverId}/recalculate` | Admin | | 200 `DriverScoreDto` | 404 not a driver |
+| POST | `/api/driver-scores/recalculate-all` | Admin | | 200 `DriverScoreDto[]` (one per driver) | |
+
+`DriverScoreDto`: `{ driverId, score, riskLevel, tripsCounted, becameHighRisk }`. `score` is the distance-weighted
+average of the driver's completed trips that ended in the last 30 days, rounded to 2 decimals (a plain average when
+every trip has distance 0), and `null` with `riskLevel` "No data" when there are none. Risk level: Low 80 and above,
+Medium 60 up to 80, High below 60. The values are saved on the driver (`currentScore`, `riskLevel`).
+The nightly job (§6.2) and the recalculation triggers (FR-18) call `IDriverScoreService` directly.
+
 ---
 
 ## 3. Planned endpoints 🟡
@@ -240,14 +253,13 @@ calculates the trip score (FR-15) and triggers the driver recalculation (FR-18).
 
 ### 3.3 Driver score and risk level (FR-16, FR-17) — Ibrahim
 
-No new public endpoint: the values are `currentScore` and `riskLevel` on `UserDto` / `DriverDto`. The service
-the others call:
+Implemented (section 2). Other features call the service directly:
 
 ```csharp
 public interface IDriverScoreService
 {
-    Task RecalculateDriverAsync(int driverId, CancellationToken ct = default);   // 30-day weighted score + risk level
-    Task RecalculateAllAsync(CancellationToken ct = default);                    // nightly job
+    Task<DriverScoreDto> RecalculateDriverAsync(int driverId, CancellationToken ct = default);   // 30-day weighted score + risk level
+    Task<IReadOnlyList<DriverScoreDto>> RecalculateAllDriversAsync(CancellationToken ct = default); // nightly job
 }
 ```
 
