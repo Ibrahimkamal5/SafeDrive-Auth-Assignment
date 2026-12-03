@@ -39,14 +39,16 @@ src/
 └── app/
     ├── app.ts / app.html / app.css    root component; layout = <app-header /> + <router-outlet /> + <app-footer />
     ├── app.config.ts                  providers: router, HttpClient with the auth interceptor
-    ├── app.routes.ts                  lazy-loaded routes
+    ├── app.routes.ts                  lazy-loaded routes, protected by role (FR-04)
     ├── components/    parts used on many pages: header, footer
-    ├── pages/         one component per route: home, login, change-password, not-found (profile, users... follow)
+    ├── pages/         one component per route: home, login, change-password, forbidden, not-found,
+    │                  coming-soon (placeholder for pages not built yet)
     ├── services/      API calls, one service per area: auth (users, vehicles, trips... follow)
     ├── models/        TypeScript shapes of the API, matching docs/API-CONTRACT.md
-    ├── guards/        route guards by role (#7)
+    ├── guards/        authGuard (signed in, role allowed, password changed) and guestGuard (login page)
     ├── interceptors/  auth-interceptor: adds the token, handles 401 / expiry and "password change required"
-    └── helpers/       small functions: apiErrorMessage(), password rule, matchFields(), safeReturnUrl()
+    └── helpers/       small functions: apiErrorMessage(), password rule, matchFields(), safeReturnUrl();
+                       navigation.ts = who may open each page, role home pages and header links
 public/
 └── images/logo.svg    static files, served from the site root (/images/logo.svg)
 ```
@@ -69,6 +71,30 @@ public/
   token, which replaces the old one.
 - In a component: `protected readonly auth = inject(Auth);` then `auth.user()?.fullName`, `auth.role()`.
   Do not read `localStorage` directly.
+
+## Pages by role (FR-04)
+
+`helpers/navigation.ts` holds the role lists (`ACCESS.everyone`, `ACCESS.staff`, `ACCESS.admin`,
+`ACCESS.driver`). The routes and the header links use the same lists, so a role never sees a link to a page it
+cannot open. The API checks the same roles on every request; the guards only decide what the user sees.
+
+| Who | Pages | Home after login |
+|---|---|---|
+| Every role | `/profile`, `/notifications`, `/trips`, `/trips/:id`, `/events`, `/coaching`, `/change-password` | |
+| Driver | `/scorecard`, `/my-trip` | `/scorecard` |
+| Admin, Safety Manager | `/dashboard`, `/monitoring`, `/drivers`, `/drivers/:id`, `/score-rules` | `/dashboard` |
+| Admin | `/users`, `/vehicles`, `/jobs` | `/dashboard` |
+| Anyone | `/` (system status), `/login` (signed-out users only), `/forbidden` | |
+
+What `authGuard` does, in order:
+1. Not signed in, or the session expired → `/login?returnUrl=...`; the user comes back after signing in.
+2. Temporary password → `/change-password` before any other page.
+3. The role is not in the route's `data.roles` → `/forbidden` (403 page).
+
+**Adding a page**: the route already exists with the `ComingSoon` placeholder. Generate the component, then
+replace `loadComponent: comingSoon` with it in `app.routes.ts`. Keep `data.roles` as it is. A new area needs a
+route inside the protected group with `data: { roles: ACCESS.xxx }` and, if it belongs in the menu, an entry in
+`NAV_LINKS`. A unit test checks that every link and its route use the same roles.
 
 ## Conventions
 

@@ -123,4 +123,32 @@ describe('Auth', () => {
       vi.useRealTimers();
     }
   });
+
+  it("returns the role's home page after login", () => {
+    const auth = setup();
+    expect(auth.homeUrl()).toBe('/');
+    auth.login({ email: 'admin@safedrive.local', password: 'x' }).subscribe();
+    http.expectOne('/api/auth/login').flush(response());
+    expect(auth.homeUrl()).toBe('/dashboard');
+  });
+
+  it('hasValidSession clears an expired session without navigating', () => {
+    const auth = setup();
+    auth.login({ email: 'admin@safedrive.local', password: 'x' }).subscribe();
+    http.expectOne('/api/auth/login').flush(response());
+    expect(auth.hasValidSession()).toBe(true);
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
+      expect(auth.hasValidSession()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(auth.isLoggedIn()).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
 });

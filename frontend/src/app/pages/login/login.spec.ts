@@ -64,13 +64,13 @@ describe('Login', () => {
     http.expectNone('/api/auth/login');
   });
 
-  it('signs in and goes home', async () => {
+  it("signs in and opens the role's home page", async () => {
     fill('admin@safedrive.local', 'SafeDrive@123');
     submit();
     const req = http.expectOne('/api/auth/login');
     expect(req.request.body).toEqual({ email: 'admin@safedrive.local', password: 'SafeDrive@123' });
     req.flush(loginResponse(false));
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
   });
 
   it('goes back to the requested page after an expired session', async () => {

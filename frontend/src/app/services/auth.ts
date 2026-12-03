@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { homeUrlFor } from '../helpers/navigation';
 import {
   ChangePasswordRequest,
   LoginRequest,
@@ -43,6 +44,22 @@ export class Auth {
 
   constructor() {
     this.scheduleExpiry();
+  }
+
+  /**
+   * True when a session exists and has not expired. An expired session is cleared here without navigating, so a
+   * route guard can choose where to send the user.
+   */
+  hasValidSession(): boolean {
+    const current = this.session();
+    if (!current) {
+      return false;
+    }
+    if (Auth.isExpired(current)) {
+      this.clear();
+      return false;
+    }
+    return true;
   }
 
   /** The token to send, or null. An expired token ends the session here, before the request is sent. */
@@ -107,9 +124,9 @@ export class Auth {
     void this.router.navigate(['/login'], { queryParams });
   }
 
-  /** Where a user goes after login. Role dashboards replace this as they are built. */
+  /** Where the signed-in user goes after login: the home page of their role (FR-04). */
   homeUrl(): string {
-    return '/';
+    return homeUrlFor(this.role());
   }
 
   // ------------------------------------------------------------------ private

@@ -74,7 +74,7 @@ describe('ChangePassword', () => {
     http.expectNone('/api/auth/change-password');
   });
 
-  it('first login: saves the new token and continues to the app', async () => {
+  it("first login: saves the new token and opens the driver's home page", async () => {
     await setup(true);
     type('currentPassword', 'Temp@1234');
     type('newPassword', 'Driver@123');
@@ -86,7 +86,7 @@ describe('ChangePassword', () => {
     req.flush(session(false, 'new'));
 
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).token).toBe('new');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/scorecard');
   });
 
   it('voluntary change: stays on the page and confirms', async () => {

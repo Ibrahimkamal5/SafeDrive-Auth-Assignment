@@ -1,0 +1,14 @@
+<section class="d-flex justify-content-center py-5">
+  <div class="card shadow-sm text-center coming-soon-card">
+    <div class="card-body p-5">
+      <h1 class="h3 mb-2">{{ heading() }}</h1>
+      <p class="text-body-secondary mb-4">
+        This page is being built.
+        @if (ticket(); as ticket) {
+          <span class="d-block small mt-1">Planned in {{ ticket }}.</span>
+        }
+      </p>
+      <a class="btn btn-outline-primary" [routerLink]="auth.homeUrl()">Go to my home page</a>
+    </div>
+  </div>
+</section>
