@@ -1,3 +1,4 @@
+using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Vehicles;
 using SafeDrive.Core.Entities;
 using SafeDrive.Core.Enums;
@@ -37,10 +38,10 @@ public sealed class VehicleService : IVehicleService
         vehicle.Year = request.Year!.Value;
     }
 
-    public async Task<IReadOnlyList<VehicleDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<PagedResult<VehicleDto>> SearchAsync(VehicleQuery query, CancellationToken cancellationToken = default)
     {
-        var vehicles = await _vehicles.GetAllAsync(cancellationToken);
-        return vehicles.Select(ToDto).ToList();
+        var page = await _vehicles.SearchAsync(query, cancellationToken);
+        return page.Map(ToDto);
     }
 
     public async Task<VehicleDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)

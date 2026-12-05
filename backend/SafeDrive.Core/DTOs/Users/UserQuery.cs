@@ -22,13 +22,14 @@ public sealed class UserQuery : PagedQuery
     public bool? IsLocked { get; set; }
 
     /// <summary>name (default), email, role, createdAt or score.</summary>
-    [RegularExpression("(?i)^(name|email|role|createdAt|score)$",
+    [OneOf("name", "email", "role", "createdAt", "score",
         ErrorMessage = "SortBy must be name, email, role, createdAt or score.")]
     public string? SortBy { get; set; }
 
     /// <summary>asc (default) or desc.</summary>
-    [RegularExpression("(?i)^(asc|desc)$", ErrorMessage = "SortDirection must be asc or desc.")]
+    [OneOf("asc", "desc", ErrorMessage = "SortDirection must be asc or desc.")]
     public string? SortDirection { get; set; }
 
-    public bool Descending => string.Equals(SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
+    /// <summary>A method, not a property, so it does not show up as a query parameter in Swagger.</summary>
+    public bool IsDescending() => string.Equals(SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
 }

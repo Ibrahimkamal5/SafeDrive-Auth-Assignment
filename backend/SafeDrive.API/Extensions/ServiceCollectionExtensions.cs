@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDriverScoreService, DriverScoreService>();  // #20 FR-16, #21 FR-17
         services.AddScoped<ICoachingSessionService, CoachingSessionService>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobService, ScheduledJobService>(); // #23 background jobs
+        services.AddScoped<IDriverService, DriverService>();            // #12 FR-09
         services.AddScoped<ITripService, TripService>();                // #13 FR-10
         services.AddScoped<IDashboardService, DashboardService>();      // #30 FR-25, #31 FR-26
         services.AddScoped<IScorecardService, ScorecardService>();      // #32 FR-27, #33 FR-28
@@ -61,6 +62,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IVehicleRepository, VehicleRepository>();    // #10 FR-07
         services.AddScoped<IDrivingEventRepository, DrivingEventRepository>(); // #25 FR-20, #26 FR-21
         services.AddScoped<IDriverScoreRepository, DriverScoreRepository>(); // #20 FR-16, #21 FR-17
+        services.AddScoped<IDriverRepository, DriverRepository>();      // #12 FR-09
         services.AddScoped<ICoachingSessionRepository, CoachingSessionRepository>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobRepository, ScheduledJobRepository>(); // #23 background jobs
         services.AddScoped<ITripRepository, TripRepository>();          // #13 FR-10

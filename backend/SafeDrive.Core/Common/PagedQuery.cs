@@ -16,6 +16,6 @@ public class PagedQuery
     [Range(1, MaxPageSize, ErrorMessage = "PageSize must be between 1 and 100.")]
     public int PageSize { get; set; } = 10;
 
-    /// <summary>Rows to skip for the current page.</summary>
-    public int Skip => (Page - 1) * PageSize;
+    /// <summary>Rows to skip for the current page. A method, not a property, so it is not a query parameter.</summary>
+    public int RowsToSkip() => (Page - 1) * PageSize;
 }

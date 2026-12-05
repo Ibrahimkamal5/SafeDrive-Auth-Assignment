@@ -171,11 +171,11 @@ removed when a photo is replaced or deleted.
 
 ## Vehicles (FR-07)
 
-All endpoints are Admin only.
+Every signed-in user can read vehicles (a driver picks one to start a trip); everything else is Admin only.
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/vehicles` | All vehicles, ordered by plate number |
+| `GET /api/vehicles` | One page of vehicles (FR-09, see below) |
 | `GET /api/vehicles/{id}` | One vehicle |
 | `POST /api/vehicles` | `{ "plateNumber": "ab-1234", "model": "Toyota Hiace", "type": "Van", "year": 2022 }` -> **201** |
 | `PUT /api/vehicles/{id}` | Full update, same body |
@@ -185,7 +185,20 @@ All endpoints are Admin only.
 Rules: the plate number is stored trimmed and in upper case and is unique (**409** on a duplicate). `type` is
 `Van`, `Truck` or `Car`; `year` is 1980 - 2100. A photo gets a random file name under `wwwroot/uploads/vehicles`
 (served as `/uploads/vehicles/...`); the file content must really be a jpg, png or webp image, and the old file is
-removed when the photo is replaced or the vehicle is deleted. Paging, search and filters for the list are FR-09.
+removed when the photo is replaced or the vehicle is deleted.
+
+## Vehicle and driver lists (FR-09)
+
+| Endpoint | Who | Query |
+|---|---|---|
+| `GET /api/vehicles` | Everyone signed in | `search` (plate or model), `type` (Van, Truck, Car), `sortBy` (plateNumber, model, year), `sortDirection`, `page`, `pageSize` |
+| `GET /api/drivers` | Admin, SafetyManager | `search` (name, e-mail or licence), `riskLevel` (Low, Medium, High, NoData), `sortBy` (name, score), `sortDirection`, `page`, `pageSize` |
+
+Both return `PagedResult<T>` (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`,
+`hasPreviousPage`). Search is case-insensitive and treats `%` and `_` as plain characters (`SearchPattern`).
+`sortBy` and `sortDirection` accept any letter case (`[OneOf]`); an unknown value is **400**. A driver without a
+score in the last 30 days has `currentScore: null` and `riskLevel: "No data"`; filter them with `riskLevel=NoData`.
+Sorting by score always lists them last. Ties are broken by `Id` so pages never overlap.
 
 ## Event review and disputes (FR-20, FR-21)
 

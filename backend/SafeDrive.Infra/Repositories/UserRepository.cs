@@ -32,11 +32,11 @@ public sealed class UserRepository : IUserRepository
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var pattern = $"%{EscapeLike(query.Search.Trim())}%";
+            var pattern = SearchPattern.Contains(query.Search);
             users = users.Where(u =>
-                EF.Functions.ILike(u.FullName, pattern, @"\") ||
-                EF.Functions.ILike(u.Email, pattern, @"\") ||
-                EF.Functions.ILike(u.PhoneNumber, pattern, @"\"));
+                EF.Functions.ILike(u.FullName, pattern, SearchPattern.Escape) ||
+                EF.Functions.ILike(u.Email, pattern, SearchPattern.Escape) ||
+                EF.Functions.ILike(u.PhoneNumber, pattern, SearchPattern.Escape));
         }
 
         if (!string.IsNullOrWhiteSpace(query.Role))
@@ -61,7 +61,7 @@ public sealed class UserRepository : IUserRepository
         var total = await users.CountAsync(cancellationToken);
 
         var items = await ApplySorting(users, query)
-            .Skip(query.Skip)
+            .Skip(query.RowsToSkip())
             .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
@@ -104,7 +104,7 @@ public sealed class UserRepository : IUserRepository
     /// and a descending list is the exact reverse of the ascending one.</summary>
     private static IQueryable<User> ApplySorting(IQueryable<User> users, UserQuery query)
     {
-        var desc = query.Descending;
+        var desc = query.IsDescending();
         IOrderedQueryable<User> ordered = query.SortBy?.ToLowerInvariant() switch
         {
             "email" => desc ? users.OrderByDescending(u => u.Email) : users.OrderBy(u => u.Email),
@@ -116,8 +116,4 @@ public sealed class UserRepository : IUserRepository
 
         return desc ? ordered.ThenByDescending(u => u.Id) : ordered.ThenBy(u => u.Id);
     }
-
-    /// <summary>Treats %, _ and \ in the search text as plain characters, not LIKE wildcards.</summary>
-    private static string EscapeLike(string value) =>
-        value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

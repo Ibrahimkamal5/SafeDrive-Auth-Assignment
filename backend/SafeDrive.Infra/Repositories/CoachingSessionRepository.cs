@@ -103,7 +103,7 @@ public sealed class CoachingSessionRepository : ICoachingSessionRepository
             : sessions.OrderBy(s => s.ScheduledAt).ThenBy(s => s.Id);
 
         var items = await sessions
-            .Skip(query.Skip)
+            .Skip(query.RowsToSkip())
             .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 

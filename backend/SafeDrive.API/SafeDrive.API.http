@@ -16,6 +16,7 @@ Content-Type: application/json
 }
 
 ### 3) Login - Safety Manager (expected 200, role = SafetyManager)
+# @name loginManager
 POST {{SafeDrive.API_HostAddress}}/api/auth/login
 Content-Type: application/json
 
@@ -344,8 +345,16 @@ Content-Type: application/json
 }
 
 ### 40) A driver cannot manage vehicles (expected 403)
-GET {{SafeDrive.API_HostAddress}}/api/vehicles
+POST {{SafeDrive.API_HostAddress}}/api/vehicles
 Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "plateNumber": "DRV-1",
+  "model": "Not allowed",
+  "type": "Car",
+  "year": 2022
+}
 
 ### 41) Delete the vehicle (expected 204)
 DELETE {{SafeDrive.API_HostAddress}}/api/vehicles/{{createVehicle.response.body.$.id}}
@@ -707,5 +716,54 @@ Authorization: Bearer {{loginDriver.response.body.$.token}}
 ### 93) Unknown format (expected 400)
 GET {{SafeDrive.API_HostAddress}}/api/reports/scorecard?format=csv
 Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### ===================== FR-09 Paged vehicle list (#12) =====================
+# The demo vehicles SD-1001 ... SD-3002 are seeded on startup.
+
+### 94) First page, default sort by plate (expected 200, items + page, pageSize, totalCount, totalPages)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles?page=1&pageSize=5
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 95) Search by plate or model, case-insensitive (expected 200, only Toyota vehicles)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles?search=toyota
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 96) Filter by type, newest first (expected 200, only trucks, year descending)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles?type=Truck&sortBy=year&sortDirection=desc
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 97) A driver reads the list to pick a vehicle (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles?pageSize=100
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 98) Invalid type, sort and page size (expected 400 with three errors)
+GET {{SafeDrive.API_HostAddress}}/api/vehicles?type=Bus&sortBy=color&pageSize=500
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### ===================== FR-09 Paged driver list (#12) =====================
+
+### 99) Drivers, default sort by name (expected 200, PagedResult<DriverDto>)
+GET {{SafeDrive.API_HostAddress}}/api/drivers?page=1&pageSize=5
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 100) Search by name, e-mail or licence (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/drivers?search=driver1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 101) Drivers with no score yet (expected 200, riskLevel = "No data")
+GET {{SafeDrive.API_HostAddress}}/api/drivers?riskLevel=NoData
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 102) Best score first; "No data" drivers last (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/drivers?sortBy=score&sortDirection=desc
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 103) Invalid risk level and sort (expected 400 with two errors)
+GET {{SafeDrive.API_HostAddress}}/api/drivers?riskLevel=Extreme&sortBy=email
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 104) Drivers cannot list other drivers (expected 403)
+GET {{SafeDrive.API_HostAddress}}/api/drivers
+Authorization: Bearer {{loginDriver.response.body.$.token}}
 
 ###

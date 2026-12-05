@@ -7,10 +7,13 @@ using SafeDrive.Core.Interfaces.Services;
 
 namespace SafeDrive.API.Controllers;
 
-/// <summary>Vehicles CRUD and vehicle photo (FR-07). Admin only.</summary>
+/// <summary>
+/// Vehicles CRUD and vehicle photo (FR-07). Every signed-in user can read the vehicles (FR-09: a driver
+/// picks one to start a trip, staff filter trips by vehicle); only an Admin can change them.
+/// </summary>
 [ApiController]
 [Route("api/vehicles")]
-[Authorize(Roles = RoleNames.Admin)]
+[Authorize]
 [Produces("application/json")]
 public sealed class VehiclesController : ControllerBase
 {
@@ -23,16 +26,16 @@ public sealed class VehiclesController : ControllerBase
         _photos = photos;
     }
 
-    /// <summary>All vehicles ordered by plate number.</summary>
-    /// <response code="200">The vehicles.</response>
+    /// <summary>One page of vehicles: search by plate or model, filter by type, sort (FR-09).</summary>
+    /// <response code="200">The page of vehicles.</response>
+    /// <response code="400">Invalid paging, filter or sort value.</response>
     /// <response code="401">Missing or invalid token.</response>
-    /// <response code="403">The caller is not an Admin.</response>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<VehicleDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<PagedResult<VehicleDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IReadOnlyList<VehicleDto>>> GetAll(CancellationToken cancellationToken) =>
-        Ok(await _vehicleService.GetAllAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<VehicleDto>>> Search([FromQuery] VehicleQuery query, CancellationToken cancellationToken) =>
+        Ok(await _vehicleService.SearchAsync(query, cancellationToken));
 
     /// <summary>One vehicle.</summary>
     /// <response code="200">The vehicle.</response>
@@ -40,7 +43,6 @@ public sealed class VehiclesController : ControllerBase
     [HttpGet("{id:int}", Name = "GetVehicleById")]
     [ProducesResponseType<VehicleDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<VehicleDto>> GetById(int id, CancellationToken cancellationToken)
     {
@@ -53,6 +55,7 @@ public sealed class VehiclesController : ControllerBase
     /// <response code="400">Missing or invalid field (type must be Van, Truck or Car; year 1980 - 2100).</response>
     /// <response code="409">Another vehicle already has this plate number.</response>
     [HttpPost]
+    [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType<VehicleDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -72,6 +75,7 @@ public sealed class VehiclesController : ControllerBase
     /// <response code="404">No vehicle with this id.</response>
     /// <response code="409">Another vehicle already has this plate number.</response>
     [HttpPut("{id:int}")]
+    [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType<VehicleDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -89,6 +93,7 @@ public sealed class VehiclesController : ControllerBase
     /// <response code="404">No vehicle with this id.</response>
     /// <response code="409">The vehicle has trips; they keep it for history and reports.</response>
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -108,6 +113,7 @@ public sealed class VehiclesController : ControllerBase
     /// <response code="400">No file, file too large, or not a jpg / png / webp image.</response>
     /// <response code="404">No vehicle with this id.</response>
     [HttpPost("{id:int}/photo")]
+    [Authorize(Roles = RoleNames.Admin)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<VehicleDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

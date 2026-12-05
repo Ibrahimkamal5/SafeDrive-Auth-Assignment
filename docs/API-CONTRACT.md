@@ -177,8 +177,8 @@ roles. `lockedAt` is `null` unless `isLocked` is true.
 
 | Method | Route | Who | Body | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/api/vehicles` | Admin | | 200 `VehicleDto[]` ordered by plate (paged by FR-09, below) | |
-| GET | `/api/vehicles/{id}` | Admin | | 200 `VehicleDto` | 404 |
+| GET | `/api/vehicles` | Everyone signed in | paged list (FR-09, below) | 200 `PagedResult<VehicleDto>` | 400 |
+| GET | `/api/vehicles/{id}` | Everyone signed in | | 200 `VehicleDto` | 404 |
 | POST | `/api/vehicles` | Admin | `{ plateNumber, model, type, year }` | 201 `VehicleDto` | 400, 409 plate |
 | PUT | `/api/vehicles/{id}` | Admin | same | 200 `VehicleDto` | 400, 404, 409 |
 | DELETE | `/api/vehicles/{id}` | Admin | | 204 | 404, 409 has trips |
@@ -253,6 +253,19 @@ The driver is always the caller (`User.GetUserId()`). The partial unique index `
 also returns **409** when two start requests arrive at the same moment. `GET /api/trips/{id}` (the `Location`
 target) arrives with FR-14. Six demo vehicles (`SD-1001` … `SD-3002`) are seeded on startup.
 
+### Vehicle and driver lists (FR-09) — Anas
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/vehicles` | Everyone signed in | `search (plate, model), type (Van, Truck, Car), sortBy (plateNumber, model, year), sortDirection, page, pageSize` | 200 `PagedResult<VehicleDto>` | 400 |
+| GET | `/api/drivers` | Staff | `search (name, email, licence), riskLevel (Low, Medium, High, NoData), sortBy (name, score), sortDirection, page, pageSize` | 200 `PagedResult<DriverDto>` | 400 |
+
+`DriverDto`: `{ id, fullName, email, phoneNumber, photoUrl, licenceNumber, joinedAt, currentScore, riskLevel, isActive }`.
+`riskLevel` is `Low`, `Medium`, `High` or `"No data"` (then `currentScore` is null); the filter value for those
+drivers is `NoData`. Sorting by score lists "No data" drivers last in both directions. **Breaking change for the
+Angular vehicles page:** `GET /api/vehicles` now returns `PagedResult<VehicleDto>`, not an array; read `items`.
+The trip page reads `GET /api/vehicles?pageSize=100`.
+
 ### Background jobs (§6.2) — Ashraf
 
 | Method | Route | Who | Body | Success | Errors |
@@ -301,15 +314,7 @@ PostgreSQL database.
 
 ### 3.1 Lists for vehicles and drivers (FR-09) — Anas
 
-| Method | Route | Who | Query | Success |
-|---|---|---|---|---|
-| GET | `/api/vehicles` | Admin | `search (plate, model), type, sortBy (plateNumber, model, year), sortDirection, page, pageSize` | 200 `PagedResult<VehicleDto>` |
-| GET | `/api/drivers` | Staff | `search (name, email, licence), riskLevel (Low, Medium, High, NoData), sortBy (name, score), sortDirection, page, pageSize` | 200 `PagedResult<DriverDto>` |
-
-`GET /api/vehicles` changes from an array to `PagedResult` when FR-09 lands: build the Angular vehicles page
-against the paged shape. The trip page also needs `GET /api/vehicles?pageSize=100` (Driver may read it to pick a
-vehicle: FR-09 adds `Driver` to the read endpoints).
-`DriverDto`: `{ id, fullName, email, phoneNumber, photoUrl, licenceNumber, joinedAt, currentScore, riskLevel, isActive }`.
+Implemented: see section 2, "Vehicle and driver lists (FR-09)".
 
 ### 3.2 Trips and driving events (FR-11 to FR-14) — Anas
 
