@@ -17,5 +17,11 @@ public interface ITripRepository
 
     Task AddAsync(Trip trip, CancellationToken cancellationToken = default);
 
+    /// <summary>The trip alone, without driver, vehicle or events (read-only, FR-11). Null if it does not exist.</summary>
+    Task<Trip?> FindAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a driving event; saved with <see cref="SaveChangesAsync"/> (FR-11).</summary>
+    Task AddEventAsync(DrivingEvent drivingEvent, CancellationToken cancellationToken = default);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

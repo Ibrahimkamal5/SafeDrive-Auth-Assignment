@@ -266,6 +266,16 @@ drivers is `NoData`. Sorting by score lists "No data" drivers last in both direc
 Angular vehicles page:** `GET /api/vehicles` now returns `PagedResult<VehicleDto>`, not an array; read `items`.
 The trip page reads `GET /api/vehicles?pageSize=100`.
 
+### Driving events (FR-11) — Anas
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/trips/{id}/events` | Driver (own trip) | `{ type, severity, speedKmh, latitude, longitude, occurredAt }` | 201 `DrivingEventDto` (reviewStatus New) | 400 invalid value / trip not in progress / time outside the trip, 404 trip |
+
+`occurredAt` is UTC and must lie within the trip: not before `startedAt`, at most one minute ahead of the server
+clock (device clocks drift). Another driver's trip is **404**, not 403. No `Location` header: events are read with
+the trip details (FR-14). Pushing the event to the live screen arrives with FR-19 (3.6).
+
 ### Background jobs (§6.2) — Ashraf
 
 | Method | Route | Who | Body | Success | Errors |
@@ -318,11 +328,10 @@ Implemented: see section 2, "Vehicle and driver lists (FR-09)".
 
 ### 3.2 Trips and driving events (FR-11 to FR-14) — Anas
 
-Starting a trip and reading the current trip (FR-10) are implemented (section 2). Still planned:
+Starting a trip and reading the current trip (FR-10) and sending driving events (FR-11) are implemented (section 2). Still planned:
 
 | Method | Route | Who | Body / query | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/api/trips/{id}/events` | Driver (own trip) | `{ type, severity, speedKmh, latitude, longitude, occurredAt }` | 201 `DrivingEventDto` | 400 trip not in progress / invalid values, 404 |
 | POST | `/api/trips/{id}/end` | Driver (own trip) | `{ distanceKm }` | 200 `TripDto` with `score` | 400 not in progress, 404 |
 | GET | `/api/trips` | Driver: own · Staff: all | `driverId, vehicleId, from, to, minScore, maxScore, status, sortBy (startedAt, score, distanceKm), sortDirection, page, pageSize` | 200 `PagedResult<TripDto>` | 400 |
 | GET | `/api/trips/{id}` | Driver: own · Staff | | 200 `TripDetailsDto` | 404 |

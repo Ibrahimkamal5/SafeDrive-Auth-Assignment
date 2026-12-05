@@ -1,3 +1,4 @@
+using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.DTOs.Trips;
 using SafeDrive.Core.Entities;
 using SafeDrive.Core.Enums;
@@ -55,4 +56,56 @@ public sealed class TripService : ITripService
         var trip = await _trips.GetInProgressForDriverAsync(driverId, cancellationToken);
         return trip is null ? null : TripDto.From(trip);
     }
+
+    /// <summary>How far ahead of the server clock an event may be stamped (the device clock can run a little fast).</summary>
+    public static readonly TimeSpan AllowedClockSkew = TimeSpan.FromMinutes(1);
+
+    public async Task<DrivingEventDto> AddEventAsync(int driverId, int tripId, AddDrivingEventRequest request, CancellationToken cancellationToken = default)
+    {
+        // Another driver's trip is a 404, not a 403, so a driver cannot find out which trip ids exist.
+        var trip = await _trips.FindAsync(tripId, cancellationToken);
+        if (trip is null || trip.DriverId != driverId)
+            throw new NotFoundException("Trip not found.");
+
+        if (trip.Status != TripStatus.InProgress)
+            throw new BadRequestException("Events can only be added to a trip that is in progress.");
+
+        // The request is validated before it gets here ([Required], [AllowedValues], [Range]).
+        var occurredAt = ToUtc(request.OccurredAt!.Value);
+
+        if (occurredAt < trip.StartedAt)
+            throw new BadRequestException("OccurredAt cannot be before the trip started.");
+
+        if (occurredAt > DateTime.UtcNow + AllowedClockSkew)
+            throw new BadRequestException("OccurredAt cannot be in the future.");
+
+        var drivingEvent = new DrivingEvent
+        {
+            TripId = trip.Id,
+            Type = Enum.Parse<DrivingEventType>(request.Type!),
+            Severity = Enum.Parse<Severity>(request.Severity!),
+            SpeedKmh = request.SpeedKmh!.Value,
+            Latitude = request.Latitude!.Value,
+            Longitude = request.Longitude!.Value,
+            OccurredAt = occurredAt,
+            ReviewStatus = ReviewStatus.New
+        };
+
+        await _trips.AddEventAsync(drivingEvent, cancellationToken);
+        await _trips.SaveChangesAsync(cancellationToken);
+
+        // FR-19 (#24) will push the saved event to the live monitoring screen from here.
+
+        // Set after saving, so EF does not try to insert the (untracked) trip as well; the DTO reads its DriverId.
+        drivingEvent.Trip = trip;
+        return DrivingEventDto.From(drivingEvent);
+    }
+
+    /// <summary>"2026-12-05T10:15:00Z" arrives as UTC; a time with an offset is converted; one with no zone is taken as UTC.</summary>
+    private static DateTime ToUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+    };
 }

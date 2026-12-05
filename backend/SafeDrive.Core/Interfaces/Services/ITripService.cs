@@ -1,3 +1,4 @@
+using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.DTOs.Trips;
 
 namespace SafeDrive.Core.Interfaces.Services;
@@ -13,4 +14,11 @@ public interface ITripService
 
     /// <summary>The driver's trip that is In Progress, or null when there is none.</summary>
     Task<TripDto?> GetCurrentAsync(int driverId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// FR-11: saves one driving event on the driver's own trip. Throws <c>NotFoundException</c> (404) when the
+    /// trip does not exist or belongs to another driver, and <c>BadRequestException</c> (400) when the trip is not
+    /// In Progress or the event time lies outside the trip.
+    /// </summary>
+    Task<DrivingEventDto> AddEventAsync(int driverId, int tripId, AddDrivingEventRequest request, CancellationToken cancellationToken = default);
 }

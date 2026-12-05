@@ -766,4 +766,92 @@ Authorization: Bearer {{loginAdmin.response.body.$.token}}
 GET {{SafeDrive.API_HostAddress}}/api/drivers
 Authorization: Bearer {{loginDriver.response.body.$.token}}
 
+### ===================== FR-11 Driving events (#14) =====================
+# Uses the trip from request 70 (startTrip, driver1). Requests 94 - 104 are FR-09 (#12).
+# occurredAt must be after the trip started and not in the future: {{$datetime iso8601}} is "now".
+
+### 105) Driver sends an event (expected 201, reviewStatus = New)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/events
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "type": "Speeding",
+  "severity": "High",
+  "speedKmh": 132.5,
+  "latitude": 31.9539,
+  "longitude": 35.9106,
+  "occurredAt": "{{$datetime iso8601}}"
+}
+
+### 106) Event before the trip started (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/events
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "type": "HarshBraking",
+  "severity": "Low",
+  "speedKmh": 40,
+  "latitude": 31.95,
+  "longitude": 35.91,
+  "occurredAt": "2020-01-01T00:00:00Z"
+}
+
+### 107) Invalid values (expected 400 with type, severity, speed, latitude and longitude errors)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/events
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "type": "Drifting",
+  "severity": "Extreme",
+  "speedKmh": 450,
+  "latitude": 95,
+  "longitude": -200,
+  "occurredAt": "{{$datetime iso8601}}"
+}
+
+### Login as driver2 for request 86 (expected 200)
+# @name loginDriver2
+POST {{SafeDrive.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "driver2@safedrive.local",
+  "password": "{{DemoPassword}}"
+}
+
+### 108) Another driver's trip (expected 404)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/events
+Authorization: Bearer {{loginDriver2.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "type": "PhoneUse",
+  "severity": "Medium",
+  "speedKmh": 60,
+  "latitude": 31.95,
+  "longitude": 35.91,
+  "occurredAt": "{{$datetime iso8601}}"
+}
+
+### 109) Admin cannot send events (expected 403)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/events
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "type": "PhoneUse",
+  "severity": "Medium",
+  "speedKmh": 60,
+  "latitude": 31.95,
+  "longitude": 35.91,
+  "occurredAt": "{{$datetime iso8601}}"
+}
+
+### 110) Current trip now counts the event (expected 200, eventCount >= 1)
+GET {{SafeDrive.API_HostAddress}}/api/trips/current
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
 ###

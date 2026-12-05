@@ -257,7 +257,43 @@ Rules (brief §3.3): the driver is always the signed-in user. An unknown vehicle
 only **one** trip In Progress: a second start returns **409**, and the partial unique index
 `UX_Trips_OneInProgressPerDriver` returns **409** too when two requests arrive at the same moment. The rules live
 in `TripService`. Six demo vehicles (`SD-1001` … `SD-3002`) are added on startup (`Seed/DemoVehicles.cs`) so a
-driver can start a trip on a fresh database. Events, ending a trip, the trip list and details follow (FR-11 to FR-14).
+driver can start a trip on a fresh database. Ending a trip, the trip list and details follow (FR-12 to FR-14).
+
+## Driving events (FR-11)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/trips/{id}/events` | Driver (own trip) | Saves one event (**201** `DrivingEventDto`, review status `New`) |
+
+Body: `{ "type": "Speeding", "severity": "High", "speedKmh": 132.5, "latitude": 31.9539, "longitude": 35.9106,
+"occurredAt": "2026-12-05T10:15:00Z" }`. `type` is Speeding, HarshBraking, HarshAcceleration, SharpTurn or PhoneUse;
+`severity` is Low, Medium or High; speed 0 - 300; latitude -90 to 90; longitude -180 to 180 (**400** otherwise).
+`occurredAt` is UTC and must lie within the trip: not before `startedAt`, not more than one minute ahead of the
+server clock (**400**). The trip must be In Progress (**400**). A trip that does not exist or belongs to another
+driver is **404**. The rules live in `TripService.AddEventAsync`; pushing the event to the live screen is FR-19.
+
+### Driving simulator (`SafeDrive.Simulator`)
+
+A small console app that plays the vehicle's tracking device for the demo (brief §6.1). It uses the API only:
+it logs in as a driver, starts a trip (or resumes the one in progress), sends events every few seconds and ends
+the trip with the distance driven. Start the API first, then from `backend/`:
+
+```powershell
+$env:SAFEDRIVE_DRIVER_PASSWORD = "<driver1's password>"
+dotnet run --project SafeDrive.Simulator -- --profile risky
+```
+
+| Option | Default | |
+|---|---|---|
+| `--profile safe\|risky` | `safe` | safe: 5 events, every 8 - 12 s, mostly Low. risky: 15 events, every 2 - 4 s, often Medium / High |
+| `--events <n>` | from the profile | 1 - 200 |
+| `--delay <seconds>` | from the profile | 0 - 60, for example `--delay 1` for a quick demo |
+| `--vehicle <id>` | a random vehicle | needs FR-09 for a driver to read the vehicle list; otherwise pass an id |
+| `--email`, `--password` | `driver1@safedrive.local`, `SAFEDRIVE_DRIVER_PASSWORD` | asked on the console when not given |
+| `--api <url>` | `http://localhost:5001` | |
+
+The events follow a made-up route around Amman so the map markers form a path. Ctrl+C stops early and still
+ends the trip. Until ending a trip exists (FR-12) the trip stays In Progress, and the next run adds to it.
 
 ## Background jobs (Hangfire, §6.2)
 

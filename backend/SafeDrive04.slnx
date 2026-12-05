@@ -2,4 +2,5 @@
   <Project Path="SafeDrive.API/SafeDrive.API.csproj" />
   <Project Path="SafeDrive.Core/SafeDrive.Core.csproj" />
   <Project Path="SafeDrive.Infra/SafeDrive.Infra.csproj" />
+  <Project Path="SafeDrive.Simulator/SafeDrive.Simulator.csproj" />
 </Solution>

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SafeDrive.API.Extensions;
 using SafeDrive.Core.Common;
+using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.DTOs.Trips;
 using SafeDrive.Core.Interfaces.Services;
 
@@ -62,5 +63,26 @@ public sealed class TripsController : ControllerBase
     {
         var trip = await _tripService.GetCurrentAsync(User.GetUserId(), cancellationToken);
         return trip is null ? NoContent() : Ok(trip);
+    }
+
+    /// <summary>Saves one driving event on the signed-in driver's trip in progress (FR-11).</summary>
+    /// <response code="201">The saved event (review status New).</response>
+    /// <response code="400">Invalid value, the trip is not in progress, or the time is outside the trip.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="403">The caller is not a driver.</response>
+    /// <response code="404">No trip with this id for the signed-in driver.</response>
+    [HttpPost("{id:int}/events")]
+    [Authorize(Roles = RoleNames.Driver)]
+    [ProducesResponseType<DrivingEventDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DrivingEventDto>> AddEvent(int id, AddDrivingEventRequest request, CancellationToken cancellationToken)
+    {
+        var drivingEvent = await _tripService.AddEventAsync(User.GetUserId(), id, request, cancellationToken);
+
+        // There is no single-event endpoint yet; the events are read with the trip details (FR-14).
+        return StatusCode(StatusCodes.Status201Created, drivingEvent);
     }
 }

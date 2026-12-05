@@ -40,6 +40,12 @@ public sealed class TripRepository : ITripRepository
     public async Task AddAsync(Trip trip, CancellationToken cancellationToken = default) =>
         await _db.Trips.AddAsync(trip, cancellationToken);
 
+    public Task<Trip?> FindAsync(int id, CancellationToken cancellationToken = default) =>
+        _db.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+    public async Task AddEventAsync(DrivingEvent drivingEvent, CancellationToken cancellationToken = default) =>
+        await _db.DrivingEvents.AddAsync(drivingEvent, cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         _db.SaveChangesAsync(cancellationToken);
 }
