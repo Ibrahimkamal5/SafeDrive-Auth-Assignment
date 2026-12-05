@@ -9,6 +9,9 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.*" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.*" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.*" />
+    <!-- Scorecard export (FR-28): ClosedXML for Excel, QuestPDF (Community licence) for PDF -->
+    <PackageReference Include="ClosedXML" Version="0.105.*" />
+    <PackageReference Include="QuestPDF" Version="2025.*" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -6,6 +6,7 @@ using SafeDrive.Core.Jobs;
 using SafeDrive.Core.Services;
 using SafeDrive.Infra.Data;
 using SafeDrive.Infra.External.Email;
+using SafeDrive.Infra.External.Reports;
 using SafeDrive.Infra.External.Security;
 using SafeDrive.Infra.Repositories;
 
@@ -32,6 +33,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICoachingSessionService, CoachingSessionService>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobService, ScheduledJobService>(); // #23 background jobs
         services.AddScoped<ITripService, TripService>();                // #13 FR-10
+        services.AddScoped<IDashboardService, DashboardService>();      // #30 FR-25, #31 FR-26
+        services.AddScoped<IScorecardService, ScorecardService>();      // #32 FR-27, #33 FR-28
 
         // Each ticket owner registers their services here as features land, for example:
         // services.AddScoped<IScoringService, ScoringService>();    // #19 FR-15
@@ -61,6 +64,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICoachingSessionRepository, CoachingSessionRepository>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobRepository, ScheduledJobRepository>(); // #23 background jobs
         services.AddScoped<ITripRepository, TripRepository>();          // #13 FR-10
+        services.AddScoped<IDashboardRepository, DashboardRepository>(); // #30 FR-25, #31 FR-26
+        services.AddScoped<IScorecardRepository, ScorecardRepository>(); // #32 FR-27, #33 FR-28
 
         // ---- Security ----
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
@@ -70,6 +75,10 @@ public static class ServiceCollectionExtensions
         // ---- Email (#23 weekly scorecard; reused by notifications #29 FR-24) ----
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        // ---- Scorecard export (#33 FR-28): one writer per format ----
+        services.AddSingleton<IScorecardReportWriter, ExcelScorecardWriter>();
+        services.AddSingleton<IScorecardReportWriter, PdfScorecardWriter>();
 
         return services;
     }

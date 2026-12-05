@@ -273,6 +273,28 @@ PostgreSQL database.
 | `mark-missed-sessions` | every night 02:30 | Coaching sessions still Scheduled 24 hours after their time → Missed, and the driver is notified (FR-23) |
 | driver score (fire-and-forget) | when an event is dismissed | Recalculates that driver's 30-day score in the background (FR-21) |
 
+### Dashboard, scorecard and export (FR-25 to FR-28) — Rasmi
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/dashboard/kpis` | Staff | | 200 `DashboardKpiDto` | |
+| GET | `/api/dashboard/fleet-score-weekly` | Staff | `weeks` (1-52, default 8) | 200 `[{ weekStart, averageScore }]` oldest first | 400 |
+| GET | `/api/dashboard/events-by-type` | Staff | `days` (1-365, default 30) | 200 `[{ type, count }]` every type | 400 |
+| GET | `/api/scorecard/me` | Driver | | 200 `DriverScorecardDto` | |
+| GET | `/api/scorecard/{driverId}` | Staff | | 200 `DriverScorecardDto` | 404 |
+| GET | `/api/reports/scorecard` | Staff: any driver or all · Driver: own | `from, to` (dates, default last 30 days), `driverId?`, `format` (`xlsx`, `pdf`) | 200 file download | 400, 403 another driver, 404 |
+
+- `DashboardKpiDto`: `{ activeDrivers, fleetAverageScore, highRiskDrivers, eventsThisWeek }`. Active drivers are
+  active driver accounts with a trip in the last 30 days; `fleetAverageScore` is their average 30-day score (null
+  when none has a score); `highRiskDrivers` counts active drivers whose risk level is High.
+- `DriverScorecardDto`: `{ driverId, fullName, currentScore, riskLevel, weekly: [{ weekStart, score }], eventsByType: [{ type, count }] }`
+  with 8 weeks and the events of the last 30 days. `riskLevel` is `"No data"` when there is no score.
+- Weekly values average the daily rows of `DriverScoreHistory` (written by FR-18, #22); a week without rows is `null`.
+- The export lists, for each driver in the period (both dates included): completed trips, distance, the
+  distance-weighted score of those trips (the FR-16 rule over the chosen period) with its risk level, events by
+  type and coaching sessions. Excel is built with ClosedXML, PDF with QuestPDF. A period can cover up to 366 days.
+- Weeks start on **Sunday** (UTC). Dismissed events are never counted.
+
 ---
 
 ## 3. Planned endpoints 🟡
@@ -361,18 +383,6 @@ occurredAt, isHighSeverity }`. The client adds it to the top of the list and the
 `NotificationDto`: `{ id, title, message, link, isRead, createdAt }`. Other features create notifications
 through one service (`INotificationService.NotifyAsync(userId, title, message, link)` and
 `NotifyRoleAsync(role, ...)`), which also sends the email.
-
-### 3.8 Dashboard, scorecard and export (FR-25 to FR-28) — Rasmi
-
-| Method | Route | Who | Query | Success |
-|---|---|---|---|---|
-| GET | `/api/dashboard/kpis` | Staff | | 200 `{ activeDrivers, fleetAverageScore, highRiskDrivers, eventsThisWeek }` |
-| GET | `/api/dashboard/fleet-score-weekly` | Staff | `weeks` (default 8) | 200 `[{ weekStart, averageScore }]` |
-| GET | `/api/dashboard/events-by-type` | Staff | `days` (default 30) | 200 `[{ type, count }]` |
-| GET | `/api/scorecard/me` | Driver | | 200 `{ currentScore, riskLevel, weekly: [{ weekStart, score }], eventsByType: [{ type, count }] }` |
-| GET | `/api/reports/scorecard` | Staff: any driver · Driver: own | `from, to, driverId?, format (xlsx, pdf)` | 200 file download |
-
-Weeks start on **Sunday** (brief FR-25). Dismissed events are never counted.
 
 ---
 

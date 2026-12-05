@@ -662,4 +662,50 @@ Content-Type: application/json
   "password": "{{DemoPassword}}"
 }
 
+### ===================== FR-25 to FR-28 Dashboard, scorecard and export (#30-#33) =====================
+
+### 83) Dashboard KPI cards as Admin (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/dashboard/kpis
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 84) A driver cannot open the dashboard (expected 403)
+GET {{SafeDrive.API_HostAddress}}/api/dashboard/kpis
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 85) Fleet average score per week, last 8 weeks (expected 200, 8 points)
+GET {{SafeDrive.API_HostAddress}}/api/dashboard/fleet-score-weekly?weeks=8
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 86) Events by type, last 30 days (expected 200, every type listed)
+GET {{SafeDrive.API_HostAddress}}/api/dashboard/events-by-type?days=30
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 87) weeks out of range (expected 400)
+GET {{SafeDrive.API_HostAddress}}/api/dashboard/fleet-score-weekly?weeks=0
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 88) The driver's own scorecard (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/scorecard/me
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 89) Staff open a driver's scorecard (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/scorecard/{{loginDriver.response.body.$.user.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 90) Export every active driver to Excel, last 30 days (expected 200, .xlsx download)
+GET {{SafeDrive.API_HostAddress}}/api/reports/scorecard?format=xlsx
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 91) Export one driver to PDF for a chosen period (expected 200, .pdf download)
+GET {{SafeDrive.API_HostAddress}}/api/reports/scorecard?format=pdf&from=2026-11-01&to=2026-11-30&driverId={{loginDriver.response.body.$.user.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 92) A driver exports their own scorecard (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/reports/scorecard?format=pdf
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 93) Unknown format (expected 400)
+GET {{SafeDrive.API_HostAddress}}/api/reports/scorecard?format=csv
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
 ###

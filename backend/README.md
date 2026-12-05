@@ -273,6 +273,25 @@ The token is kept in an HttpOnly cookie for `/hangfire` only, so the dashboard p
 The job logic is in `SafeDrive.Core/Jobs/ScheduledJobService.cs` (no Hangfire code in Core); the Hangfire setup is
 in `SafeDrive.API/Extensions/HangfireExtensions.cs`.
 
+## Dashboard, scorecard and export (FR-25 to FR-28)
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /api/dashboard/kpis` | Staff | Active drivers (trip in 30 days), fleet average score, high-risk drivers, events this week |
+| `GET /api/dashboard/fleet-score-weekly?weeks=8` | Staff | Fleet average score per week (line chart) |
+| `GET /api/dashboard/events-by-type?days=30` | Staff | Events by type (bar chart), every type listed |
+| `GET /api/scorecard/me` · `GET /api/scorecard/{driverId}` | Driver (own) · Staff | Score, risk level, 8 weeks of scores, events by type |
+| `GET /api/reports/scorecard?from=&to=&driverId=&format=xlsx\|pdf` | Staff (any driver or all) · Driver (own) | Excel or PDF download |
+
+- Weeks start on Sunday (UTC); dismissed events are never counted. `SafeDrive.Core/Common/WeekCalendar.cs` holds
+  the week arithmetic.
+- The weekly charts read `DriverScoreHistory`, which the score-history ticket (FR-18, #22) fills; until then the
+  weeks come back with `null` values.
+- The export uses **ClosedXML** (`ExcelScorecardWriter`) and **QuestPDF** (`PdfScorecardWriter`, Community licence)
+  in `SafeDrive.Infra/External/Reports`. Core only sees `IScorecardReportWriter`, so another format is one new class.
+- The export score is the distance-weighted average of the completed trips in the chosen period (the FR-16 rule),
+  so a report for November shows November's driving, not today's 30-day score.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`
