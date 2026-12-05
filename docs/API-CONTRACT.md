@@ -318,6 +318,20 @@ PostgreSQL database.
   type and coaching sessions. Excel is built with ClosedXML, PDF with QuestPDF. A period can cover up to 366 days.
 - Weeks start on **Sunday** (UTC). Dismissed events are never counted.
 
+### Notifications (FR-24) — Aya
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/notifications` | Signed in (own) | `unreadOnly, page, pageSize` (newest first) | 200 `PagedResult<NotificationDto>` | 400 |
+| GET | `/api/notifications/unread-count` | Signed in (own) | | 200 `{ count }` | |
+| POST | `/api/notifications/{id}/read` | Signed in (own) | | 204 (already read is fine) | 404 unknown or another user's |
+| POST | `/api/notifications/read-all` | Signed in (own) | | 204 | |
+
+`NotificationDto`: `{ id, title, message, link, isRead, createdAt }`. Every feature creates notifications through
+one service, `INotificationService.NotifyAsync(userId, title, message, link)` and `NotifyRoleAsync(role, ...)`.
+The in-app notification is saved first and an email copy is then sent; a failed email is logged and never undoes
+the saved notification.
+
 ---
 
 ## 3. Planned endpoints 🟡
@@ -384,19 +398,6 @@ The review actions are implemented (section 2). Still planned: the list the revi
 `LiveEventDto`: `{ id, tripId, driverId, driverName, plateNumber, type, severity, speedKmh, latitude, longitude,
 occurredAt, isHighSeverity }`. The client adds it to the top of the list and the map, highlights
 `isHighSeverity`, and shows a "Live / Reconnecting" badge (automatic reconnect).
-
-### 3.7 Notifications (FR-24) — Aya
-
-| Method | Route | Who | Query | Success |
-|---|---|---|---|---|
-| GET | `/api/notifications` | Signed in (own) | `unreadOnly, page, pageSize` (newest first) | 200 `PagedResult<NotificationDto>` |
-| GET | `/api/notifications/unread-count` | Signed in | | 200 `{ count }` |
-| POST | `/api/notifications/{id}/read` | Signed in (own) | | 204 (404 if not yours) |
-| POST | `/api/notifications/read-all` | Signed in | | 204 |
-
-`NotificationDto`: `{ id, title, message, link, isRead, createdAt }`. Other features create notifications
-through one service (`INotificationService.NotifyAsync(userId, title, message, link)` and
-`NotifyRoleAsync(role, ...)`), which also sends the email.
 
 ---
 

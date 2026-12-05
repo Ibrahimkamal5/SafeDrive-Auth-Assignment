@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Coaching;
@@ -112,13 +113,6 @@ public sealed class CoachingSessionRepository : ICoachingSessionRepository
             query.Page,
             query.PageSize,
             totalCount);
-    }
-
-    public async Task AddNotificationAsync(
-        Notification notification,
-        CancellationToken cancellationToken = default)
-    {
-        await _db.Notifications.AddAsync(notification, cancellationToken);
     }
 
     public async Task SaveChangesAsync(

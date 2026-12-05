@@ -1,3 +1,4 @@
+
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.Entities;
@@ -28,15 +29,24 @@ public sealed class DisputeService : IDisputeService
     private readonly IDrivingEventRepository _events;
     private readonly IScoreRuleService _scoreRules;
     private readonly IBackgroundJobQueue _jobs;
+    private readonly INotificationService _notifications;
 
-    public DisputeService(IDrivingEventRepository events, IScoreRuleService scoreRules, IBackgroundJobQueue jobs)
+    public DisputeService(
+        IDrivingEventRepository events,
+        IScoreRuleService scoreRules,
+        IBackgroundJobQueue jobs,
+        INotificationService notifications)
     {
         _events = events;
         _scoreRules = scoreRules;
         _jobs = jobs;
+        _notifications = notifications;
     }
 
-    public async Task<DrivingEventDto> MarkReviewedAsync(int eventId, int reviewerId, CancellationToken cancellationToken = default)
+    public async Task<DrivingEventDto> MarkReviewedAsync(
+        int eventId,
+        int reviewerId,
+        CancellationToken cancellationToken = default)
     {
         var drivingEvent = await _events.GetByIdAsync(eventId, cancellationToken)
                            ?? throw new NotFoundException($"Driving event {eventId} was not found.");
@@ -52,10 +62,17 @@ public sealed class DisputeService : IDisputeService
         drivingEvent.ReviewedAt = DateTime.UtcNow;
 
         await _events.SaveChangesAsync(cancellationToken);
-        return DrivingEventDto.From(drivingEvent, await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
+
+        return DrivingEventDto.From(
+            drivingEvent,
+            await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
     }
 
-    public async Task<DrivingEventDto> SubmitAsync(int eventId, int driverId, SubmitDisputeRequest request, CancellationToken cancellationToken = default)
+    public async Task<DrivingEventDto> SubmitAsync(
+        int eventId,
+        int driverId,
+        SubmitDisputeRequest request,
+        CancellationToken cancellationToken = default)
     {
         var drivingEvent = await _events.GetByIdAsync(eventId, cancellationToken);
 
@@ -73,12 +90,14 @@ public sealed class DisputeService : IDisputeService
         }
 
         var now = DateTime.UtcNow;
+
         if (now - drivingEvent.OccurredAt > DisputeWindow)
         {
             throw new BadRequestException("An event can only be disputed within 7 days of when it happened.");
         }
 
         var reason = request.Reason.Trim();
+
         if (reason.Length < 5)
         {
             throw new BadRequestException("The dispute reason must be between 5 and 1000 characters.");
@@ -88,47 +107,70 @@ public sealed class DisputeService : IDisputeService
         drivingEvent.DisputeReason = reason;
         drivingEvent.DisputedAt = now;
 
-        var managerIds = await _events.GetActiveUserIdsInRoleAsync(RoleNames.SafetyManager, cancellationToken);
-        await _events.AddNotificationsAsync(managerIds.Select(id => new Notification
-        {
-            UserId = id,
-            Title = "New dispute to review",
-            Message = $"A driver disputed a {Describe(drivingEvent)} event on trip #{drivingEvent.TripId}: \"{Shorten(reason, 300)}\"",
-            Link = $"/events/{drivingEvent.Id}",
-            CreatedAt = now
-        }), cancellationToken);
-
+        // Save the dispute first. Notifications are handled by the central notification service.
         await _events.SaveChangesAsync(cancellationToken);
+
+        await _notifications.NotifyRoleAsync(
+            RoleNames.SafetyManager,
+            "New dispute to review",
+            $"A driver disputed a {Describe(drivingEvent)} event on trip #{drivingEvent.TripId}: \"{Shorten(reason, 300)}\"",
+            $"/events/{drivingEvent.Id}",
+            cancellationToken);
+
         return DrivingEventDto.From(drivingEvent);
     }
 
-    public async Task<DrivingEventDto> AcceptAsync(int eventId, int reviewerId, CancellationToken cancellationToken = default)
+    public async Task<DrivingEventDto> AcceptAsync(
+        int eventId,
+        int reviewerId,
+        CancellationToken cancellationToken = default)
     {
-        var drivingEvent = await GetDisputedEventAsync(eventId, withTripEvents: false, cancellationToken);
+        var drivingEvent = await GetDisputedEventAsync(
+            eventId,
+            withTripEvents: false,
+            cancellationToken);
+
         var now = DateTime.UtcNow;
 
         drivingEvent.ReviewStatus = ReviewStatus.Accepted;
         drivingEvent.ReviewedById = reviewerId;
         drivingEvent.ReviewedAt = now;
 
-        // Accepting the event means the dispute is rejected: the event stays in the score, nothing to recalculate.
-        await NotifyDriverAsync(drivingEvent, "Dispute reviewed: event confirmed",
-            $"Your dispute of the {Describe(drivingEvent)} event on trip #{drivingEvent.TripId} was reviewed. " +
-            "The event is confirmed and stays in your score.", now, cancellationToken);
-
+        // Accepting the event means the dispute is rejected:
+        // the event stays in the score, nothing to recalculate.
         await _events.SaveChangesAsync(cancellationToken);
-        return DrivingEventDto.From(drivingEvent, await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
+
+        await _notifications.NotifyAsync(
+            drivingEvent.Trip.DriverId,
+            "Dispute reviewed: event confirmed",
+            $"Your dispute of the {Describe(drivingEvent)} event on trip #{drivingEvent.TripId} was reviewed. " +
+            "The event is confirmed and stays in your score.",
+            $"/events/{drivingEvent.Id}",
+            cancellationToken);
+
+        return DrivingEventDto.From(
+            drivingEvent,
+            await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
     }
 
-    public async Task<DrivingEventDto> DismissAsync(int eventId, int reviewerId, ReviewDisputeRequest request, CancellationToken cancellationToken = default)
+    public async Task<DrivingEventDto> DismissAsync(
+        int eventId,
+        int reviewerId,
+        ReviewDisputeRequest request,
+        CancellationToken cancellationToken = default)
     {
         var note = request.Note.Trim();
+
         if (note.Length < 5)
         {
             throw new BadRequestException("A note of 5 to 1000 characters is required to dismiss an event.");
         }
 
-        var drivingEvent = await GetDisputedEventAsync(eventId, withTripEvents: true, cancellationToken);
+        var drivingEvent = await GetDisputedEventAsync(
+            eventId,
+            withTripEvents: true,
+            cancellationToken);
+
         var now = DateTime.UtcNow;
 
         drivingEvent.ReviewStatus = ReviewStatus.Dismissed;
@@ -136,32 +178,47 @@ public sealed class DisputeService : IDisputeService
         drivingEvent.ReviewedById = reviewerId;
         drivingEvent.ReviewedAt = now;
 
-        // Dismissing the event means the dispute is upheld: the event leaves the trip score (FR-15, FR-18).
-        // The trip score is updated in this request; the driver's 30-day score (FR-16) follows in a
-        // fire-and-forget background job queued after the save (#23).
+        // Dismissing the event means the dispute is upheld:
+        // the event leaves the trip score (FR-15, FR-18).
+        // The trip score is updated in this request; the driver's 30-day score (FR-16)
+        // follows in a fire-and-forget background job queued after the save (#23).
         var trip = drivingEvent.Trip;
+
         if (trip.Status == TripStatus.Completed)
         {
             trip.Score = await CalculateTripScoreAsync(trip, cancellationToken);
         }
 
-        await NotifyDriverAsync(drivingEvent, "Dispute upheld: event removed",
-            $"Your dispute of the {Describe(drivingEvent)} event on trip #{drivingEvent.TripId} was upheld. " +
-            $"The event no longer counts in your score. Note from the safety team: {Shorten(note, 300)}", now, cancellationToken);
-
         await _events.SaveChangesAsync(cancellationToken);
+
         if (trip.Status == TripStatus.Completed)
         {
             _jobs.EnqueueDriverScoreRecalculation(trip.DriverId);
         }
 
-        return DrivingEventDto.From(drivingEvent, await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
+        await _notifications.NotifyAsync(
+            drivingEvent.Trip.DriverId,
+            "Dispute upheld: event removed",
+            $"Your dispute of the {Describe(drivingEvent)} event on trip #{drivingEvent.TripId} was upheld. " +
+            $"The event no longer counts in your score. Note from the safety team: {Shorten(note, 300)}",
+            $"/events/{drivingEvent.Id}",
+            cancellationToken);
+
+        return DrivingEventDto.From(
+            drivingEvent,
+            await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
     }
 
-    /// <summary>FR-15: max(0, 100 - penalty points of the non-dismissed events); severity multiplies the points.</summary>
-    private async Task<decimal> CalculateTripScoreAsync(Trip trip, CancellationToken cancellationToken)
+    /// <summary>
+    /// FR-15: max(0, 100 - penalty points of the non-dismissed events);
+    /// severity multiplies the points.
+    /// </summary>
+    private async Task<decimal> CalculateTripScoreAsync(
+        Trip trip,
+        CancellationToken cancellationToken)
     {
         var penalties = await _scoreRules.GetPenaltyTableAsync(cancellationToken);
+
         var totalPenalty = trip.Events
             .Where(e => e.ReviewStatus != ReviewStatus.Dismissed)
             .Sum(e => penalties[e.Type] * (int)e.Severity);
@@ -169,7 +226,10 @@ public sealed class DisputeService : IDisputeService
         return Math.Max(0, 100 - totalPenalty);
     }
 
-    private async Task<DrivingEvent> GetDisputedEventAsync(int eventId, bool withTripEvents, CancellationToken cancellationToken)
+    private async Task<DrivingEvent> GetDisputedEventAsync(
+        int eventId,
+        bool withTripEvents,
+        CancellationToken cancellationToken)
     {
         var drivingEvent = withTripEvents
             ? await _events.GetByIdWithTripEventsAsync(eventId, cancellationToken)
@@ -189,21 +249,13 @@ public sealed class DisputeService : IDisputeService
         return drivingEvent;
     }
 
-    private Task NotifyDriverAsync(DrivingEvent drivingEvent, string title, string message, DateTime now, CancellationToken cancellationToken) =>
-        _events.AddNotificationsAsync(new[]
-        {
-            new Notification
-            {
-                UserId = drivingEvent.Trip.DriverId,
-                Title = title,
-                Message = message,
-                Link = $"/events/{drivingEvent.Id}",
-                CreatedAt = now
-            }
-        }, cancellationToken);
+    private static string Describe(DrivingEvent e) =>
+        $"{e.Severity.ToString().ToLowerInvariant()} {e.Type}";
 
-    private static string Describe(DrivingEvent e) => $"{e.Severity.ToString().ToLowerInvariant()} {e.Type}";
-
-    /// <summary>Keeps notifications within the 1000-character Message column; the full text stays on the event.</summary>
-    private static string Shorten(string text, int max) => text.Length <= max ? text : text[..(max - 3)] + "...";
+    /// <summary>
+    /// Keeps notifications within the 1000-character Message column;
+    /// the full text stays on the event.
+    /// </summary>
+    private static string Shorten(string text, int max) =>
+        text.Length <= max ? text : text[..(max - 3)] + "...";
 }

@@ -341,6 +341,20 @@ in `SafeDrive.API/Extensions/HangfireExtensions.cs`.
 - The export score is the distance-weighted average of the completed trips in the chosen period (the FR-16 rule),
   so a report for November shows November's driving, not today's 30-day score.
 
+## Notifications (FR-24)
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /api/notifications?unreadOnly=&page=&pageSize=` | Signed in | Own notifications, newest first |
+| `GET /api/notifications/unread-count` | Signed in | `{ count }` for the bell badge |
+| `POST /api/notifications/{id}/read` | Signed in | Marks one as read (**404** for another user's notification) |
+| `POST /api/notifications/read-all` | Signed in | Marks all own notifications as read |
+
+Disputes, coaching sessions and the background jobs create notifications through
+`SafeDrive.Core/Services/NotificationService.cs` (`NotifyAsync` for one user, `NotifyRoleAsync` for every active
+user in a role). Each call saves the in-app notification first, then sends an email copy through `IEmailSender`;
+an email failure is logged and does not undo the notification.
+
 ## Database and migrations (EF Core Code First)
 
 - Entities: `SafeDrive.Core/Entities` · enums: `SafeDrive.Core/Enums`

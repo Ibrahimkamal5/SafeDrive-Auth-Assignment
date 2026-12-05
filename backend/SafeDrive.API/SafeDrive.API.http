@@ -854,4 +854,27 @@ Content-Type: application/json
 GET {{SafeDrive.API_HostAddress}}/api/trips/current
 Authorization: Bearer {{loginDriver.response.body.$.token}}
 
+### 111) Notifications of the driver, newest first (expected 200 + PagedResult)
+GET {{SafeDrive.API_HostAddress}}/api/notifications?page=1&pageSize=10
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 112) Only the unread ones (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/notifications?unreadOnly=true
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 113) Unread count for the bell badge (expected 200 + { count })
+GET {{SafeDrive.API_HostAddress}}/api/notifications/unread-count
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 114) Mark one notification as read (expected 204; 404 if it belongs to another user)
+POST {{SafeDrive.API_HostAddress}}/api/notifications/1/read
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 115) Mark all as read (expected 204)
+POST {{SafeDrive.API_HostAddress}}/api/notifications/read-all
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 116) Without a token (expected 401)
+GET {{SafeDrive.API_HostAddress}}/api/notifications/unread-count
+
 ###

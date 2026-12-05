@@ -1,10 +1,10 @@
+
 using System.Globalization;
 using System.Net;
 using System.Text;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Drivers;
 using SafeDrive.Core.DTOs.Jobs;
-using SafeDrive.Core.Entities;
 using SafeDrive.Core.Enums;
 using SafeDrive.Core.Exceptions;
 using SafeDrive.Core.Interfaces.External;
@@ -28,56 +28,73 @@ public sealed class ScheduledJobService : IScheduledJobService
     private readonly IDriverScoreService _driverScores;
     private readonly IScheduledJobRepository _repository;
     private readonly IEmailSender _email;
+    private readonly INotificationService _notifications;
 
-    public ScheduledJobService(IDriverScoreService driverScores, IScheduledJobRepository repository, IEmailSender email)
+    public ScheduledJobService(
+        IDriverScoreService driverScores,
+        IScheduledJobRepository repository,
+        IEmailSender email,
+        INotificationService notifications)
     {
         _driverScores = driverScores;
         _repository = repository;
         _email = email;
+        _notifications = notifications;
     }
 
-    public async Task<ScoreJobResult> RecalculateScoresAndFlagHighRiskAsync(CancellationToken cancellationToken = default)
+    public async Task<ScoreJobResult> RecalculateScoresAndFlagHighRiskAsync(
+        CancellationToken cancellationToken = default)
     {
-        var results = await _driverScores.RecalculateAllDriversAsync(cancellationToken);
-        var turnedHigh = results.Where(r => r.BecameHighRisk).ToList();
+        var results = await _driverScores.RecalculateAllDriversAsync(
+            cancellationToken);
+
+        var turnedHigh = results
+            .Where(r => r.BecameHighRisk)
+            .ToList();
+
         if (turnedHigh.Count == 0)
         {
             return new ScoreJobResult(results.Count, 0, 0, 0, 0);
         }
 
         // Only active drivers are reported; a deactivated account no longer drives.
-        var names = await _repository.GetActiveDriverNamesAsync(turnedHigh.Select(r => r.DriverId), cancellationToken);
-        var flagged = turnedHigh.Where(r => names.ContainsKey(r.DriverId)).ToList();
+        var names = await _repository.GetActiveDriverNamesAsync(
+            turnedHigh.Select(r => r.DriverId),
+            cancellationToken);
+
+        var flagged = turnedHigh
+            .Where(r => names.ContainsKey(r.DriverId))
+            .ToList();
+
         if (flagged.Count == 0)
         {
             return new ScoreJobResult(results.Count, 0, 0, 0, 0);
         }
 
-        var managers = await _repository.GetActiveUsersInRoleAsync(RoleNames.SafetyManager, cancellationToken);
-        var notifications = new List<Notification>();
-        foreach (var manager in managers)
+        var notificationsCreated = 0;
+        var emailsSent = 0;
+        var emailsFailed = 0;
+
+        foreach (var driver in flagged)
         {
-            foreach (var driver in flagged)
-            {
-                notifications.Add(new Notification
-                {
-                    UserId = manager.Id,
-                    Title = "Driver at high risk",
-                    Message = $"{names[driver.DriverId]}'s 30-day score dropped to {FormatScore(driver.Score)}. " +
-                              "Consider scheduling a coaching session.",
-                    Link = $"/drivers/{driver.DriverId}"
-                });
-            }
+            var dispatch = await _notifications.NotifyRoleAsync(
+                RoleNames.SafetyManager,
+                "Driver at high risk",
+                $"{names[driver.DriverId]}'s 30-day score dropped to {FormatScore(driver.Score)}. Consider scheduling a coaching session.",
+                $"/drivers/{driver.DriverId}",
+                cancellationToken);
+
+            notificationsCreated += dispatch.NotificationsCreated;
+            emailsSent += dispatch.EmailsSent;
+            emailsFailed += dispatch.EmailsFailed;
         }
 
-        await _repository.AddNotificationsAsync(notifications, cancellationToken);
-        await _repository.SaveChangesAsync(cancellationToken);
-
-        var body = BuildHighRiskEmail(flagged, names);
-        var (sent, failed) = await SendToAllAsync(managers.Select(m => m.Email),
-            $"SafeDrive: {flagged.Count} driver(s) now at high risk", body, cancellationToken);
-
-        return new ScoreJobResult(results.Count, flagged.Count, notifications.Count, sent, failed);
+        return new ScoreJobResult(
+            results.Count,
+            flagged.Count,
+            notificationsCreated,
+            emailsSent,
+            emailsFailed);
     }
 
     public async Task<EmailJobResult> SendWeeklyScorecardsAsync(CancellationToken cancellationToken = default)
@@ -105,9 +122,13 @@ public sealed class ScheduledJobService : IScheduledJobService
         return new EmailJobResult(drivers.Count, sent, failed);
     }
 
-    public async Task<int> MarkOverdueSessionsMissedAsync(CancellationToken cancellationToken = default)
+    public async Task<int> MarkOverdueSessionsMissedAsync(
+        CancellationToken cancellationToken = default)
     {
-        var sessions = await _repository.GetOverdueScheduledSessionsAsync(DateTime.UtcNow - MissedSessionGrace, cancellationToken);
+        var sessions = await _repository.GetOverdueScheduledSessionsAsync(
+            DateTime.UtcNow - MissedSessionGrace,
+            cancellationToken);
+
         if (sessions.Count == 0)
         {
             return 0;
@@ -118,23 +139,30 @@ public sealed class ScheduledJobService : IScheduledJobService
             session.Status = CoachingSessionStatus.Missed;
         }
 
-        await _repository.AddNotificationsAsync(sessions.Select(s => new Notification
-        {
-            UserId = s.DriverId,
-            Title = "Coaching session missed",
-            Message = $"The coaching session \"{s.Topic}\" on {s.ScheduledAt:yyyy-MM-dd HH:mm} UTC was marked as missed.",
-            Link = $"/coaching-sessions/{s.Id}"
-        }), cancellationToken);
-
         await _repository.SaveChangesAsync(cancellationToken);
+
+        foreach (var session in sessions)
+        {
+            await _notifications.NotifyAsync(
+                session.DriverId,
+                "Coaching session missed",
+                $"The coaching session \"{session.Topic}\" on {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC was marked as missed.",
+                $"/coaching-sessions/{session.Id}",
+                cancellationToken);
+        }
+
         return sessions.Count;
     }
 
-    public async Task<DriverScoreDto?> RecalculateDriverAsync(int driverId, CancellationToken cancellationToken = default)
+    public async Task<DriverScoreDto?> RecalculateDriverAsync(
+        int driverId,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            return await _driverScores.RecalculateDriverAsync(driverId, cancellationToken);
+            return await _driverScores.RecalculateDriverAsync(
+                driverId,
+                cancellationToken);
         }
         catch (NotFoundException)
         {
@@ -144,48 +172,15 @@ public sealed class ScheduledJobService : IScheduledJobService
 
     // ---------------------------------------------------------------- helpers
 
-    private async Task<(int Sent, int Failed)> SendToAllAsync(
-        IEnumerable<string> recipients, string subject, string body, CancellationToken cancellationToken)
-    {
-        var sent = 0;
-        var failed = 0;
-        foreach (var to in recipients)
-        {
-            try
-            {
-                await _email.SendAsync(to, subject, body, cancellationToken);
-                sent++;
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                failed++;
-            }
-        }
-
-        return (sent, failed);
-    }
-
     private static string FormatScore(decimal? score) =>
         score?.ToString(ScoreFormat, CultureInfo.InvariantCulture) ?? "No data";
 
     private static string H(string text) => WebUtility.HtmlEncode(text);
 
-    private static string BuildHighRiskEmail(IEnumerable<DriverScoreDto> drivers, IReadOnlyDictionary<int, string> names)
-    {
-        var html = new StringBuilder();
-        html.AppendLine("<h2>Drivers now at high risk</h2>");
-        html.AppendLine("<p>These drivers' 30-day score dropped below 60 in the latest recalculation:</p>");
-        html.AppendLine("<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\"><tr><th>Driver</th><th>Score</th></tr>");
-        foreach (var d in drivers)
-        {
-            html.AppendLine($"<tr><td>{H(names[d.DriverId])}</td><td>{FormatScore(d.Score)}</td></tr>");
-        }
-
-        html.AppendLine("</table><p>Open SafeDrive to review their events or schedule a coaching session.</p>");
-        return html.ToString();
-    }
-
-    private static string BuildScorecardEmail(WeeklyDriverSummary d, DateTime fromUtc, DateTime toUtc)
+    private static string BuildScorecardEmail(
+        WeeklyDriverSummary d,
+        DateTime fromUtc,
+        DateTime toUtc)
     {
         var html = new StringBuilder();
         html.AppendLine($"<h2>Hello {H(d.FullName)},</h2>");

@@ -1,3 +1,4 @@
+
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Coaching;
 using SafeDrive.Core.Entities;
@@ -11,10 +12,14 @@ namespace SafeDrive.Core.Services;
 public sealed class CoachingSessionService : ICoachingSessionService
 {
     private readonly ICoachingSessionRepository _repository;
+    private readonly INotificationService _notifications;
 
-    public CoachingSessionService(ICoachingSessionRepository repository)
+    public CoachingSessionService(
+        ICoachingSessionRepository repository,
+        INotificationService notifications)
     {
         _repository = repository;
+        _notifications = notifications;
     }
 
     // FR-22: Schedule a coaching session.
@@ -118,19 +123,15 @@ public sealed class CoachingSessionService : ICoachingSessionService
 
         await _repository.AddAsync(session, cancellationToken);
 
-        await _repository.AddNotificationAsync(
-            new Notification
-            {
-                UserId = driver.Id,
-                Title = "Coaching session scheduled",
-                Message = $"A coaching session has been scheduled for {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC. Topic: {session.Topic}",
-                Link = "/coaching-sessions",
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow
-            },
-            cancellationToken);
-
+        // Save the session before sending notifications.
         await _repository.SaveChangesAsync(cancellationToken);
+
+        await _notifications.NotifyAsync(
+            driver.Id,
+            "Coaching session scheduled",
+            $"A coaching session has been scheduled for {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC. Topic: {session.Topic}",
+            "/coaching-sessions",
+            cancellationToken);
 
         var savedSession = await _repository.GetByIdAsync(
             session.Id,
@@ -237,19 +238,15 @@ public sealed class CoachingSessionService : ICoachingSessionService
 
         session.ScheduledAt = request.ScheduledAt.Value.UtcDateTime;
 
-        await _repository.AddNotificationAsync(
-            new Notification
-            {
-                UserId = session.DriverId,
-                Title = "Coaching session rescheduled",
-                Message = $"Your coaching session has been rescheduled to {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC. Topic: {session.Topic}",
-                Link = "/coaching-sessions",
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow
-            },
-            cancellationToken);
-
+        // Save the new date before sending the notification.
         await _repository.SaveChangesAsync(cancellationToken);
+
+        await _notifications.NotifyAsync(
+            session.DriverId,
+            "Coaching session rescheduled",
+            $"Your coaching session has been rescheduled to {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC. Topic: {session.Topic}",
+            "/coaching-sessions",
+            cancellationToken);
 
         return CoachingSessionDto.From(session);
     }
