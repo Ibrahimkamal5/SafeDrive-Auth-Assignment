@@ -39,14 +39,11 @@ Every issue is assigned to its owner on GitHub and tracked on the **SafeDrive-04
 
 | Member | GitHub | Area | Requirements (issues) |
 |---|---|---|---|
-| Ashraf Awwad (team leader) | `AshrafAwwad96` | Project setup & API contract, authentication & roles, user management, profile & photo, score rules, Hangfire jobs, Angular core (interceptor, guards), documentation | FR-01 → FR-06, FR-08, §6.2 (#1 – #9, #11, #23, #34) |
+| Ashraf Awwad (team leader) | `AshrafAwwad96` | Project setup & API contract, authentication & roles, user management, profile & photo, score rules, Hangfire jobs, score history & recalculation triggers, live monitoring with SignalR, high-severity notifications, Angular core (interceptor, guards), documentation | FR-01 → FR-06, FR-08, FR-18, FR-19, §6.2 (#1 – #9, #11, #22 – #24, #34, #64) |
 | Anas Alnajjar | `anas-alnajjar98` | Trips & driving events, driving simulator, paginated lists, trip list & details with map, trip score | FR-09 → FR-15 (#12 – #19) |
 | Ibrahim Kamal | `Ibrahimkamal5` | Vehicles, driver 30-day score, risk levels | FR-07, FR-16, FR-17 (#10, #20, #21) |
 | Rasmi Ghanem | `arim0l0lm-create` | Dashboard KPI cards & charts, driver scorecard, Excel / PDF export | FR-25 → FR-28 (#30 – #33) |
 | Aya Al-Jayousi | `ayajayousi02` | Disputes & coaching workflows, notifications + unread counter, emails & weekly scorecard | FR-20 → FR-24 (#25 – #29) |
-
-**Shared work (Ashraf + Anas):** score recalculation triggers & `DriverScoreHistory` (FR-18, #22) and live
-monitoring with SignalR (FR-19, #24).
 
 **Critical path:** trips and events (#13, #14) → trip score (#19) → driver score and risk level (#20, #21)
 → recalculation and history (#22) → dashboard, scorecard and export (#30 – #33). Notifications (#29) are
