@@ -225,6 +225,17 @@ every trip has distance 0), and `null` with `riskLevel` "No data" when there are
 Medium 60 up to 80, High below 60. The values are saved on the driver (`currentScore`, `riskLevel`).
 The nightly job (§6.2) and the recalculation triggers (FR-18) call `IDriverScoreService` directly.
 
+### Score history (FR-18) — Ashraf
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/drivers/{driverId}/score-history` | Driver: own · Staff | `from, to` (yyyy-MM-dd, UTC; default the last 56 days, at most 366) | 200 `ScoreHistoryPointDto[]` oldest first | 400 bad range, 404 not a driver or another driver's id |
+
+`ScoreHistoryPointDto`: `{ date, score }`. One `DriverScoreHistory` row per driver per UTC day, holding the last
+score calculated that day. Every recalculation keeps the row of the day up to date, whatever triggered it: the
+nightly job, a dismissed event (fire-and-forget job), a trip ending (`IDriverScoreService.RecalculateDriverAsync`,
+called by the trip-end endpoint of FR-12) or an Admin. Days without a score ("No data") have no row and are not returned.
+
 ### Coaching sessions (FR-22, FR-23) — Aya
 
 | Method | Route | Who | Body / query | Success | Errors |
@@ -370,12 +381,6 @@ public interface IDriverScoreService
     Task<IReadOnlyList<DriverScoreDto>> RecalculateAllDriversAsync(CancellationToken ct = default); // nightly job
 }
 ```
-
-### 3.4 Score history (FR-18) — Ashraf + Anas
-
-| Method | Route | Who | Query | Success |
-|---|---|---|---|---|
-| GET | `/api/drivers/{id}/score-history` | Driver: own · Staff | `from, to` (default last 8 weeks) | 200 `[{ date, score }]` one row per day |
 
 ### 3.5 Event list (FR-21) — Aya
 

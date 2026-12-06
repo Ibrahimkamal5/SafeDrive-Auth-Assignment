@@ -230,6 +230,25 @@ The calculation lives in `DriverScoreCalculator` and `RiskLevelClassifier` (pure
 `DriverScoreService` saves `CurrentScore` and `RiskLevel` on the driver. `becameHighRisk` in the result lets the
 nightly job (§6.2) notify safety managers when a driver turns High (FR-24).
 
+## Score history (FR-18)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `GET /api/drivers/{driverId}/score-history?from=&to=` | Driver (own) · Staff | Daily scores, oldest first (default: the last 56 days) |
+
+`DriverScoreService` keeps one `DriverScoreHistory` row per driver per UTC day. Every recalculation updates the
+row of the day, so the history is filled by all the FR-18 triggers through the same code path:
+
+| Trigger | How it reaches `IDriverScoreService` |
+|---|---|
+| Every night | `recalculate-scores` recurring job → `RecalculateAllDriversAsync` |
+| An event is dismissed | fire-and-forget job → `RecalculateDriverAsync` |
+| A trip ends | the trip-end endpoint (FR-12, #16) queues the same fire-and-forget job |
+| An Admin | `POST /api/driver-scores/...` and `POST /api/admin/jobs/recalculate-scores` |
+
+A driver whose score becomes "No data" has no row for that day (a row saved earlier the same day is removed).
+The dashboard and scorecard charts (FR-26, FR-27) read these rows.
+
 ## Coaching sessions (FR-22, FR-23)
 
 | Endpoint | Who | What it does |
@@ -334,8 +353,8 @@ in `SafeDrive.API/Extensions/HangfireExtensions.cs`.
 
 - Weeks start on Sunday (UTC); dismissed events are never counted. `SafeDrive.Core/Common/WeekCalendar.cs` holds
   the week arithmetic.
-- The weekly charts read `DriverScoreHistory`, which the score-history ticket (FR-18, #22) fills; until then the
-  weeks come back with `null` values.
+- The weekly charts read `DriverScoreHistory` (FR-18): a week's value is the average of the daily scores saved in
+  that week, and a week with no saved scores comes back as `null`.
 - The export uses **ClosedXML** (`ExcelScorecardWriter`) and **QuestPDF** (`PdfScorecardWriter`, Community licence)
   in `SafeDrive.Infra/External/Reports`. Core only sees `IScorecardReportWriter`, so another format is one new class.
 - The export score is the distance-weighted average of the completed trips in the chosen period (the FR-16 rule),

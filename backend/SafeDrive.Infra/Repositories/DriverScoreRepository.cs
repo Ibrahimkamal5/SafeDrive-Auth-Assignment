@@ -27,6 +27,9 @@ public sealed class DriverScoreRepository : IDriverScoreRepository
             .OrderBy(u => u.Id)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> DriverExistsAsync(int driverId, CancellationToken cancellationToken = default) =>
+        _db.Users.AnyAsync(u => u.Id == driverId && u.Role.Name == RoleNames.Driver, cancellationToken);
+
     public async Task<IReadOnlyList<TripScoreSample>> GetCompletedTripSamplesAsync(
         int driverId, DateTime since, CancellationToken cancellationToken = default)
     {
@@ -41,6 +44,26 @@ public sealed class DriverScoreRepository : IDriverScoreRepository
 
         return rows.Select(r => new TripScoreSample(r.Score, r.Distance)).ToList();
     }
+
+    // Tracked on purpose: the service updates or removes the row of the day and then saves.
+    public Task<Dictionary<int, DriverScoreHistory>> GetHistoryRowsAsync(
+        DateOnly date, int? driverId = null, CancellationToken cancellationToken = default) =>
+        _db.DriverScoreHistory
+            .Where(h => h.Date == date && (driverId == null || h.DriverId == driverId))
+            .ToDictionaryAsync(h => h.DriverId, cancellationToken);
+
+    public void AddHistoryRow(DriverScoreHistory row) => _db.DriverScoreHistory.Add(row);
+
+    public void RemoveHistoryRow(DriverScoreHistory row) => _db.DriverScoreHistory.Remove(row);
+
+    public async Task<IReadOnlyList<ScoreHistoryPointDto>> GetHistoryAsync(
+        int driverId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
+        await _db.DriverScoreHistory
+            .AsNoTracking()
+            .Where(h => h.DriverId == driverId && h.Date >= from && h.Date <= to)
+            .OrderBy(h => h.Date)
+            .Select(h => new ScoreHistoryPointDto(h.Date, h.Score))
+            .ToListAsync(cancellationToken);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         _db.SaveChangesAsync(cancellationToken);
