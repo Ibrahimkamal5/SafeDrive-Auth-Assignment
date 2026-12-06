@@ -18,12 +18,12 @@ npm start          # http://localhost:4200 (opens the browser)
 (SignalR, WebSockets included) are forwarded to `https://localhost:7001`. The app therefore calls relative
 URLs such as `/api/auth/login`; there is no CORS setup and the browser never sees the API certificate.
 
-| Command | What it does |
-|---|---|
-| `npm start` | Development server with the API proxy |
-| `npm test` | Unit tests (Vitest) in watch mode |
-| `npm run test:ci` | Unit tests once, for scripts |
-| `npm run build` | Production build into `dist/safedrive-web` |
+| Command           | What it does                               |
+| ----------------- | ------------------------------------------ |
+| `npm start`       | Development server with the API proxy      |
+| `npm test`        | Unit tests (Vitest) in watch mode          |
+| `npm run test:ci` | Unit tests once, for scripts               |
+| `npm run build`   | Production build into `dist/safedrive-web` |
 
 ## Structure
 
@@ -56,12 +56,12 @@ public/
 
 ## Sign-in and the session (FR-02, FR-03)
 
-| Piece | File | What it does |
-|---|---|---|
-| `Auth` service | `services/auth.ts` | `login()`, `changePassword()`, `logout()`, `refreshUser()`; signals `user()`, `role()`, `isLoggedIn()`, `mustChangePassword()` |
-| Interceptor | `interceptors/auth-interceptor.ts` | Adds `Authorization: Bearer <token>` to every `/api/...` request (never to other sites) |
-| Login page | `pages/login` | E-mail + password; shows the API message on failure; returns to the page the user asked for |
-| Change password | `pages/change-password` | Forced at first login (temporary password); also in the user menu |
+| Piece           | File                               | What it does                                                                                                                   |
+| --------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Auth` service  | `services/auth.ts`                 | `login()`, `changePassword()`, `logout()`, `refreshUser()`; signals `user()`, `role()`, `isLoggedIn()`, `mustChangePassword()` |
+| Interceptor     | `interceptors/auth-interceptor.ts` | Adds `Authorization: Bearer <token>` to every `/api/...` request (never to other sites)                                        |
+| Login page      | `pages/login`                      | E-mail + password; shows the API message on failure; returns to the page the user asked for                                    |
+| Change password | `pages/change-password`            | Forced at first login (temporary password); also in the user menu                                                              |
 
 - The token and the user are kept in `localStorage` (`safedrive.session`), so a page refresh keeps the session.
 - **Expiry**: the session ends by itself at `expiresAt`, and an expired token is never sent. The login page then
@@ -76,18 +76,19 @@ public/
 ## Pages by role (FR-04)
 
 `helpers/navigation.ts` holds the role lists (`ACCESS.everyone`, `ACCESS.staff`, `ACCESS.admin`,
-`ACCESS.driver`). The routes and the sidebar links use the same lists, so a role never sees a link to a page it
+`ACCESS.driver`) used by the routes, and `ROLE_NAV`, the sidebar of each role. A test checks them against each other, so a role never sees a link to a page it
 cannot open. The API checks the same roles on every request; the guards only decide what the user sees.
 
-| Who | Pages | Home after login |
-|---|---|---|
-| Every role | `/profile`, `/notifications`, `/trips`, `/trips/:id`, `/events`, `/coaching`, `/change-password` | |
-| Driver | `/scorecard`, `/my-trip` | `/scorecard` |
-| Admin, Safety Manager | `/dashboard`, `/monitoring`, `/drivers`, `/drivers/:id`, `/score-rules` | `/dashboard` |
-| Admin | `/users`, `/vehicles`, `/jobs` | `/dashboard` |
-| Anyone | `/` (system status), `/login` (signed-out users only), `/forbidden` | |
+| Who                   | Pages                                                                                            | Home after login |
+| --------------------- | ------------------------------------------------------------------------------------------------ | ---------------- |
+| Every role            | `/profile`, `/notifications`, `/trips`, `/trips/:id`, `/events`, `/coaching`, `/change-password` |                  |
+| Driver                | `/scorecard`, `/my-trip`                                                                         | `/scorecard`     |
+| Admin, Safety Manager | `/dashboard`, `/monitoring`, `/drivers`, `/drivers/:id`, `/score-rules`                          | `/dashboard`     |
+| Admin                 | `/users`, `/vehicles`, `/jobs`                                                                   | `/dashboard`     |
+| Anyone                | `/` (system status), `/login` (signed-out users only), `/forbidden`                              |                  |
 
 What `authGuard` does, in order:
+
 1. Not signed in, or the session expired → `/login?returnUrl=...`; the user comes back after signing in.
 2. Temporary password → `/change-password` before any other page.
 3. The role is not in the route's `data.roles` → `/forbidden` (403 page).
@@ -95,26 +96,32 @@ What `authGuard` does, in order:
 **Adding a page**: the route already exists with the `ComingSoon` placeholder. Generate the component, then
 replace `loadComponent: comingSoon` with it in `app.routes.ts`. Keep `data.roles` as it is. A new area needs a
 route inside the protected group with `data: { roles: ACCESS.xxx }` and, if it belongs in the menu, an entry in
-`NAV_LINKS` with its `section` and `icon`. A unit test checks that every link and its route use the same roles.
+the role's section in `ROLE_NAV`. A unit test checks that every sidebar link opens a page its role may see.
 
 ## UI kit (#79)
 
 Every page is built from the same pieces in `src/app/components/ui/`, so the app looks and behaves the same
 everywhere. Open **`/ui-kit`** while signed in to see each one live.
 
-| Component | Use |
-| --- | --- |
-| `<app-page-header title subtitle>` | Page title; buttons inside it go to the right |
-| `<app-stat-card label value icon tone trend hint [loading]>` | KPI card on dashboards |
-| `<app-panel title subtitle [flush]>` | White card for a section; `panel-actions` and `panel-footer` slots |
-| `<app-badge tone [dot]>` | Status label (`success`, `warning`, `danger`, `info`, `neutral`) |
-| `<app-risk-badge [level]>` / `<app-score-pill [score]>` | Risk level and score with the right colour |
-| `<app-avatar [name] [photoUrl] [size]>` | Photo, or initials on a colour from the name |
-| `<app-search-box (search)>` | Search field that waits until typing pauses |
-| `<app-pagination [page] [pageSize] [totalCount] [totalPages] (pageChange)>` | Pager for `PagedResult` lists |
-| `<app-empty-state icon title message>` | What a list shows when it is empty, with an optional action |
-| `<app-skeleton [rows] variant>` | Loading placeholder |
-| `<app-icon name [size]>` | Line icons; the names are listed in `icon/icons.ts` |
+| Component                                                                   | Use                                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `<app-page-header title subtitle>`                                          | Page title; buttons inside it go to the right                      |
+| `<app-stat-card label value icon tone trend hint [loading]>`                | KPI card on dashboards                                             |
+| `<app-panel title subtitle [flush]>`                                        | White card for a section; `panel-actions` and `panel-footer` slots |
+| `<app-badge tone [dot]>`                                                    | Status label (`success`, `warning`, `danger`, `info`, `neutral`)   |
+| `<app-risk-badge [level]>` / `<app-score-pill [score]>`                     | Risk level and score with the right colour                         |
+| `<app-avatar [name] [photoUrl] [size]>`                                     | Photo, or initials on a colour from the name                       |
+| `<app-search-box (search)>`                                                 | Search field that waits until typing pauses                        |
+| `<app-pagination [page] [pageSize] [totalCount] [totalPages] (pageChange)>` | Pager for `PagedResult` lists                                      |
+| `<app-empty-state icon title message>`                                      | What a list shows when it is empty, with an optional action        |
+| `<app-skeleton [rows] variant>`                                             | Loading placeholder                                                |
+| `<app-filter-tabs [tabs] [(value)]>`                                        | Filter buttons with counts above a list                            |
+| `<app-switch [(checked)] label [disabled]>`                                 | On/off switch, such as the Active status                           |
+| `<app-row-menu [items] label (select)>`                                     | The "…" actions at the end of a table row                          |
+| `<app-trend-chart [points] type [min] [max] [threshold]>`                   | One series over time, line or bars, with a hover tooltip           |
+| `<app-donut [segments] centerValue centerLabel>`                            | Ring chart, such as drivers by risk level                          |
+| `<app-gauge [value] label>` / `<app-sparkline [values]>`                    | Score gauge and a small trend line                                 |
+| `<app-icon name [size]>`                                                    | Line icons; the names are listed in `icon/icons.ts`                |
 
 Feedback after an action:
 
@@ -124,11 +131,14 @@ private readonly confirm = inject(ConfirmService);
 
 if (await this.confirm.ask({ title: 'Delete vehicle JO-1234?', confirmLabel: 'Delete', tone: 'danger' })) {
   this.vehicles.delete(id).subscribe({
-    next: () => this.toast.success('Vehicle deleted.'),
+    next: () => this.toast.success('Vehicle deleted.'),  // a second argument adds a button: { label: 'Undo', run: () => ... }
     error: (error) => this.toast.error(apiErrorMessage(error)),
   });
 }
 ```
+
+Charts draw one measure on one axis; to compare measures, switch the series with `app-filter-tabs` instead of a
+second axis. Each chart has an accessible name or a hidden table with the same numbers.
 
 Colours, radii and shadows are CSS variables in `src/styles.css` (`--sd-primary`, `--sd-border`,
 `--sd-radius-lg`...); use them instead of fixed values. Tables use `class="table sd-table"`; card rows use
