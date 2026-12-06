@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.DTOs.Trips;
 using SafeDrive.Core.Entities;
@@ -13,14 +14,19 @@ namespace SafeDrive.Core.Services;
 /// a driver can have only one trip In Progress. The partial unique index
 /// <c>UX_Trips_OneInProgressPerDriver</c> backs the rule up for two requests sent at the same moment
 /// (the unique violation becomes 409 in <c>GlobalExceptionHandler</c>).
+/// FR-11 / FR-19: every saved driving event is also pushed to the live monitoring screen.
 /// </summary>
 public sealed class TripService : ITripService
 {
     private readonly ITripRepository _trips;
+    private readonly ILiveEventPublisher _liveEvents;
+    private readonly ILogger<TripService> _logger;
 
-    public TripService(ITripRepository trips)
+    public TripService(ITripRepository trips, ILiveEventPublisher liveEvents, ILogger<TripService> logger)
     {
         _trips = trips;
+        _liveEvents = liveEvents;
+        _logger = logger;
     }
 
     public async Task<TripDto> StartAsync(int driverId, StartTripRequest request, CancellationToken cancellationToken = default)
@@ -94,11 +100,32 @@ public sealed class TripService : ITripService
         await _trips.AddEventAsync(drivingEvent, cancellationToken);
         await _trips.SaveChangesAsync(cancellationToken);
 
-        // FR-19 (#24) will push the saved event to the live monitoring screen from here.
+        await PublishLiveAsync(drivingEvent, cancellationToken);
 
         // Set after saving, so EF does not try to insert the (untracked) trip as well; the DTO reads its DriverId.
         drivingEvent.Trip = trip;
         return DrivingEventDto.From(drivingEvent);
+    }
+
+    /// <summary>
+    /// FR-19: pushes the saved event to the live monitoring screen. The event is already saved, so a push that
+    /// fails (no one connected is not a failure) is logged and never turns the driver's request into an error.
+    /// </summary>
+    private async Task PublishLiveAsync(DrivingEvent drivingEvent, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Read back with the driver name and plate number the screen shows.
+            var trip = await _trips.GetByIdAsync(drivingEvent.TripId, cancellationToken);
+            if (trip is not null)
+            {
+                await _liveEvents.PublishAsync(LiveEventDto.From(drivingEvent, trip), cancellationToken);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Driving event {EventId} was saved but could not be pushed to the live screen.", drivingEvent.Id);
+        }
     }
 
     /// <summary>"2026-12-05T10:15:00Z" arrives as UTC; a time with an offset is converted; one with no zone is taken as UTC.</summary>
