@@ -9,7 +9,7 @@
   flex: 1 1 520px;
   display: flex;
   flex-direction: column;
-  padding: 3.5rem 3.75rem;
+  padding: 2.75rem 3.75rem;
   color: #fff;
   background:
     radial-gradient(circle at 85% 15%, rgb(37 99 235 / 0.35), transparent 45%),
@@ -42,6 +42,92 @@
   font-weight: 700;
 }
 
+.road {
+  width: 100%;
+  max-width: 600px;
+  max-height: 34vh;
+  margin: 1rem 0 0.5rem;
+  overflow: visible;
+}
+
+.road-body {
+  fill: none;
+  stroke: #334155;
+  stroke-opacity: 0.75;
+  stroke-width: 30;
+  stroke-linecap: round;
+}
+
+.road-line {
+  fill: none;
+  stroke: #94a3b8;
+  stroke-opacity: 0.7;
+  stroke-width: 2.5;
+  stroke-dasharray: 14 12;
+  animation: drive 3s linear infinite;
+}
+
+.marker-dot {
+  stroke: var(--sd-sidebar);
+  stroke-width: 3;
+}
+
+.marker-halo {
+  opacity: 0.25;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo 2.4s ease-out infinite;
+}
+
+.marker-low circle {
+  fill: #22c55e;
+}
+.marker-medium circle {
+  fill: #f59e0b;
+}
+.marker-high circle {
+  fill: #ef4444;
+}
+.marker-medium .marker-halo {
+  animation-delay: 0.8s;
+}
+.marker-high .marker-halo {
+  animation-delay: 1.6s;
+}
+
+.road-tip rect {
+  fill: #0b1426;
+  stroke: #2b3a57;
+}
+
+.tip-small {
+  fill: #94a3b8;
+  font-size: 11px;
+}
+
+.tip-strong {
+  fill: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+@keyframes drive {
+  to {
+    stroke-dashoffset: -52;
+  }
+}
+
+@keyframes halo {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
 .hero-body {
   margin-top: auto;
   animation: rise 600ms var(--sd-ease) both;
@@ -59,7 +145,7 @@
 }
 
 .hero-text {
-  margin: 1rem 0 1.75rem;
+  margin: 0.85rem 0 1.25rem;
   max-width: 500px;
   color: #94a3b8;
   font-size: 1.0625rem;
@@ -71,7 +157,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
 
 .hero-features li {
@@ -79,7 +165,7 @@
   align-items: center;
   gap: 0.75rem;
   max-width: 420px;
-  padding: 0.8rem 1rem;
+  padding: 0.65rem 1rem;
   border: 1px solid #2b3a57;
   border-radius: 12px;
   background: rgb(26 39 66 / 0.8);
@@ -132,19 +218,64 @@
   font-size: 0.875rem;
 }
 
-.form-control-lg,
-.input-group-lg > .form-control,
-.input-group-lg > .btn {
+.form-control-lg {
   font-size: 1rem;
 }
 
-.toggle-password {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.875rem !important;
+.field-icon {
+  position: relative;
+}
+
+.lead-icon {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--sd-text-faint);
+  pointer-events: none;
+}
+
+.form-control.with-icon {
+  padding-left: 2.75rem;
+}
+
+.form-control.with-action {
+  padding-right: 4.5rem;
+}
+
+.field-icon:focus-within .lead-icon {
+  color: var(--sd-primary);
+}
+
+.field-action {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  translate: 0 -50%;
+  border: 0;
+  background: none;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--sd-primary);
+}
+
+.field-action:hover {
+  background: var(--sd-primary-soft);
+}
+
+.form-control.is-invalid {
+  background-image: none;
+}
+
+.btn-lg app-icon {
+  vertical-align: -3px;
+  transition: transform var(--sd-duration) var(--sd-ease);
+}
+
+.btn-lg:hover:not(:disabled) app-icon {
+  transform: translateX(3px);
 }
 
 .forgot {
@@ -201,7 +332,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-body,
-  .login-card {
+  .login-card,
+  .road-line,
+  .marker-halo {
     animation: none;
   }
 }
