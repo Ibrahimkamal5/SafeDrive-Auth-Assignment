@@ -307,6 +307,8 @@ ends the trip. Until ending a trip exists (FR-12) the trip stays In Progress, an
 
 - Core depends only on `ILiveEventPublisher`, so the service layer knows nothing about SignalR (Onion rule).
 - The event is saved before it is pushed. A failed push is logged as a warning and the driver still gets 201.
+- A **High** event also notifies every active Safety Manager (FR-24, #64) through `INotificationService.NotifyRoleAsync`:
+  in-app "High-severity event" with a link to `/events/{id}`, plus an email copy. A failure here is logged too.
 - Enum values are sent as names (`"HarshBraking"`, `"High"`), like the REST API.
 - Try it: open `/monitoring` in the Angular app as `manager1@safedrive.local`, then run the driving simulator
   (below) with `--profile risky`. Events appear on the list and the map as they are sent.

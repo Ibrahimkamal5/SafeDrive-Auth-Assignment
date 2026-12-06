@@ -332,6 +332,15 @@ one service, `INotificationService.NotifyAsync(userId, title, message, link)` an
 The in-app notification is saved first and an email copy is then sent; a failed email is logged and never undoes
 the saved notification.
 
+| Event | Who is notified | Link |
+|---|---|---|
+| Driving event with severity High saved | every active Safety Manager | `/events/{id}` |
+| Dispute submitted | every active Safety Manager | `/events/{id}` |
+| Dispute decided (accepted or dismissed) | the driver | `/events/{id}` |
+| Coaching session scheduled or rescheduled | the driver | `/coaching-sessions` |
+| Coaching session marked Missed by the nightly job | the driver | `/coaching-sessions/{id}` |
+| Driver became High risk (nightly job) | every active Safety Manager | `/drivers/{id}` |
+
 ### Live monitoring (FR-19) — Ashraf
 
 | Item | Value |
@@ -347,6 +356,8 @@ the saved notification.
 occurredAt, isHighSeverity }`. `isHighSeverity` is true for severity High; the screen highlights those events.
 The client adds each event to the top of the list and to the map and shows a "Live / Reconnecting" badge
 (automatic reconnect). A push that fails is logged and never fails the driver's request: the event is saved first.
+A High event also notifies every active Safety Manager (FR-24, #64): in-app notification "High-severity event"
+with the driver, plate, type, speed and trip, linking to `/events/{id}`, plus an email copy.
 
 ---
 
