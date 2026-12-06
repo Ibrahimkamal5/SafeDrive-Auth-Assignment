@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
 using SafeDrive.API.Extensions;
 using SafeDrive.API.Filters;
+using SafeDrive.API.Hubs;
 using SafeDrive.API.Middleware;
 using SafeDrive.API.Services;
+using SafeDrive.Core.Interfaces.Services;
 using SafeDrive.Infra.Data.Seed;
 using SafeDrive.Infra.External.Email;
 
@@ -18,6 +20,10 @@ builder.Services.AddProblemDetails();                         // RFC 7807 error 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddJwtAuthentication(builder.Configuration); // JWT bearer, secure by default (#5)
 builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>(); // profile and vehicle photos (#8, #10)
+builder.Services.AddSignalR()                                 // live monitoring hub (FR-19)
+    .AddJsonProtocol(options =>
+        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSingleton<ILiveEventPublisher, SignalRLiveEventPublisher>();
 
 // ---- Onion layers wired by Dependency Injection ----
 builder.Services.AddCoreServices();                          // Service layer   (SafeDrive.Core)
@@ -45,6 +51,7 @@ app.UseStaticFiles();                        // serves wwwroot/uploads (profile 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<SafetyHub>(SafetyHub.Path);       // /hubs/safety: new driving events for Admins and Safety Managers (FR-19)
 app.UseBackgroundJobs();                     // /hangfire dashboard (Admin) + recurring jobs (#23)
 
 app.Run();

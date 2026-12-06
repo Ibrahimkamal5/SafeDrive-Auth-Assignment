@@ -1,0 +1,80 @@
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.live-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.live-dot-pulse {
+  animation: live-dot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes live-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.event-list {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.event-item {
+  border-left: 4px solid transparent;
+}
+
+.event-high {
+  border-left-color: var(--bs-danger);
+  background: var(--bs-danger-bg-subtle);
+}
+
+.active-event {
+  box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+
+.severity-low {
+  background: #16a34a;
+}
+
+.severity-medium {
+  background: #f59e0b;
+  color: #1f2937;
+}
+
+.severity-high {
+  background: #dc2626;
+}
+
+/* New events slide in at the top of the list (Angular animate.enter). */
+.event-enter {
+  animation: event-enter 0.35s ease-out;
+}
+
+@keyframes event-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot-pulse,
+  .event-enter {
+    animation: none;
+  }
+}

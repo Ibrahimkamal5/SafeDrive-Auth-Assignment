@@ -6,6 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
 import { Role } from '../models/user.models';
 import { Auth } from '../services/auth';
+import { LIVE_HUB_CONNECTION_FACTORY } from '../services/live-monitoring';
+import { fakeHubConnectionFactory } from '../testing/fake-hub-connection';
 
 const STORAGE_KEY = 'safedrive.session';
 
@@ -42,6 +44,8 @@ describe('Route guards (FR-04)', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
+        // The monitoring page connects to the live hub; tests never open a real connection.
+        { provide: LIVE_HUB_CONNECTION_FACTORY, useValue: fakeHubConnectionFactory().factory },
       ],
     });
     harness = await RouterTestingHarness.create();

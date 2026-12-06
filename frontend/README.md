@@ -96,6 +96,20 @@ replace `loadComponent: comingSoon` with it in `app.routes.ts`. Keep `data.roles
 route inside the protected group with `data: { roles: ACCESS.xxx }` and, if it belongs in the menu, an entry in
 `NAV_LINKS`. A unit test checks that every link and its route use the same roles.
 
+## Live monitoring (FR-19)
+
+| Piece | File | What it does |
+|---|---|---|
+| `LiveMonitoring` service | `services/live-monitoring.ts` | Connects to `/hubs/safety` when an Admin or Safety Manager signs in, keeps the newest 200 events (signals `events()`, `state()`, `highSeverityCount()`), disconnects on sign-out |
+| Page | `pages/live-monitoring` | `/monitoring`: KPI cards, the live list (newest first, high severity highlighted), filters, "Live / Reconnecting" badge |
+| Map | `components/live-map` | Leaflet with OpenStreetMap tiles; one marker per event, larger red markers for high severity |
+
+- The connection starts after login (the root `App` injects the service), so events are collected even before the
+  page is opened. The JWT is sent with `accessTokenFactory`, read fresh from `Auth` on every (re)connect.
+- Reconnects automatically (0, 2, 5, 10 s, then every 15 s, without giving up) and retries a failed first
+  connection every 5 s. The badge shows Connecting, Live, Reconnecting or Offline.
+- Tests replace the SignalR connection through `LIVE_HUB_CONNECTION_FACTORY` with `testing/fake-hub-connection.ts`.
+
 ## Conventions
 
 - **Create components with the CLI**: `ng g c pages/vehicles` or `ng g c components/score-badge`
