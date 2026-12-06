@@ -18,7 +18,7 @@ form {
 
 input {
   width: 100%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sd-border-strong);
   border-radius: var(--sd-radius);
   background: var(--sd-surface);
   padding: 0.6rem 2.2rem 0.6rem 2.3rem;
@@ -36,7 +36,7 @@ input::placeholder {
 
 input:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: var(--sd-focus);
   box-shadow: 0 0 0 3px var(--sd-primary-ring);
 }
 

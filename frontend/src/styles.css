@@ -6,6 +6,9 @@
  * in each component's .css file and use the --sd-* variables below, never raw colors.
  *
  * The UI kit page (/ui-kit) shows every token and component in use.
+ *
+ * Dark mode (#83): ThemeService sets data-theme="dark" (and Bootstrap's data-bs-theme="dark") on <html>; the block
+ * ":root[data-theme='dark']" below gives every token its dark value, so components switch without their own rules.
  */
 
 :root {
@@ -22,6 +25,16 @@
   --sd-surface-muted: #f8fafc;
   --sd-border: #e5e7eb;
   --sd-border-soft: #f1f5f9;
+  --sd-border-strong: #e2e8f0; /* inputs, outline buttons, chips */
+  --sd-border-hover: #cbd5e1;
+  --sd-focus: #3b82f6; /* focused input border */
+  --sd-topbar-bg: rgb(255 255 255 / 0.92);
+  --sd-skeleton-a: #eef2f7;
+  --sd-skeleton-b: #f8fafc;
+  --sd-chart-bar: #93c5fd;
+  --sd-chip-text: #334155;
+  --sd-switch-off: #e2e8f0;
+  --sd-backdrop: rgb(15 23 42 / 0.45);
   --sd-sidebar: #0f1b33;
   --sd-sidebar-hover: #17243f;
   --sd-sidebar-active: #1e2b47;
@@ -45,6 +58,11 @@
   --sd-danger: #dc2626;
   --sd-danger-text: #b91c1c;
   --sd-danger-soft: #fee2e2;
+  --sd-soft-primary-border: #bfdbfe;
+  --sd-soft-primary-border-hover: #93c5fd;
+  --sd-soft-danger-bg: #fff7f7;
+  --sd-soft-danger-border: #fecaca;
+  --sd-soft-danger-border-hover: #fca5a5;
   --sd-info-text: #4338ca;
   --sd-info-soft: #eef2ff;
   --sd-neutral-text: #475569;
@@ -83,6 +101,110 @@
   --bs-link-hover-color: var(--sd-primary-hover);
   --bs-link-hover-color-rgb: 29, 78, 216;
   --bs-focus-ring-color: rgb(37 99 235 / 0.25);
+
+  color-scheme: light;
+}
+
+/* ---------- Dark mode (#83) ---------- */
+
+:root[data-theme='dark'] {
+  --sd-primary: #3b82f6;
+  --sd-primary-hover: #60a5fa;
+  --sd-primary-active: #2563eb;
+  --sd-primary-soft: rgb(59 130 246 / 0.14);
+  --sd-primary-ring: rgb(59 130 246 / 0.32);
+
+  --sd-bg: #0b1220;
+  --sd-surface: #111a2e;
+  --sd-surface-muted: #16213a;
+  --sd-border: #223049;
+  --sd-border-soft: #1a2640;
+  --sd-border-strong: #2a3a57;
+  --sd-border-hover: #3a4d70;
+  --sd-focus: #60a5fa;
+  --sd-topbar-bg: rgb(17 26 46 / 0.9);
+  --sd-skeleton-a: #1a2640;
+  --sd-skeleton-b: #223049;
+  --sd-chart-bar: #3b5f99;
+  --sd-chip-text: #cbd5e1;
+  --sd-switch-off: #2a3a57;
+  --sd-backdrop: rgb(2 6 15 / 0.65);
+  --sd-sidebar: #0a1222;
+  --sd-sidebar-hover: #121d33;
+  --sd-sidebar-active: #172440;
+  --sd-sidebar-card: #131f37;
+
+  --sd-text: #e2e8f0;
+  --sd-text-muted: #94a3b8;
+  --sd-text-soft: #cbd5e1;
+  --sd-text-faint: #64748b;
+
+  --sd-success: #22c55e;
+  --sd-success-text: #4ade80;
+  --sd-success-soft: rgb(34 197 94 / 0.14);
+  --sd-warning: #f59e0b;
+  --sd-warning-text: #fbbf24;
+  --sd-warning-soft: rgb(245 158 11 / 0.14);
+  --sd-danger: #ef4444;
+  --sd-danger-text: #f87171;
+  --sd-danger-soft: rgb(239 68 68 / 0.14);
+  --sd-soft-primary-border: rgb(59 130 246 / 0.4);
+  --sd-soft-primary-border-hover: rgb(96 165 250 / 0.6);
+  --sd-soft-danger-bg: rgb(239 68 68 / 0.08);
+  --sd-soft-danger-border: rgb(239 68 68 / 0.35);
+  --sd-soft-danger-border-hover: rgb(248 113 113 / 0.55);
+  --sd-info-text: #a5b4fc;
+  --sd-info-soft: rgb(99 102 241 / 0.16);
+  --sd-neutral-text: #cbd5e1;
+  --sd-neutral-soft: #1c2840;
+
+  --sd-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --sd-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  --sd-shadow-lg: 0 18px 48px rgb(0 0 0 / 0.55);
+
+  /* Bootstrap's own dark values are replaced by the SafeDrive ones. */
+  --bs-body-color: var(--sd-text);
+  --bs-body-bg: var(--sd-bg);
+  --bs-emphasis-color: #f8fafc;
+  --bs-secondary-color: var(--sd-text-muted);
+  --bs-secondary-bg: var(--sd-surface-muted);
+  --bs-tertiary-bg: var(--sd-surface-muted);
+  --bs-border-color: var(--sd-border);
+  --bs-primary-rgb: 59, 130, 246;
+  --bs-link-color: var(--sd-primary-hover);
+  --bs-link-color-rgb: 96, 165, 250;
+  --bs-link-hover-color: #93c5fd;
+  --bs-focus-ring-color: rgb(96 165 250 / 0.3);
+
+  color-scheme: dark;
+}
+
+/* Inputs and cards sit on the surface colour, not the page colour. */
+:root[data-theme='dark'] .form-control,
+:root[data-theme='dark'] .form-select {
+  background-color: var(--sd-surface);
+  color: var(--sd-text);
+}
+
+:root[data-theme='dark'] .card {
+  --bs-card-bg: var(--sd-surface);
+}
+
+/* Map tiles have no dark style of their own: invert them and turn the hue back. */
+:root[data-theme='dark'] .leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88);
+}
+
+:root[data-theme='dark'] .leaflet-container {
+  background: var(--sd-surface-muted);
+}
+
+/* The page colours fade instead of jumping when the theme changes. */
+body,
+.sd-theme-fade {
+  transition:
+    background-color var(--sd-duration) var(--sd-ease),
+    color var(--sd-duration) var(--sd-ease);
 }
 
 body {
@@ -145,12 +267,13 @@ h3 {
 .btn-light-outline {
   --bs-btn-color: var(--sd-text);
   --bs-btn-bg: var(--sd-surface);
-  --bs-btn-border-color: #e2e8f0;
+  --bs-btn-border-color: var(--sd-border-strong);
   --bs-btn-hover-color: var(--sd-text);
   --bs-btn-hover-bg: var(--sd-surface-muted);
-  --bs-btn-hover-border-color: #cbd5e1;
+  --bs-btn-hover-border-color: var(--sd-border-hover);
+  --bs-btn-active-color: var(--sd-text);
   --bs-btn-active-bg: var(--sd-neutral-soft);
-  --bs-btn-active-border-color: #cbd5e1;
+  --bs-btn-active-border-color: var(--sd-border-hover);
   --bs-btn-font-weight: 500;
 }
 
@@ -158,23 +281,25 @@ h3 {
 .btn-soft-primary {
   --bs-btn-color: var(--sd-primary);
   --bs-btn-bg: var(--sd-surface);
-  --bs-btn-border-color: #bfdbfe;
+  --bs-btn-border-color: var(--sd-soft-primary-border);
   --bs-btn-hover-color: var(--sd-primary-hover);
   --bs-btn-hover-bg: var(--sd-primary-soft);
-  --bs-btn-hover-border-color: #93c5fd;
+  --bs-btn-hover-border-color: var(--sd-soft-primary-border-hover);
+  --bs-btn-active-color: var(--sd-primary-hover);
   --bs-btn-active-bg: var(--sd-primary-ring);
-  --bs-btn-active-border-color: #93c5fd;
+  --bs-btn-active-border-color: var(--sd-soft-primary-border-hover);
 }
 
 .btn-soft-danger {
   --bs-btn-color: var(--sd-danger-text);
-  --bs-btn-bg: #fff7f7;
-  --bs-btn-border-color: #fecaca;
+  --bs-btn-bg: var(--sd-soft-danger-bg);
+  --bs-btn-border-color: var(--sd-soft-danger-border);
   --bs-btn-hover-color: var(--sd-danger-text);
   --bs-btn-hover-bg: var(--sd-danger-soft);
-  --bs-btn-hover-border-color: #fca5a5;
-  --bs-btn-active-bg: #fecaca;
-  --bs-btn-active-border-color: #fca5a5;
+  --bs-btn-hover-border-color: var(--sd-soft-danger-border-hover);
+  --bs-btn-active-color: var(--sd-danger-text);
+  --bs-btn-active-bg: var(--sd-soft-danger-border);
+  --bs-btn-active-border-color: var(--sd-soft-danger-border-hover);
 }
 
 /* ---------- Forms ---------- */
@@ -187,7 +312,7 @@ h3 {
 
 .form-control,
 .form-select {
-  border-color: #e2e8f0;
+  border-color: var(--sd-border-strong);
   border-radius: var(--sd-radius);
   padding: 0.65rem 0.85rem;
   transition:
@@ -197,7 +322,7 @@ h3 {
 
 .form-control:focus,
 .form-select:focus {
-  border-color: #3b82f6;
+  border-color: var(--sd-focus);
   box-shadow: 0 0 0 3px var(--sd-primary-ring);
 }
 
@@ -206,7 +331,7 @@ h3 {
 }
 
 .input-group > .btn {
-  border-color: #e2e8f0;
+  border-color: var(--sd-border-strong);
 }
 
 /* ---------- Cards, tables, badges, alerts ---------- */

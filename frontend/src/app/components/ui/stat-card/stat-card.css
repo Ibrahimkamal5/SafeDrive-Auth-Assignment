@@ -74,7 +74,12 @@
   height: 1.9rem;
   margin: 0.35rem 0 0.2rem;
   border-radius: 6px;
-  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%);
+  background: linear-gradient(
+    90deg,
+    var(--sd-skeleton-a) 25%,
+    var(--sd-skeleton-b) 50%,
+    var(--sd-skeleton-a) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.2s linear infinite;
 }
