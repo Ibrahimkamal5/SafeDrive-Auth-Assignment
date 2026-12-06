@@ -2,8 +2,11 @@ using SafeDrive.Core.Entities;
 
 namespace SafeDrive.Core.DTOs.Trips;
 
-/// <summary>A trip as returned by the API (docs/API-CONTRACT.md, section 3.2). <c>Status</c> is the name: InProgress or Completed.</summary>
-public sealed record TripDto(
+/// <summary>
+/// A trip as returned by the API (docs/API-CONTRACT.md, section 2). <c>Status</c> is the name: InProgress or Completed.
+/// Not sealed: <see cref="TripDetailsDto"/> adds the events to it (FR-14).
+/// </summary>
+public record TripDto(
     int Id,
     int DriverId,
     string DriverName,

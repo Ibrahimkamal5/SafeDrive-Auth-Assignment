@@ -21,6 +21,7 @@ namespace SafeDrive.Core.Services;
 /// event notifies every Safety Manager (FR-24, in-app + email).
 /// FR-12: the driver ends the trip with the distance driven; the trip is scored (FR-15) and the driver's
 /// 30-day score is recalculated in a background job (FR-18).
+/// FR-13 / FR-14: the trip list and trip details; a driver sees only their own trips, staff see every trip.
 /// </summary>
 public sealed class TripService : ITripService
 {
@@ -150,6 +151,28 @@ public sealed class TripService : ITripService
         _jobs.EnqueueDriverScoreRecalculation(driverId);
 
         return TripDto.From(trip);
+    }
+
+    public async Task<PagedResult<TripDto>> SearchAsync(TripQuery query, int? onlyForDriverId, CancellationToken cancellationToken = default)
+    {
+        // Rules that involve two fields; each single field is already checked by the attributes on TripQuery.
+        if (query.From > query.To)
+            throw new BadRequestException("From must be on or before To.");
+
+        if (query.MinScore > query.MaxScore)
+            throw new BadRequestException("MinScore must be less than or equal to MaxScore.");
+
+        return await _trips.SearchAsync(query, onlyForDriverId, cancellationToken);
+    }
+
+    public async Task<TripDetailsDto> GetDetailsAsync(int tripId, int? onlyForDriverId, CancellationToken cancellationToken = default)
+    {
+        // Another driver's trip is a 404, not a 403, so a driver cannot find out which trip ids exist.
+        var trip = await _trips.GetDetailsAsync(tripId, cancellationToken);
+        if (trip is null || (onlyForDriverId is not null && trip.DriverId != onlyForDriverId))
+            throw new NotFoundException("Trip not found.");
+
+        return TripDetailsDto.From(trip);
     }
 
     /// <summary>
