@@ -7,6 +7,7 @@ import { ACCESS, hasRole, navSectionsFor } from '../../../helpers/navigation';
 import { ROLE_LABELS } from '../../../models/user.models';
 import { Auth } from '../../../services/auth';
 import { ShellData } from '../../../services/shell-data';
+import { ThemeService } from '../../../services/theme';
 import { Avatar } from '../../ui/avatar/avatar';
 import { Icon } from '../../ui/icon/icon';
 import { GlobalSearch } from '../global-search/global-search';
@@ -40,6 +41,7 @@ const JOB_STATES: Record<string, { label: string; tone: 'success' | 'warning' | 
 export class AppShell {
   protected readonly auth = inject(Auth);
   protected readonly shell = inject(ShellData);
+  protected readonly theme = inject(ThemeService);
 
   /** The sidebar drawer on narrow screens. */
   protected readonly drawerOpen = signal(false);

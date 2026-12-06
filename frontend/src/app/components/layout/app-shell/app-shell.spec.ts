@@ -236,4 +236,22 @@ describe('AppShell', () => {
       http().expectNone('/api/notifications/unread-count');
     });
   });
+
+  it('switches between light and dark mode from the top bar (#83)', async () => {
+    signIn('Driver');
+    await setup();
+    const toggle = element.querySelector<HTMLButtonElement>('.theme-toggle')!;
+    const before = document.documentElement.getAttribute('data-theme');
+    toggle.click();
+    await fixture.whenStable();
+    const after = document.documentElement.getAttribute('data-theme');
+    expect(after).not.toBe(before);
+    expect(toggle.getAttribute('aria-pressed')).toBe(String(after === 'dark'));
+    expect(toggle.getAttribute('aria-label')).toBe(
+      after === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+    );
+    localStorage.removeItem('safedrive.theme');
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.removeAttribute('data-bs-theme');
+  });
 });

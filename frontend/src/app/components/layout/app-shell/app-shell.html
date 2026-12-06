@@ -89,6 +89,16 @@
         </span>
       }
 
+      <button
+        type="button"
+        class="icon-button theme-toggle"
+        [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        [attr.aria-pressed]="theme.isDark()"
+        (click)="theme.toggle()"
+      >
+        <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
+      </button>
+
       @if (!auth.mustChangePassword()) {
         <a class="icon-button bell" routerLink="/notifications" [attr.aria-label]="bellLabel()">
           <app-icon name="bell" [size]="19" />
