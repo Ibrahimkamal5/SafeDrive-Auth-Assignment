@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LIVE_HUB_CONNECTION_FACTORY } from '../../../services/live-monitoring';
@@ -74,10 +74,10 @@ describe('AppShell', () => {
     ]);
     expect(element.querySelector('.brand-tag')?.textContent).toContain('Driver portal');
     expect(element.querySelector('a[href="/users"]')).toBeNull();
-    expect(element.querySelector('.live-status')).toBeNull();
+    expect(element.querySelector('.top-status')).toBeNull();
   });
 
-  it('gives a Safety Manager the staff links, score rules and the live status', async () => {
+  it('gives a Safety Manager the staff links and score rules', async () => {
     signIn('SafetyManager');
     await setup();
     expect(linkTexts()).toContain('Dashboard');
@@ -85,7 +85,6 @@ describe('AppShell', () => {
     expect(linkTexts()).not.toContain('My scorecard');
     expect(element.querySelector('a[href="/score-rules"]')).toBeTruthy();
     expect(element.querySelector('a[href="/users"]')).toBeNull();
-    expect(element.querySelector('.live-status')).toBeTruthy();
   });
 
   it('gives the Admin the admin section', async () => {
@@ -143,5 +142,98 @@ describe('AppShell', () => {
     await fixture.whenStable();
     element.querySelector<HTMLButtonElement>('.menu-item.danger')!.click();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  describe('live data (#82)', () => {
+    const http = () => TestBed.inject(HttpTestingController);
+    const JOB = {
+      id: 'recalculate-scores',
+      name: 'Recalculate driver scores',
+      cron: '0 2 * * *',
+      timeZone: 'Asia/Amman',
+      lastRunAt: '2026-12-06T23:00:00Z',
+      lastResult: 'Succeeded',
+      nextRunAt: '2026-12-07T23:00:00Z',
+    };
+
+    async function flushStaff(
+      unread: number,
+      trips: number,
+      disputes: number,
+      lastResult = 'Succeeded',
+    ) {
+      http().expectOne('/api/notifications/unread-count').flush({ count: unread });
+      http()
+        .expectOne('/api/dashboard/activity')
+        .flush({ tripsInProgress: trips, openDisputes: disputes });
+      http()
+        .expectOne('/api/admin/jobs')
+        .flush([{ ...JOB, lastResult }]);
+      await fixture.whenStable();
+    }
+
+    it('shows the trips in progress, open disputes, unread count and nightly job to a Safety Manager', async () => {
+      signIn('SafetyManager');
+      await setup();
+      await flushStaff(4, 3, 5);
+      expect(element.querySelector('.top-status')?.textContent?.trim()).toBe('3 trips in progress');
+      expect(element.querySelector('a[href="/events"] .nav-count')?.textContent?.trim()).toBe('5');
+      expect(element.querySelector('.bell-count')?.textContent?.trim()).toBe('4');
+      expect(element.querySelector('.bell')?.getAttribute('aria-label')).toBe(
+        'Notifications, 4 unread',
+      );
+      expect(element.querySelector('.side-card-title')?.textContent).toBe(
+        'Recalculate driver scores',
+      );
+      expect(element.querySelector('.side-status')?.textContent?.trim()).toBe('Healthy');
+      expect(element.querySelector('app-global-search')).toBeTruthy();
+    });
+
+    it('hides empty counts and reports a failed job', async () => {
+      signIn('SafetyManager');
+      await setup();
+      await flushStaff(0, 0, 0, 'Failed');
+      expect(element.querySelector('.top-status')?.textContent?.trim()).toBe(
+        'No trips in progress',
+      );
+      expect(element.querySelector('.nav-count')).toBeNull();
+      expect(element.querySelector('.bell-count')).toBeNull();
+      expect(element.querySelector('.side-status.tone-danger')?.textContent?.trim()).toBe(
+        'Last run failed',
+      );
+    });
+
+    it('shows the Admin whether the API answers, and caps the badge at 9+', async () => {
+      signIn('Admin');
+      await setup();
+      await flushStaff(12, 2, 0);
+      expect(element.querySelector('.top-status')?.textContent?.trim()).toBe('API healthy');
+      expect(element.querySelector('.bell-count')?.textContent?.trim()).toBe('9+');
+    });
+
+    it('shows a driver the trip in progress, or a way to start one', async () => {
+      signIn('Driver');
+      await setup();
+      http().expectOne('/api/notifications/unread-count').flush({ count: 0 });
+      http().expectOne('/api/trips/current').flush({
+        id: 5,
+        plateNumber: 'JO-1234',
+        status: 'InProgress',
+        startedAt: '2026-12-06T08:00:00Z',
+      });
+      await fixture.whenStable();
+      expect(element.querySelector('a.side-card')?.getAttribute('href')).toBe('/my-trip');
+      expect(element.querySelector('.side-card')?.textContent).toContain('JO-1234');
+      expect(element.querySelector('.side-status')?.textContent).toContain('Trip in progress');
+      expect(element.querySelector('app-global-search')).toBeTruthy();
+    });
+
+    it('shows no search and no cards while the password must be changed', async () => {
+      signIn('Admin', 'Test User', true);
+      await setup();
+      expect(element.querySelector('app-global-search')).toBeNull();
+      expect(element.querySelector('.side-card')).toBeNull();
+      http().expectNone('/api/notifications/unread-count');
+    });
   });
 });

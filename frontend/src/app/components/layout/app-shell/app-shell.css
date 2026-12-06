@@ -116,11 +116,60 @@
   text-align: center;
 }
 
-.sidebar-footer {
+.side-card {
+  display: block;
   margin-top: auto;
-  padding: 1rem 0.65rem 0;
-  font-size: 0.75rem;
-  color: #64748b;
+  padding: 0.85rem 0.9rem;
+  border-radius: 12px;
+  background: #1a2742;
+  color: #cbd5e1;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+a.side-card:hover {
+  background: #213152;
+  color: #e2e8f0;
+}
+
+.side-card p {
+  margin: 0;
+}
+
+.side-card-title {
+  color: #fff;
+  font-weight: 600;
+}
+
+.side-status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem !important;
+}
+
+.side-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.side-status.tone-success {
+  color: #4ade80;
+}
+.side-status.tone-warning {
+  color: #fbbf24;
+}
+.side-status.tone-danger {
+  color: #f87171;
+}
+.side-status.tone-neutral {
+  color: #93c5fd;
+}
+.side-status.tone-neutral .side-dot {
+  display: none;
 }
 
 /* ---------- Main column and top bar */
@@ -174,46 +223,63 @@
   display: none;
 }
 
-.live-status {
+.top-status {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--sd-text-muted);
+  white-space: nowrap;
 }
 
-.live-dot {
+.top-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--sd-text-faint);
+  background: currentColor;
 }
 
-.state-live {
+.top-status.tone-success {
   color: var(--sd-success-text);
 }
 
-.state-live .live-dot {
-  background: var(--sd-success);
+.top-status.tone-success .top-dot {
   box-shadow: 0 0 0 3px var(--sd-success-soft);
   animation: pulse 2s ease-in-out infinite;
 }
 
-.state-connecting,
-.state-reconnecting {
-  color: var(--sd-warning-text);
+.top-status.tone-danger {
+  color: var(--sd-danger-text);
 }
 
-.state-connecting .live-dot,
-.state-reconnecting .live-dot {
-  background: var(--sd-warning);
+.top-status.tone-neutral {
+  color: var(--sd-text-muted);
 }
 
 @keyframes pulse {
   50% {
     box-shadow: 0 0 0 6px transparent;
   }
+}
+
+.bell {
+  position: relative;
+}
+
+.bell-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 2px solid var(--sd-surface);
+  background: var(--sd-danger);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
 }
 
 /* ---------- User menu */
@@ -354,6 +420,12 @@
 
   .page {
     padding: 1.25rem 1rem 2rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .top-status {
+    display: none;
   }
 }
 

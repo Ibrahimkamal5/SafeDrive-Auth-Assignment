@@ -19,12 +19,9 @@
         >
           <app-icon [name]="link.icon" [size]="19" />
           <span class="nav-label">{{ link.label }}</span>
-          @if (link.path === '/monitoring' && live.highSeverityCount()) {
-            <span
-              class="nav-count"
-              [attr.aria-label]="live.highSeverityCount() + ' high-severity events'"
-            >
-              {{ live.highSeverityCount() }}
+          @if (link.path === '/events' && isStaff() && openDisputes()) {
+            <span class="nav-count" [attr.aria-label]="openDisputes() + ' open disputes'">
+              {{ openDisputes() }}
             </span>
           }
         </a>
@@ -32,9 +29,36 @@
     }
   </nav>
 
-  <div class="sidebar-footer">
-    <span>Team SafeDrive-04 · Dalil Academy</span>
-  </div>
+  @if (isStaff() && jobState(); as state) {
+    <div class="side-card" animate.enter="sd-enter-fade">
+      <p class="side-card-title">{{ state.job.name }}</p>
+      <p>
+        @if (state.job.lastRunAt) {
+          Last run {{ state.job.lastRunAt | date: 'd MMM, HH:mm' }}
+        } @else {
+          Next run {{ state.job.nextRunAt | date: 'd MMM, HH:mm' }}
+        }
+      </p>
+      <p class="side-status tone-{{ state.tone }}">
+        <span class="side-dot"></span>{{ state.label }}
+      </p>
+    </div>
+  }
+
+  @if (isDriver() && !auth.mustChangePassword()) {
+    <a class="side-card" routerLink="/my-trip" animate.enter="sd-enter-fade">
+      <p class="side-card-title">Current trip</p>
+      @if (shell.currentTrip(); as trip) {
+        <p>{{ trip.plateNumber }} · since {{ trip.startedAt | date: 'HH:mm' }}</p>
+        <p class="side-status tone-success"><span class="side-dot"></span>Trip in progress</p>
+      } @else {
+        <p>No trip in progress</p>
+        <p class="side-status tone-neutral">
+          Start a trip <app-icon name="arrow-right" [size]="14" />
+        </p>
+      }
+    </a>
+  }
 </aside>
 
 @if (drawerOpen()) {
@@ -54,16 +78,25 @@
       <app-icon [name]="drawerOpen() ? 'close' : 'menu'" [size]="20" />
     </button>
 
+    @if (!auth.mustChangePassword()) {
+      <app-global-search />
+    }
+
     <div class="topbar-actions">
-      @if (isStaff()) {
-        <span class="live-status state-{{ live.state() }}" role="status">
-          <span class="live-dot" aria-hidden="true"></span>{{ liveLabel() }}
+      @if (status(); as s) {
+        <span class="top-status tone-{{ s.tone }}" role="status">
+          <span class="top-dot" aria-hidden="true"></span>{{ s.text }}
         </span>
       }
 
       @if (!auth.mustChangePassword()) {
-        <a class="icon-button" routerLink="/notifications" aria-label="Notifications">
+        <a class="icon-button bell" routerLink="/notifications" [attr.aria-label]="bellLabel()">
           <app-icon name="bell" [size]="19" />
+          @if (unreadBadge(); as badge) {
+            <span class="bell-count" aria-hidden="true" animate.enter="sd-enter-pop">{{
+              badge
+            }}</span>
+          }
         </a>
       }
 
