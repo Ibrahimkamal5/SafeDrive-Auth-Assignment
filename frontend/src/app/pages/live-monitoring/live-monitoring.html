@@ -1,0 +1,155 @@
+<section class="py-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h3 mb-1">Live monitoring</h1>
+      <p class="text-body-secondary mb-0">
+        Driving events appear here the moment a vehicle reports them.
+      </p>
+    </div>
+    <span
+      class="badge rounded-pill fs-6 px-3 py-2 live-badge {{ badge().css }}"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="live-dot" [class.live-dot-pulse]="live.isLive()" aria-hidden="true"></span>
+      {{ badge().label }}
+    </span>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-body-secondary small">Events received</div>
+          <div class="fs-3 fw-semibold" data-testid="event-count">{{ live.events().length }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-body-secondary small">High severity</div>
+          <div class="fs-3 fw-semibold text-danger" data-testid="high-count">
+            {{ live.highSeverityCount() }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-body-secondary small">Drivers reporting</div>
+          <div class="fs-3 fw-semibold" data-testid="driver-count">{{ driverCount() }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-body-secondary small">Last event</div>
+          <div class="fs-3 fw-semibold">
+            @if (lastEvent(); as last) {
+              {{ last.occurredAt | date: 'HH:mm:ss' }}
+            } @else {
+              —
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-body d-flex flex-wrap align-items-center gap-3">
+          <div class="form-check form-switch mb-0">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="highOnly"
+              [checked]="highOnly()"
+              (change)="toggleHighOnly($event)"
+            />
+            <label class="form-check-label" for="highOnly">High severity only</label>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="follow"
+              [checked]="follow()"
+              (change)="toggleFollow($event)"
+            />
+            <label class="form-check-label" for="follow">Follow new events</label>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary ms-auto"
+            (click)="clear()"
+            [disabled]="live.events().length === 0"
+          >
+            Clear
+          </button>
+        </div>
+
+        <div class="list-group list-group-flush event-list" aria-label="Live driving events">
+          @for (event of visibleEvents(); track event.id) {
+            <button
+              type="button"
+              animate.enter="event-enter"
+              class="list-group-item list-group-item-action event-item"
+              [class.event-high]="event.isHighSeverity"
+              [class.active-event]="selectedId() === event.id"
+              [attr.aria-pressed]="selectedId() === event.id"
+              (click)="select(event.id)"
+            >
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <span class="badge me-2 severity-{{ event.severity.toLowerCase() }}">{{
+                    event.severity
+                  }}</span>
+                  <span class="fw-semibold">{{ typeLabels[event.type] }}</span>
+                  <div class="small text-body-secondary mt-1">
+                    {{ event.driverName }} · {{ event.plateNumber }} · {{ event.speedKmh }} km/h
+                  </div>
+                </div>
+                <time
+                  class="small text-body-secondary text-nowrap"
+                  [attr.datetime]="event.occurredAt"
+                >
+                  {{ event.occurredAt | date: 'HH:mm:ss' }}
+                </time>
+              </div>
+            </button>
+          } @empty {
+            <div class="text-center text-body-secondary py-5 px-3" data-testid="empty">
+              @if (highOnly() && live.events().length > 0) {
+                No high-severity events yet.
+              } @else {
+                Waiting for driving events…
+                <span class="d-block small mt-1"
+                  >Start a trip, or run the driving simulator, to see events arrive.</span
+                >
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card shadow-sm h-100 p-2">
+        <app-live-map
+          class="h-100"
+          [events]="visibleEvents()"
+          [selectedId]="selectedId()"
+          [follow]="follow()"
+          (selected)="select($event)"
+        />
+      </div>
+    </div>
+  </div>
+</section>

@@ -103,8 +103,9 @@ export const routes: Routes = [
       {
         path: 'monitoring',
         title: 'Live monitoring · SafeDrive',
-        data: { roles: ACCESS.staff, heading: 'Live monitoring', ticket: 'FR-19 (#24)' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.staff },
+        loadComponent: () =>
+          import('./pages/live-monitoring/live-monitoring').then((m) => m.LiveMonitoring),
       },
       {
         path: 'drivers',
