@@ -1,32 +1,76 @@
-<section class="mb-4">
-  <h1 class="fw-bold mb-2">SafeDrive</h1>
-  <p class="lead text-body-secondary mb-0">
-    Fair, evidence-based driver safety: trip scores, 30-day driver scores and risk levels, live monitoring,
-    disputes and coaching.
-  </p>
-</section>
+<div class="home" [class.signed-in]="auth.isLoggedIn()">
+  @if (!auth.isLoggedIn()) {
+    <header class="home-nav">
+      <span class="brand">
+        <span class="brand-mark"><img src="images/logo.svg" alt="" width="24" height="24" /></span>
+        SafeDrive
+      </span>
+      <a class="btn btn-primary" routerLink="/login">Sign in</a>
+    </header>
+  }
 
-<section class="card shadow-sm" aria-live="polite">
-  <div class="card-body">
-    <h2 class="h5 card-title mb-3">System status</h2>
+  <section class="hero" animate.enter="sd-enter-rise">
+    <p class="eyebrow">Driver behaviour &amp; safety system</p>
+    <h1>SafeDrive</h1>
+    <p class="lead">
+      Fair, evidence-based driver safety: trip scores, 30-day driver scores and risk levels, live
+      monitoring, disputes and coaching.
+    </p>
+    <div class="hero-actions">
+      @if (auth.isLoggedIn()) {
+        <a class="btn btn-primary btn-lg" [routerLink]="auth.homeUrl()">
+          Go to my home page <app-icon name="chevron-right" [size]="18" />
+        </a>
+      } @else {
+        <a class="btn btn-primary btn-lg" routerLink="/login">
+          Sign in <app-icon name="chevron-right" [size]="18" />
+        </a>
+      }
+    </div>
+  </section>
 
-    @let state = api();
-    @if (state.kind === 'checking') {
-      <p class="d-flex align-items-center gap-2 mb-0">
-        <span class="spinner-border spinner-border-sm text-warning" aria-hidden="true"></span>
-        Checking the API…
+  <section class="features sd-grid">
+    <article class="feature">
+      <span class="feature-icon"><app-icon name="scorecard" /></span>
+      <h2>Fair scores</h2>
+      <p>
+        Every trip is scored from its events, and each driver gets a 30-day score and risk level.
       </p>
-    } @else if (state.kind === 'online') {
-      <p class="d-flex align-items-center gap-2 mb-0">
-        <span class="status-dot bg-success" aria-hidden="true"></span>
-        Connected to {{ state.title }} {{ state.version }}
-      </p>
-    } @else {
-      <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
-        <span class="status-dot bg-danger" aria-hidden="true"></span>
-        {{ state.message }}
-      </div>
-      <button type="button" class="btn btn-primary" (click)="checkApi()">Try again</button>
-    }
-  </div>
-</section>
+    </article>
+    <article class="feature">
+      <span class="feature-icon"><app-icon name="live" /></span>
+      <h2>Live monitoring</h2>
+      <p>Safety managers see trips on the map and get high-severity events as they happen.</p>
+    </article>
+    <article class="feature">
+      <span class="feature-icon"><app-icon name="coaching" /></span>
+      <h2>Disputes and coaching</h2>
+      <p>Drivers can dispute an event with evidence; managers plan coaching for risky drivers.</p>
+    </article>
+  </section>
+
+  <app-panel title="System status" class="status-panel">
+    <div aria-live="polite">
+      @let state = api();
+      @if (state.kind === 'checking') {
+        <p class="d-flex align-items-center gap-2 mb-0">
+          <span class="spinner-border spinner-border-sm text-warning" aria-hidden="true"></span>
+          Checking the API…
+        </p>
+      } @else if (state.kind === 'online') {
+        <p class="d-flex align-items-center gap-2 mb-0">
+          <span class="status-dot bg-success" aria-hidden="true"></span>
+          Connected to {{ state.title }} {{ state.version }}
+        </p>
+      } @else {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
+          <span class="status-dot bg-danger" aria-hidden="true"></span>
+          {{ state.message }}
+        </div>
+        <button type="button" class="btn btn-primary" (click)="checkApi()">
+          <app-icon name="refresh" [size]="16" /> Try again
+        </button>
+      }
+    </div>
+  </app-panel>
+</div>
