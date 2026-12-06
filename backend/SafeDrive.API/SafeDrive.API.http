@@ -546,7 +546,7 @@ Authorization: Bearer {{loginDriver.response.body.$.token}}
 
 ### ===================== FR-10 Driver starts a trip (#13) =====================
 # Uses driver1 (loginDriver, request 16). If driver1 still has a trip in progress from an earlier run,
-# request 70 answers 409 instead of 201; end that trip (FR-12) or clear it in pgAdmin and run again.
+# request 70 answers 409 instead of 201; end that trip first (FR-12, request 135 with its id).
 
 ### 68) Admin creates a vehicle for the trip (expected 201)
 # @name tripVehicle
@@ -932,5 +932,74 @@ Authorization: Bearer {{loginManager.response.body.$.token}}
 ### 130) A driver cannot read it (expected 403)
 GET {{SafeDrive.API_HostAddress}}/api/dashboard/activity
 Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### ===================== FR-12 End a trip, FR-15 trip score (#16, #19) =====================
+# Ends the trip started in request 70 (startTrip), after the events of FR-11 were added to it.
+# Score = max(0, 100 - sum of penalty points x severity) over the events that are not Dismissed.
+
+### 131) Missing distanceKm (expected 400 validation problem)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/end
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{}
+
+### 132) Negative distance (expected 400)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/end
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "distanceKm": -5
+}
+
+### 133) Another driver tries to end it (expected 404, not 403)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/end
+Authorization: Bearer {{loginDriver2.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "distanceKm": 10
+}
+
+### 134) A Safety Manager cannot end a trip (expected 403)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/end
+Authorization: Bearer {{loginManager.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "distanceKm": 10
+}
+
+### 135) Driver ends the trip (expected 200, status = Completed, endedAt, distanceKm = 42.57, score)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/end
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "distanceKm": 42.567
+}
+
+### 136) End it a second time (expected 400, not in progress)
+POST {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}/end
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "distanceKm": 42.5
+}
+
+### 137) No trip in progress any more (expected 204)
+GET {{SafeDrive.API_HostAddress}}/api/trips/current
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 138) Unknown trip (expected 404)
+POST {{SafeDrive.API_HostAddress}}/api/trips/999999/end
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "distanceKm": 10
+}
 
 ###

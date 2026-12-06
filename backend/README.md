@@ -276,7 +276,7 @@ Rules (brief §3.3): the driver is always the signed-in user. An unknown vehicle
 only **one** trip In Progress: a second start returns **409**, and the partial unique index
 `UX_Trips_OneInProgressPerDriver` returns **409** too when two requests arrive at the same moment. The rules live
 in `TripService`. Six demo vehicles (`SD-1001` … `SD-3002`) are added on startup (`Seed/DemoVehicles.cs`) so a
-driver can start a trip on a fresh database. Ending a trip, the trip list and details follow (FR-12 to FR-14).
+driver can start a trip on a fresh database. The trip list and details follow (FR-13, FR-14).
 
 ## Driving events (FR-11)
 
@@ -291,6 +291,24 @@ Body: `{ "type": "Speeding", "severity": "High", "speedKmh": 132.5, "latitude": 
 server clock (**400**). The trip must be In Progress (**400**). A trip that does not exist or belongs to another
 driver is **404**. The rules live in `TripService.AddEventAsync`, which also pushes the saved event to the live
 monitoring screen (FR-19, below).
+
+## End a trip and the trip score (FR-12, FR-15)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/trips/{id}/end` `{ "distanceKm": 42.5 }` | Driver (own trip) | Ends the trip: **200** `TripDto` with status `Completed`, `endedAt`, `distanceKm` and `score` |
+
+`distanceKm` is required, 0 - 10000 (**400** otherwise), rounded to 2 decimals like the column. Only a trip In
+Progress can be ended (**400**); another driver's trip is **404**. The four fields (`status`, `endedAt`,
+`distanceKm`, `score`) change in one save, as the `CK_Trips_Status_Consistency` check requires. The rules live in
+`TripService.EndAsync`.
+
+Trip score (`ScoringService`, FR-15): start from 100 and take off, for every event that is not Dismissed, the
+penalty points of its type (current score rules, FR-08; an inactive rule is 0) times its severity (Low ×1,
+Medium ×2, High ×3); the lowest score is 0. Example with the seeded rules, one High Speeding (10 × 3 = 30) and one
+Medium Harsh braking (8 × 2 = 16): 100 − 46 = **54**. Dismissing an event (FR-21) recalculates the trip with the same
+service. After the trip is saved, the driver's 30-day score (FR-16) is recalculated in a fire-and-forget Hangfire
+job (FR-18, see "Score history" above).
 
 ### Driving simulator (`SafeDrive.Simulator`)
 
@@ -313,7 +331,7 @@ dotnet run --project SafeDrive.Simulator -- --profile risky
 | `--api <url>` | `http://localhost:5001` | |
 
 The events follow a made-up route around Amman so the map markers form a path. Ctrl+C stops early and still
-ends the trip. Until ending a trip exists (FR-12) the trip stays In Progress, and the next run adds to it.
+ends the trip, then prints the trip score.
 
 ## Live hub (SignalR: FR-19 live monitoring, #81 notifications)
 
