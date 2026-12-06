@@ -51,6 +51,34 @@
     </div>
   </section>
 
+  <section class="kit-charts">
+    <app-panel
+      title="Trend chart"
+      subtitle="app-trend-chart: one series, line or bars, hover for values"
+    >
+      <app-filter-tabs panel-actions label="Series" [tabs]="seriesTabs" [(value)]="series" />
+      @if (series() === 'score') {
+        <app-trend-chart
+          [points]="weeks"
+          seriesLabel="Fleet score"
+          [min]="40"
+          [max]="100"
+          [threshold]="60"
+          thresholdLabel="High-risk threshold"
+        />
+      } @else {
+        <app-trend-chart [points]="weeklyEvents" type="bar" seriesLabel="Events" />
+      }
+    </app-panel>
+    <app-panel title="Donut and gauge" subtitle="app-donut, app-gauge, app-sparkline">
+      <div class="chart-row">
+        <app-donut [segments]="riskSegments" centerValue="78.4" centerLabel="fleet average" />
+        <app-gauge [value]="59.6" label="30-day score" />
+      </div>
+      <app-sparkline [values]="sparkValues" label="Score trend" />
+    </app-panel>
+  </section>
+
   <section class="kit-two">
     <app-panel title="Buttons" subtitle="Bootstrap buttons with the SafeDrive colours">
       <div class="kit-row">
@@ -86,13 +114,20 @@
     </app-panel>
   </section>
 
-  <app-panel title="Table" subtitle="Search, avatars, badges and the pager together" [flush]="true">
+  <app-panel
+    title="Table"
+    subtitle="Filters, search, switch, row menu and the pager together"
+    [flush]="true"
+  >
     <app-search-box
       panel-actions
       placeholder="Search drivers"
       label="Search drivers"
       (search)="term.set($event)"
     />
+    <div class="table-tools">
+      <app-filter-tabs label="Filter drivers by status" [tabs]="filterTabs()" [(value)]="filter" />
+    </div>
     @if (loading()) {
       <div class="p-3"><app-skeleton [rows]="4" /></div>
     } @else if (drivers().length) {
@@ -104,6 +139,8 @@
               <th>Vehicle</th>
               <th>Score</th>
               <th>Risk</th>
+              <th>Status</th>
+              <th><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -117,6 +154,20 @@
                 <td>{{ driver.vehicle }}</td>
                 <td><app-score-pill [score]="driver.score" /></td>
                 <td><app-risk-badge [level]="driver.risk" /></td>
+                <td>
+                  <app-switch
+                    [checked]="driver.active"
+                    [label]="driver.active ? 'Active' : 'Deactivated'"
+                    (checkedChange)="setActive(driver.name, $event)"
+                  />
+                </td>
+                <td class="text-end">
+                  <app-row-menu
+                    [items]="rowActions"
+                    [label]="'Actions for ' + driver.name"
+                    (select)="onRowAction(driver.name, $event)"
+                  />
+                </td>
               </tr>
             }
           </tbody>

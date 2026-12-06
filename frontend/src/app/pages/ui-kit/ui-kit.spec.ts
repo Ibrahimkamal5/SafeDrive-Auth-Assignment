@@ -30,10 +30,17 @@ describe('UiKit', () => {
       'app-pagination',
       'app-empty-state',
       'app-icon',
+      'app-filter-tabs',
+      'app-switch',
+      'app-row-menu',
+      'app-trend-chart',
+      'app-donut',
+      'app-gauge',
+      'app-sparkline',
     ]) {
       expect(element.querySelector(selector), selector).toBeTruthy();
     }
-    expect(element.querySelectorAll('tbody tr').length).toBe(4);
+    expect(element.querySelectorAll('.sd-table tbody tr').length).toBe(4);
   });
 
   it('opens a toast and the confirm dialog', () => {
@@ -47,6 +54,21 @@ describe('UiKit', () => {
     button('Show loading').click();
     await fixture.whenStable();
     expect(element.querySelector('app-skeleton')).toBeTruthy();
-    expect(element.querySelector('tbody')).toBeNull();
+    expect(element.querySelector('.sd-table tbody')).toBeNull();
+  });
+
+  it('filters the table and undoes a status change from the toast', async () => {
+    const switches = () =>
+      Array.from(element.querySelectorAll<HTMLButtonElement>('[role="switch"]'));
+    switches()[0]!.click();
+    await fixture.whenStable();
+    expect(switches()[0]!.getAttribute('aria-checked')).toBe('false');
+    TestBed.inject(ToastService).runAction(TestBed.inject(ToastService).toasts()[0]!.id);
+    await fixture.whenStable();
+    expect(switches()[0]!.getAttribute('aria-checked')).toBe('true');
+
+    button('Deactivated').click();
+    await fixture.whenStable();
+    expect(element.querySelectorAll('.sd-table tbody tr').length).toBe(1);
   });
 });

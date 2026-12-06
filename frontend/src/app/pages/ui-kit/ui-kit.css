@@ -65,3 +65,36 @@
 app-search-box {
   width: min(260px, 100%);
 }
+
+.kit-charts {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+}
+
+.chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.chart-row app-donut {
+  max-width: 170px;
+}
+
+.chart-row app-gauge {
+  max-width: 200px;
+}
+
+.table-tools {
+  padding: 0 1.25rem 1rem;
+}
+
+@media (max-width: 991.98px) {
+  .kit-charts {
+    grid-template-columns: 1fr;
+  }
+}
