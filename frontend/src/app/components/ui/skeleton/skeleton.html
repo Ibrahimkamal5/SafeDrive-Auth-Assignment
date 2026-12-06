@@ -1,0 +1,6 @@
+@for (item of items(); track item) {
+  <span
+    class="bone"
+    [style.--w]="variant() === 'lines' ? 100 - ((item * 17) % 35) + '%' : null"
+  ></span>
+}

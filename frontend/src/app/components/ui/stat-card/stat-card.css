@@ -1,0 +1,106 @@
+:host {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-radius-lg);
+  padding: 1.1rem 1.15rem;
+  box-shadow: var(--sd-shadow-sm);
+  transition:
+    box-shadow var(--sd-duration) var(--sd-ease),
+    transform var(--sd-duration) var(--sd-ease);
+}
+
+:host(:hover) {
+  box-shadow: var(--sd-shadow);
+  transform: translateY(-1px);
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--sd-radius);
+  flex: none;
+}
+
+.tone-primary {
+  background: var(--sd-primary-soft);
+  color: var(--sd-primary);
+}
+.tone-success {
+  background: var(--sd-success-soft);
+  color: var(--sd-success-text);
+}
+.tone-warning {
+  background: var(--sd-warning-soft);
+  color: var(--sd-warning-text);
+}
+.tone-danger {
+  background: var(--sd-danger-soft);
+  color: var(--sd-danger-text);
+}
+.tone-info {
+  background: var(--sd-info-soft);
+  color: var(--sd-info-text);
+}
+.tone-neutral {
+  background: var(--sd-neutral-soft);
+  color: var(--sd-neutral-text);
+}
+
+.stat-body {
+  min-width: 0;
+}
+
+.stat-label {
+  color: var(--sd-text-soft);
+  font-size: 0.875rem;
+}
+
+.stat-value {
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0.3rem 0 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-skeleton {
+  width: 5rem;
+  height: 1.9rem;
+  margin: 0.35rem 0 0.2rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+.stat-hint {
+  font-size: 0.8125rem;
+  color: var(--sd-text-muted);
+}
+
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-weight: 600;
+  margin-right: 0.2rem;
+}
+
+.trend-good {
+  color: var(--sd-success-text);
+}
+.trend-bad {
+  color: var(--sd-danger-text);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

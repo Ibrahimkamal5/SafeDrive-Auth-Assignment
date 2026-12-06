@@ -1,0 +1,5 @@
+@if (src(); as url) {
+  <img [src]="url" alt="" (error)="failed.set(true)" />
+} @else {
+  <span class="initials" [style.background]="color()" aria-hidden="true">{{ letters() }}</span>
+}

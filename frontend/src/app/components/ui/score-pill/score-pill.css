@@ -1,0 +1,24 @@
+:host {
+  display: inline-block;
+  min-width: 2.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 8px;
+  padding: 0.15rem 0.4rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+:host(.tone-success) {
+  color: var(--sd-success-text);
+}
+:host(.tone-warning) {
+  color: var(--sd-warning-text);
+}
+:host(.tone-danger) {
+  color: var(--sd-danger-text);
+}
+:host(.tone-neutral) {
+  color: var(--sd-text-faint);
+}
