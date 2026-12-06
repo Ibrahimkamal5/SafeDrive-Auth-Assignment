@@ -9,9 +9,10 @@ import {
   untracked,
 } from '@angular/core';
 import { HubConnectionBuilder, LogLevel, RetryContext } from '@microsoft/signalr';
+import { Subject } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { ACCESS, hasRole } from '../helpers/navigation';
 import { LiveConnectionState, LiveEvent } from '../models/live-event.models';
+import { NotificationItem } from '../models/shell.models';
 import { Auth } from './auth';
 
 /** The part of a SignalR HubConnection this service uses; tests replace it with a fake. */
@@ -55,8 +56,11 @@ export const LIVE_HUB_CONNECTION_FACTORY = new InjectionToken<LiveHubConnectionF
 /** Hub URL (docs/API-CONTRACT.md); proxied to the API by proxy.conf.json during development. */
 export const SAFETY_HUB_URL = `${environment.apiBaseUrl}/hubs/safety`;
 
-/** Server-to-client method that carries one new driving event. */
+/** Server-to-client method that carries one new driving event (sent to Admins and Safety Managers only). */
 export const EVENT_RECEIVED = 'eventReceived';
+
+/** Server-to-client method that carries one new notification for the signed-in user (#81). */
+export const NOTIFICATION_CREATED = 'notificationCreated';
 
 /** Events kept in memory for the live list and the map; older ones drop off the end. */
 export const MAX_LIVE_EVENTS = 200;
@@ -65,10 +69,14 @@ export const MAX_LIVE_EVENTS = 200;
 export const START_RETRY_MS = 5_000;
 
 /**
- * Live monitoring (FR-19, brief section 6.1). As soon as an Admin or Safety Manager signs in, the app connects to
- * the SignalR hub and keeps the newest driving events, newest first, for the monitoring page. The connection
- * reconnects by itself and its state drives the "Live / Reconnecting" badge. Signing out (or a driver signing in)
- * closes the connection and forgets the events.
+ * The live connection (FR-19, brief section 6.1; #81, #82). As soon as anybody signs in, the app connects to the
+ * SignalR hub:
+ * - every user receives their own new notifications (`notificationCreated`), published on `notifications$` for the
+ *   bell and the toasts;
+ * - Admins and Safety Managers also receive every saved driving event (`eventReceived`); the newest are kept, newest
+ *   first, for the monitoring page. The server never sends driving events to drivers.
+ * The connection reconnects by itself and its state drives the "Live / Reconnecting" badge. Signing out closes the
+ * connection and forgets the events.
  */
 @Injectable({ providedIn: 'root' })
 export class LiveMonitoring {
@@ -89,11 +97,15 @@ export class LiveMonitoring {
   readonly highSeverityCount = computed(() => this.events().filter((e) => e.isHighSeverity).length);
   readonly isLive = computed(() => this.state() === 'live');
 
+  private readonly notificationSubject = new Subject<NotificationItem>();
+  /** New notifications of the signed-in user, as the server saves them. */
+  readonly notifications$ = this.notificationSubject.asObservable();
+
   constructor() {
-    // Connect for staff only: the hub refuses drivers, and nobody needs a connection before signing in.
+    // Connect once signed in. Not while a temporary password must be changed: the hub would close the connection.
     effect(() => {
-      const isStaff = hasRole(this.auth.role(), ACCESS.staff);
-      untracked(() => (isStaff ? this.connect() : this.disconnect()));
+      const shouldConnect = this.auth.isLoggedIn() && !this.auth.mustChangePassword();
+      untracked(() => (shouldConnect ? this.connect() : this.disconnect()));
     });
 
     inject(DestroyRef).onDestroy(() => this.disconnect());
@@ -116,6 +128,8 @@ export class LiveMonitoring {
     connection.on(EVENT_RECEIVED, ((event: LiveEvent) => this.add(event)) as (
       ...args: never[]
     ) => void);
+    connection.on(NOTIFICATION_CREATED, ((notification: NotificationItem) =>
+      this.notificationSubject.next(notification)) as (...args: never[]) => void);
     connection.onreconnecting(() => this.stateSignal.set('reconnecting'));
     connection.onreconnected(() => this.stateSignal.set('live'));
     connection.onclose(() => {

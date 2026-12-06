@@ -12,6 +12,7 @@ import { Auth } from './auth';
 import {
   EVENT_RECEIVED,
   LIVE_HUB_CONNECTION_FACTORY,
+  NOTIFICATION_CREATED,
   LiveMonitoring,
   MAX_LIVE_EVENTS,
   SAFETY_HUB_URL,
@@ -67,10 +68,35 @@ describe('LiveMonitoring (FR-19)', () => {
     expect(service.state()).toBe('offline');
   });
 
-  it('does not connect for a driver (the hub is for staff)', () => {
+  it('connects a driver too, for their own notifications (#81)', () => {
     signIn('Driver');
     setup();
+    expect(created.length).toBe(1);
+  });
+
+  it('does not connect while a temporary password must be changed', () => {
+    signIn('SafetyManager');
+    const session = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+    session.user.mustChangePassword = true;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    setup();
     expect(created.length).toBe(0);
+  });
+
+  it('publishes each new notification on notifications$', async () => {
+    signIn('Driver');
+    const service = setup();
+    const received: string[] = [];
+    service.notifications$.subscribe((n) => received.push(n.title));
+    created[0].receive(NOTIFICATION_CREATED, {
+      id: 5,
+      title: 'Dispute decided',
+      message: 'Your dispute was accepted.',
+      link: '/events/9',
+      isRead: false,
+      createdAt: '2026-12-06T10:00:00Z',
+    });
+    expect(received).toEqual(['Dispute decided']);
   });
 
   it('connects a Safety Manager to the safety hub with the JWT and goes live', async () => {
