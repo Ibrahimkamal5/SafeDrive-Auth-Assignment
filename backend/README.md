@@ -315,16 +315,21 @@ dotnet run --project SafeDrive.Simulator -- --profile risky
 The events follow a made-up route around Amman so the map markers form a path. Ctrl+C stops early and still
 ends the trip. Until ending a trip exists (FR-12) the trip stays In Progress, and the next run adds to it.
 
-## Live monitoring (SignalR, FR-19)
+## Live hub (SignalR: FR-19 live monitoring, #81 notifications)
 
 | Piece | File | What it does |
 |---|---|---|
-| Hub | `SafeDrive.API/Hubs/SafetyHub.cs` | `/hubs/safety`, Admin and Safety Manager only; each connection joins the group `safety-managers` |
-| Publisher | `SafeDrive.API/Services/SignalRLiveEventPublisher.cs` | Implements Core's `ILiveEventPublisher`: sends `eventReceived` to the group |
+| Hub | `SafeDrive.API/Hubs/SafetyHub.cs` | `/hubs/safety` for every signed-in user. Each connection joins its own group `user-{id}`; Admins and Safety Managers also join `safety-managers` |
+| Publisher | `SafeDrive.API/Services/SignalRLiveEventPublisher.cs` | Implements Core's `ILiveEventPublisher`: sends `eventReceived` to `safety-managers` |
+| Publisher | `SafeDrive.API/Services/SignalRNotificationPublisher.cs` | Implements Core's `INotificationPublisher`: sends `notificationCreated` to the user's own group (#81) |
 | Trigger | `SafeDrive.Core/Services/TripService.cs` | After saving an event, reads the driver name and plate and publishes a `LiveEventDto` |
 | Token | `SafeDrive.API/Extensions/AuthenticationExtensions.cs` | Reads `?access_token=` for `/hubs/safety` (browsers cannot set headers on WebSockets) |
 
-- Core depends only on `ILiveEventPublisher`, so the service layer knows nothing about SignalR (Onion rule).
+- Core depends only on `ILiveEventPublisher` and `INotificationPublisher`, so the service layer knows nothing about
+  SignalR (Onion rule).
+- Drivers never join `safety-managers`, so they receive only their own notifications, never other drivers' events.
+- `NotificationService` pushes each notification right after saving it, so the bell updates without reloading.
+  A failed push is logged and never undoes the saved notification or the email.
 - The event is saved before it is pushed. A failed push is logged as a warning and the driver still gets 201.
 - A **High** event also notifies every active Safety Manager (FR-24, #64) through `INotificationService.NotifyRoleAsync`:
   in-app "High-severity event" with a link to `/events/{id}`, plus an email copy. A failure here is logged too.
@@ -345,6 +350,10 @@ Hangfire runs inside the API and keeps its jobs in the `hangfire` schema of the 
 | driver score | right after a dispute is dismissed | Fire-and-forget recalculation of that driver's 30-day score |
 
 Times use the `Jobs` section of `appsettings.json` (cron, time zone `Asia/Amman`).
+
+**Job state (#81):** `GET /api/admin/jobs` (Admin and Safety Manager) lists each recurring job with its schedule,
+last run, last result (`Succeeded`, `Failed`...) and next run. The app shell shows it on the "Nightly score job" card;
+`SafeDrive.API/Jobs/HangfireRecurringJobMonitor.cs` reads it from Hangfire's storage for Core's `IRecurringJobMonitor`.
 
 **Run a job now (demo):** as Admin, `POST /api/admin/jobs/recalculate-scores`, `/weekly-scorecard` or
 `/mark-missed-sessions`. Each returns **202** with the job id.
@@ -389,8 +398,22 @@ in `SafeDrive.API/Extensions/HangfireExtensions.cs`.
 
 Disputes, coaching sessions and the background jobs create notifications through
 `SafeDrive.Core/Services/NotificationService.cs` (`NotifyAsync` for one user, `NotifyRoleAsync` for every active
-user in a role). Each call saves the in-app notification first, then sends an email copy through `IEmailSender`;
-an email failure is logged and does not undo the notification.
+user in a role). Each call saves the in-app notification first, pushes it live to the user's open tabs (`notificationCreated` on
+`/hubs/safety`, #81), then sends an email copy through `IEmailSender`; a push or email failure is logged and does not
+undo the notification.
+
+## Top-bar search (#81)
+
+`GET /api/search?q=` (signed in, 2-100 characters) returns `{ drivers, trips, vehicles }` with at most 5 matches each:
+
+| Group | Matches on | Who |
+|---|---|---|
+| Drivers | name, e-mail, licence number (active drivers first) | Admin, Safety Manager |
+| Trips | trip number (`1312` or `#1312`, shown first), driver name, plate (newest first) | Staff: all · Driver: own trips only |
+| Vehicles | plate number, model | Admin, Safety Manager |
+
+A driver gets empty `drivers` and `vehicles` groups. The logic is in `SafeDrive.Core/Services/SearchService.cs` and
+the queries in `SafeDrive.Infra/Repositories/SearchRepository.cs` (ILIKE "contains", like the list searches).
 
 ## Database and migrations (EF Core Code First)
 

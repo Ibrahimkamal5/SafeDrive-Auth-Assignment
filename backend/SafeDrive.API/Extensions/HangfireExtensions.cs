@@ -34,6 +34,7 @@ public static class HangfireExtensions
 
         services.AddHangfireServer(options => options.WorkerCount = Math.Max(1, schedule.WorkerCount));
         services.AddScoped<IBackgroundJobQueue, HangfireJobQueue>();
+        services.AddScoped<IRecurringJobMonitor, HangfireRecurringJobMonitor>(); // job state for the shell (#81)
         return services;
     }
 

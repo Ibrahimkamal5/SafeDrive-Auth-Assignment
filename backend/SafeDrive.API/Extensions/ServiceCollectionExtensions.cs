@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDashboardService, DashboardService>();      // #30 FR-25, #31 FR-26
         services.AddScoped<IScorecardService, ScorecardService>();      // #32 FR-27, #33 FR-28
         services.AddScoped<INotificationService, NotificationService>(); // #29 FR-24
+        services.AddScoped<ISearchService, SearchService>();            // #81 top-bar search
 
         // Each ticket owner registers their services here as features land, for example:
         // services.AddScoped<IScoringService, ScoringService>();    // #19 FR-15
@@ -70,6 +71,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDashboardRepository, DashboardRepository>(); // #30 FR-25, #31 FR-26
         services.AddScoped<IScorecardRepository, ScorecardRepository>(); // #32 FR-27, #33 FR-28
         services.AddScoped<INotificationRepository, NotificationRepository>(); // #29 FR-24
+        services.AddScoped<ISearchRepository, SearchRepository>();      // #81 top-bar search
 
         // ---- Security ----
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));

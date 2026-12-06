@@ -28,7 +28,8 @@ app may already use it.
 
 ### 1.2 Authentication and roles
 
-- Every endpoint needs `Authorization: Bearer <token>` except `POST /api/auth/login` and the OpenAPI document.
+- Every endpoint needs `Authorization: Bearer <token>` except `POST /api/auth/login` and the OpenAPI document
+  (brief §2: there are no public pages).
   This is enforced by a fallback policy, so a new endpoint is protected even if you forget `[Authorize]`.
 - Roles: `Admin`, `SafetyManager`, `Driver`. Use the constants in `Core/Common/RoleNames.cs`
   (`RoleNames.Staff` = Admin or SafetyManager), never string literals.
@@ -291,13 +292,17 @@ the trip details (FR-14). Every saved event is pushed at once to the live monito
 
 | Method | Route | Who | Body | Success | Errors |
 |---|---|---|---|---|---|
+| GET | `/api/admin/jobs` | Staff | | 200 `RecurringJobStatusDto[]` (nightly score job first) | |
 | POST | `/api/admin/jobs/recalculate-scores` | Admin | | 202 `JobQueuedDto` | |
 | POST | `/api/admin/jobs/weekly-scorecard` | Admin | | 202 `JobQueuedDto` | |
 | POST | `/api/admin/jobs/mark-missed-sessions` | Admin | | 202 `JobQueuedDto` | |
 | GET | `/hangfire` | Admin (dashboard) | open `/hangfire?access_token=<token>` once | Hangfire UI | 401, 403 |
 
-`JobQueuedDto`: `{ jobId, job, dashboardUrl }`. Each endpoint runs a recurring job now instead of waiting for its
-schedule (the "Run now" buttons on the Admin page). Hangfire stores its data in the `hangfire` schema of the same
+`JobQueuedDto`: `{ jobId, job, dashboardUrl }`. Each POST runs a recurring job now instead of waiting for its
+schedule (the "Run now" buttons on the Admin page).
+`RecurringJobStatusDto` (#81): `{ id, name, cron, timeZone, lastRunAt, lastResult, nextRunAt }`; `lastRunAt` and
+`lastResult` (`Succeeded`, `Failed`, `Processing`, `Enqueued`...) are null until the job has run once. It feeds the
+"Nightly score job" card of the app shell. Hangfire stores its data in the `hangfire` schema of the same
 PostgreSQL database.
 
 | Recurring job | Schedule (`Jobs` settings, Asia/Amman) | What it does |
@@ -358,9 +363,10 @@ the saved notification.
 |---|---|
 | Hub URL | `/hubs/safety` (SignalR; WebSockets, falling back to Server-Sent Events or long polling) |
 | Auth | Same JWT; the browser sends it as `?access_token=<token>` (SignalR cannot set headers on WebSockets). Accepted in the query string on this path only |
-| Who | Admin and Safety Manager (no token **401**, Driver **403** on `/hubs/safety/negotiate`; a temporary password closes the connection) |
-| Group | Every connection joins `safety-managers` |
-| Server → client | `eventReceived` with `LiveEventDto`, sent the moment `POST /api/trips/{id}/events` saves an event |
+| Who | Every signed-in user (no token **401** on `/hubs/safety/negotiate`; a temporary password closes the connection) |
+| Groups | Every connection joins `user-{id}`; Admins and Safety Managers also join `safety-managers` |
+| Server → client | `eventReceived` with `LiveEventDto` to `safety-managers`, sent the moment `POST /api/trips/{id}/events` saves an event |
+| Server → client | `notificationCreated` with `NotificationDto` to `user-{id}`, sent the moment a notification for that user is saved (#81) |
 | Client → server | none (the screen only listens) |
 
 `LiveEventDto`: `{ id, tripId, driverId, driverName, plateNumber, type, severity, speedKmh, latitude, longitude,
@@ -369,6 +375,19 @@ The client adds each event to the top of the list and to the map and shows a "Li
 (automatic reconnect). A push that fails is logged and never fails the driver's request: the event is saved first.
 A High event also notifies every active Safety Manager (FR-24, #64): in-app notification "High-severity event"
 with the driver, plate, type, speed and trip, linking to `/events/{id}`, plus an email copy.
+Drivers never join `safety-managers`, so they receive only their own `notificationCreated` messages (#81); the bell
+adds one to its count and shows the new notification without polling `/api/notifications/unread-count`.
+
+### Top-bar search (#81) — Ashraf
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/search` | Staff: drivers, trips, vehicles · Driver: own trips | `q` (2-100 characters) | 200 `SearchResultDto` | 400 |
+
+`SearchResultDto`: `{ drivers: [{ id, fullName, email, licenceNumber, riskLevel }], trips: [{ id, driverName,
+plateNumber, startedAt, status, score }], vehicles: [{ id, plateNumber, model, type }] }`, at most 5 per group.
+Drivers match on name, e-mail or licence (active first); trips on trip number (`1312` or `#1312`, listed first),
+driver name or plate (newest first); vehicles on plate or model. A driver gets empty `drivers` and `vehicles`.
 
 ---
 

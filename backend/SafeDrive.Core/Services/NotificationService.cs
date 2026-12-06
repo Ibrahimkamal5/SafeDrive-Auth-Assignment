@@ -15,15 +15,18 @@ public sealed class NotificationService : INotificationService
 {
     private readonly INotificationRepository _repository;
     private readonly IEmailSender _emailSender;
+    private readonly INotificationPublisher _publisher;
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(
         INotificationRepository repository,
         IEmailSender emailSender,
+        INotificationPublisher publisher,
         ILogger<NotificationService> logger)
     {
         _repository = repository;
         _emailSender = emailSender;
+        _publisher = publisher;
         _logger = logger;
     }
 
@@ -156,8 +159,10 @@ public sealed class NotificationService : INotificationService
             notification,
             cancellationToken);
 
-        // Persist the in-app notification before attempting email.
+        // Persist the in-app notification before attempting the live push and the email.
         await _repository.SaveChangesAsync(cancellationToken);
+
+        await TryPublishAsync(notification, cancellationToken);
 
         await TrySendEmailAsync(
             user.Email,
@@ -214,6 +219,11 @@ public sealed class NotificationService : INotificationService
 
         await _repository.SaveChangesAsync(cancellationToken);
 
+        foreach (var notification in notifications)
+        {
+            await TryPublishAsync(notification, cancellationToken);
+        }
+
         var emailsSent = 0;
         var emailsFailed = 0;
 
@@ -241,6 +251,19 @@ public sealed class NotificationService : INotificationService
             notifications.Count,
             emailsSent,
             emailsFailed);
+    }
+
+    // Pushes the saved notification to the user's open tabs (#81). A failed push is logged and never undoes the save.
+    private async Task TryPublishAsync(Notification notification, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _publisher.PublishAsync(notification.UserId, NotificationDto.From(notification), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Live push of notification {NotificationId} failed.", notification.Id);
+        }
     }
 
     private async Task<bool> TrySendEmailAsync(
