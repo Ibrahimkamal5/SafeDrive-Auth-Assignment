@@ -13,7 +13,7 @@
 .sd-toast {
   pointer-events: auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.6rem;
   padding: 0.8rem 0.9rem;
   border-radius: 12px;
@@ -37,6 +37,20 @@
 .toast-message {
   flex: 1;
   min-width: 0;
+}
+
+.toast-action {
+  border: 0;
+  background: transparent;
+  padding: 0 0.25rem;
+  color: #93c5fd;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toast-action:hover {
+  color: #bfdbfe;
+  text-decoration: underline;
 }
 
 .toast-close {

@@ -45,4 +45,17 @@ describe('ToastService', () => {
       'Message 6',
     ]);
   });
+
+  it('runs the action once and closes the toast', () => {
+    const undo = vi.fn();
+    const id = service.success('Ibrahim Kamal is now a Safety Manager.', {
+      label: 'Undo',
+      run: undo,
+    });
+    expect(service.toasts()[0]?.action?.label).toBe('Undo');
+    service.runAction(id);
+    service.runAction(id);
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(service.toasts()).toEqual([]);
+  });
 });

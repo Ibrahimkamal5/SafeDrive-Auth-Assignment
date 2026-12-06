@@ -33,4 +33,15 @@ describe('Toaster', () => {
     element.querySelector<HTMLButtonElement>('.toast-close')!.click();
     expect(toasts.toasts()).toEqual([]);
   });
+
+  it('shows the action button and runs it', async () => {
+    const undo = vi.fn();
+    toasts.success('Role changed.', { label: 'Undo', run: undo });
+    await fixture.whenStable();
+    const button = element.querySelector<HTMLButtonElement>('.toast-action')!;
+    expect(button.textContent?.trim()).toBe('Undo');
+    button.click();
+    expect(undo).toHaveBeenCalled();
+    expect(toasts.toasts()).toEqual([]);
+  });
 });
