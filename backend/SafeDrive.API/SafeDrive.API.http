@@ -877,4 +877,24 @@ Authorization: Bearer {{loginDriver.response.body.$.token}}
 ### 116) Without a token (expected 401)
 GET {{SafeDrive.API_HostAddress}}/api/notifications/unread-count
 
+### 117) Score history of a driver, last 8 weeks (expected 200, oldest first)
+GET {{SafeDrive.API_HostAddress}}/api/drivers/{{loginDriver.response.body.$.user.id}}/score-history
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 118) A date range (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/drivers/{{loginDriver.response.body.$.user.id}}/score-history?from=2026-11-01&to=2026-11-30
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 119) The driver reads their own history (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/drivers/{{loginDriver.response.body.$.user.id}}/score-history
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 120) From after To (expected 400)
+GET {{SafeDrive.API_HostAddress}}/api/drivers/{{loginDriver.response.body.$.user.id}}/score-history?from=2026-12-01&to=2026-11-01
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 121) Recalculate the driver now; the history row of today is added or updated (expected 200)
+POST {{SafeDrive.API_HostAddress}}/api/driver-scores/{{loginDriver.response.body.$.user.id}}/recalculate
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
 ###
