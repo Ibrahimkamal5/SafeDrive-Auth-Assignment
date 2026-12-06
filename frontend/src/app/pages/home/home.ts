@@ -1,7 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { Icon } from '../../components/ui/icon/icon';
+import { Panel } from '../../components/ui/panel/panel';
 import { apiErrorMessage } from '../../helpers/api-error';
+import { Auth } from '../../services/auth';
 
 type ApiState =
   | { kind: 'checking' }
@@ -12,15 +16,19 @@ interface OpenApiInfo {
   info?: { title?: string; version?: string };
 }
 
-/** Start page. Until the role dashboards exist it shows whether the Angular app can reach the API. */
+/**
+ * Start page: what SafeDrive does, a way in (sign in, or the user's home page) and whether the Angular app can
+ * reach the API.
+ */
 @Component({
   selector: 'app-home',
-  imports: [],
+  imports: [RouterLink, Icon, Panel],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home implements OnInit {
   private readonly http = inject(HttpClient);
+  protected readonly auth = inject(Auth);
 
   protected readonly api = signal<ApiState>({ kind: 'checking' });
 

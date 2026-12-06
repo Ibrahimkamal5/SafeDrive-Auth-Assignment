@@ -1,0 +1,23 @@
+@if (icon(); as name) {
+  <span class="stat-icon tone-{{ tone() }}"><app-icon [name]="name" [size]="20" /></span>
+}
+<div class="stat-body">
+  <div class="stat-label">{{ label() }}</div>
+  @if (loading()) {
+    <div class="stat-skeleton" aria-hidden="true"></div>
+    <span class="visually-hidden">Loading</span>
+  } @else {
+    <div class="stat-value">{{ display() }}</div>
+  }
+  @if (hint() || trend()) {
+    <div class="stat-hint">
+      @if (trend(); as delta) {
+        <span class="trend {{ trendClass() }}">
+          <app-icon [name]="trendDirection() === 'up' ? 'arrow-up' : 'arrow-down'" [size]="12" />
+          {{ delta }}
+        </span>
+      }
+      {{ hint() }}
+    </div>
+  }
+</div>

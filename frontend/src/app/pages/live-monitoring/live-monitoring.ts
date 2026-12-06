@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { PageHeader } from '../../components/ui/page-header/page-header';
 import { LiveMap } from '../../components/live-map/live-map';
 import { EVENT_TYPE_LABELS, LiveConnectionState, LiveEvent } from '../../models/live-event.models';
 import { LiveMonitoring as LiveMonitoringService } from '../../services/live-monitoring';
@@ -19,7 +20,7 @@ export const STATE_BADGES: Readonly<Record<LiveConnectionState, { label: string;
  */
 @Component({
   selector: 'app-live-monitoring',
-  imports: [DatePipe, LiveMap],
+  imports: [DatePipe, LiveMap, PageHeader],
   templateUrl: './live-monitoring.html',
   styleUrl: './live-monitoring.css',
 })

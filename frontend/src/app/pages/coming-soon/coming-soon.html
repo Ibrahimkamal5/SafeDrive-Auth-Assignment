@@ -1,14 +1,13 @@
-<section class="d-flex justify-content-center py-5">
-  <div class="card shadow-sm text-center coming-soon-card">
-    <div class="card-body p-5">
-      <h1 class="h3 mb-2">{{ heading() }}</h1>
-      <p class="text-body-secondary mb-4">
-        This page is being built.
-        @if (ticket(); as ticket) {
-          <span class="d-block small mt-1">Planned in {{ ticket }}.</span>
-        }
-      </p>
-      <a class="btn btn-outline-primary" [routerLink]="auth.homeUrl()">Go to my home page</a>
-    </div>
+<section class="sd-message-page">
+  <div class="sd-message-card" animate.enter="sd-enter-pop">
+    <span class="sd-message-icon"><app-icon name="jobs" [size]="28" /></span>
+    <h1>{{ heading() }}</h1>
+    <p class="sd-message-text">
+      This page is being built.
+      @if (ticket(); as ticket) {
+        <span class="d-block small mt-1">Planned in {{ ticket }}.</span>
+      }
+    </p>
+    <a class="btn btn-light-outline" [routerLink]="auth.homeUrl()">Go to my home page</a>
   </div>
 </section>

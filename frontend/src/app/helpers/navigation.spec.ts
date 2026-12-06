@@ -1,6 +1,7 @@
 import { Route } from '@angular/router';
 import { routes } from '../app.routes';
-import { ACCESS, NAV_LINKS, hasRole, homeUrlFor, navLinksFor } from './navigation';
+import { Role } from '../models/user.models';
+import { ACCESS, hasRole, homeUrlFor, navLinksFor, navSectionsFor } from './navigation';
 
 /** Every route inside the protected group, by path. */
 function protectedRoutes(): Map<string, Route> {
@@ -23,24 +24,41 @@ describe('navigation', () => {
     expect(hasRole(null)).toBe(false);
   });
 
+  it('gives each role the sidebar sections of the template', () => {
+    const labels = (role: Role) => navSectionsFor(role).map((s) => s.label);
+    expect(labels('Admin')).toEqual(['Overview', 'Administration', 'Safety']);
+    expect(labels('SafetyManager')).toEqual(['Overview', 'Operations', 'Admin']);
+    expect(labels('Driver')).toEqual(['My driving', 'Account']);
+    expect(navSectionsFor(null)).toEqual([]);
+  });
+
   it('shows each role only its own links', () => {
-    const paths = (role: Parameters<typeof navLinksFor>[0]) => navLinksFor(role).map((l) => l.path);
-    expect(paths('Driver')).toEqual(['/scorecard', '/my-trip', '/trips', '/events', '/coaching']);
+    const paths = (role: Role | null) => navLinksFor(role).map((l) => l.path);
+    expect(paths('Driver')).toEqual([
+      '/scorecard',
+      '/my-trip',
+      '/trips',
+      '/events',
+      '/coaching',
+      '/profile',
+      '/notifications',
+    ]);
     expect(paths('SafetyManager')).toContain('/score-rules');
     expect(paths('SafetyManager')).not.toContain('/users');
+    expect(paths('SafetyManager')).not.toContain('/jobs');
     expect(paths('Admin')).toContain('/users');
     expect(paths('Admin')).not.toContain('/scorecard');
     expect(paths(null)).toEqual([]);
   });
 
-  it('protects every linked page with the same roles as its link', () => {
+  it('links only to pages the role may open', () => {
     const byPath = protectedRoutes();
-    for (const link of NAV_LINKS) {
-      const route = byPath.get(link.path.slice(1));
-      expect(route, link.path).toBeDefined();
-      const routeRoles =
-        (route!.data?.['roles'] as readonly string[] | undefined) ?? ACCESS.everyone;
-      expect([...routeRoles].sort(), link.path).toEqual([...link.roles].sort());
+    for (const role of ACCESS.everyone) {
+      for (const link of navLinksFor(role)) {
+        const route = byPath.get(link.path.slice(1));
+        expect(route, link.path).toBeDefined();
+        expect(hasRole(role, route!.data?.['roles']), `${role} ${link.path}`).toBe(true);
+      }
     }
   });
 

@@ -1,0 +1,63 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+form {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.8rem;
+  color: var(--sd-text-faint);
+  pointer-events: none;
+}
+
+input {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--sd-radius);
+  background: var(--sd-surface);
+  padding: 0.6rem 2.2rem 0.6rem 2.3rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--sd-text);
+  transition:
+    border-color var(--sd-duration) var(--sd-ease),
+    box-shadow var(--sd-duration) var(--sd-ease);
+}
+
+input::placeholder {
+  color: var(--sd-text-faint);
+}
+
+input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px var(--sd-primary-ring);
+}
+
+input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  position: absolute;
+  right: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-text-muted);
+}
+
+.clear:hover {
+  background: var(--sd-neutral-soft);
+}

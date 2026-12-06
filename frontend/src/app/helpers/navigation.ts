@@ -1,8 +1,9 @@
+import { IconName } from '../components/ui/icon/icons';
 import { Role } from '../models/user.models';
 
 /**
  * Who may open each area of the app (permissions matrix, brief section 2; docs/API-CONTRACT.md).
- * The same lists drive the route guards in app.routes.ts and the links in the header, so a page is never
+ * The route guards in app.routes.ts use these lists; ROLE_NAV below is tested against them, so a page is never
  * linked for a role that the guard would refuse. The API enforces the same roles on every endpoint.
  */
 export const ACCESS = {
@@ -32,30 +33,96 @@ export function hasRole(role: Role | null | undefined, allowed?: readonly Role[]
   return !allowed || allowed.includes(role);
 }
 
-/** A header link. Links with group 'manage' are shown in the Manage menu. */
+/** A sidebar link. */
 export interface NavLink {
   label: string;
   path: string;
-  roles: readonly Role[];
-  group?: 'manage';
+  icon: IconName;
 }
 
-export const NAV_LINKS: readonly NavLink[] = [
-  { label: 'Dashboard', path: '/dashboard', roles: ACCESS.staff },
-  { label: 'My scorecard', path: '/scorecard', roles: ACCESS.driver },
-  { label: 'My trip', path: '/my-trip', roles: ACCESS.driver },
-  { label: 'Monitoring', path: '/monitoring', roles: ACCESS.staff },
-  { label: 'Drivers', path: '/drivers', roles: ACCESS.staff },
-  { label: 'Trips', path: '/trips', roles: ACCESS.everyone },
-  { label: 'Events', path: '/events', roles: ACCESS.everyone },
-  { label: 'Coaching', path: '/coaching', roles: ACCESS.everyone },
-  { label: 'Users', path: '/users', roles: ACCESS.admin, group: 'manage' },
-  { label: 'Vehicles', path: '/vehicles', roles: ACCESS.admin, group: 'manage' },
-  { label: 'Score rules', path: '/score-rules', roles: ACCESS.staff, group: 'manage' },
-  { label: 'Background jobs', path: '/jobs', roles: ACCESS.admin, group: 'manage' },
-];
+/** A titled group of sidebar links. */
+export interface NavSection {
+  label: string;
+  links: readonly NavLink[];
+}
 
-/** The header links a role may see, in display order. */
+const link = (label: string, path: string, icon: IconName): NavLink => ({ label, path, icon });
+
+/**
+ * The sidebar of each role, as in the approved template. Every path is a route that the role may open: a unit test
+ * checks each link against the route's `data.roles`, so a role never sees a link the guard would refuse.
+ */
+export const ROLE_NAV: Readonly<Record<Role, readonly NavSection[]>> = {
+  Admin: [
+    {
+      label: 'Overview',
+      links: [
+        link('Dashboard', '/dashboard', 'dashboard'),
+        link('Live monitoring', '/monitoring', 'live'),
+      ],
+    },
+    {
+      label: 'Administration',
+      links: [
+        link('Users', '/users', 'users'),
+        link('Vehicles', '/vehicles', 'vehicles'),
+        link('Score rules', '/score-rules', 'rules'),
+        link('Background jobs', '/jobs', 'jobs'),
+      ],
+    },
+    {
+      label: 'Safety',
+      links: [
+        link('Trips', '/trips', 'trips'),
+        link('Events & disputes', '/events', 'events'),
+        link('Coaching sessions', '/coaching', 'coaching'),
+        link('Scorecards & reports', '/drivers', 'scorecard'),
+      ],
+    },
+  ],
+  SafetyManager: [
+    {
+      label: 'Overview',
+      links: [
+        link('Dashboard', '/dashboard', 'dashboard'),
+        link('Live monitoring', '/monitoring', 'live'),
+      ],
+    },
+    {
+      label: 'Operations',
+      links: [
+        link('Trips', '/trips', 'trips'),
+        link('Events & disputes', '/events', 'events'),
+        link('Coaching sessions', '/coaching', 'coaching'),
+        link('Drivers', '/drivers', 'drivers'),
+      ],
+    },
+    { label: 'Admin', links: [link('Score rules', '/score-rules', 'rules')] },
+  ],
+  Driver: [
+    {
+      label: 'My driving',
+      links: [
+        link('My scorecard', '/scorecard', 'scorecard'),
+        link('Current trip', '/my-trip', 'steering'),
+        link('My trips', '/trips', 'trips'),
+        link('My events', '/events', 'events'),
+        link('Coaching', '/coaching', 'coaching'),
+      ],
+    },
+    {
+      label: 'Account',
+      links: [link('Profile', '/profile', 'user'), link('Notifications', '/notifications', 'bell')],
+    },
+  ],
+};
+
+/** The sidebar sections of a role; none when nobody is signed in. */
+export function navSectionsFor(role: Role | null | undefined): readonly NavSection[] {
+  return role ? ROLE_NAV[role] : [];
+}
+
+/** Every sidebar link of a role, in display order. */
 export function navLinksFor(role: Role | null | undefined): NavLink[] {
-  return role ? NAV_LINKS.filter((link) => link.roles.includes(role)) : [];
+  return navSectionsFor(role).flatMap((section) => section.links);
 }

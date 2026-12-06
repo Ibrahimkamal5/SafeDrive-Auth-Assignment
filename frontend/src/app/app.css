@@ -1,9 +1,21 @@
-:host {
-  display: flex;
-  flex-direction: column;
+.public-page {
+  display: block;
   min-height: 100vh;
 }
 
-.app-main {
-  flex: 1;
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 2000;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-primary);
+  color: #fff;
+  text-decoration: none;
+  transition: top var(--sd-duration) var(--sd-ease);
+}
+
+.skip-link:focus {
+  top: 1rem;
 }

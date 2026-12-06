@@ -1,0 +1,102 @@
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+svg {
+  display: block;
+  width: 100%;
+}
+
+.grid {
+  stroke: var(--sd-border);
+  stroke-width: 1;
+}
+
+.axis {
+  font-size: 11px;
+  fill: var(--sd-text-faint);
+}
+
+.y-label {
+  text-anchor: end;
+}
+
+.x-label {
+  text-anchor: middle;
+}
+
+.line {
+  fill: none;
+  stroke: var(--sd-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.bar {
+  fill: #93c5fd;
+  transition: opacity var(--sd-duration) var(--sd-ease);
+}
+
+.bar.dim {
+  opacity: 0.45;
+}
+
+.threshold {
+  stroke: var(--sd-danger);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.crosshair {
+  stroke: var(--sd-text-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.marker {
+  fill: var(--sd-surface);
+  stroke: var(--sd-primary);
+  stroke-width: 2.5;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  translate: -50% calc(-100% - 12px);
+  display: flex;
+  flex-direction: column;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: var(--sd-sidebar);
+  color: #fff;
+  box-shadow: var(--sd-shadow-lg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tip-label {
+  font-size: 0.6875rem;
+  color: #cbd5e1;
+}
+
+.tip-value {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.threshold-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: var(--sd-text-muted);
+}
+
+.threshold-key {
+  width: 16px;
+  border-top: 2px dashed var(--sd-danger);
+}

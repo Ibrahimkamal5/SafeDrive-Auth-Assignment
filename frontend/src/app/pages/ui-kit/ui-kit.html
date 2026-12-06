@@ -1,0 +1,228 @@
+<app-page-header
+  title="UI kit"
+  subtitle="The shared components every SafeDrive page is built from."
+>
+  <button type="button" class="btn btn-light-outline" (click)="toggleLoading()">
+    <app-icon name="refresh" [size]="16" /> {{ loading() ? 'Show values' : 'Show loading' }}
+  </button>
+  <button type="button" class="btn btn-primary">
+    <app-icon name="plus" [size]="16" /> Primary action
+  </button>
+</app-page-header>
+
+<div class="kit">
+  <section>
+    <h2 class="kit-title">Stat cards <code>&lt;app-stat-card&gt;</code></h2>
+    <div class="sd-grid">
+      <app-stat-card
+        label="Fleet safety score"
+        value="78.4"
+        icon="shield"
+        trend="3.1"
+        trendDirection="up"
+        hint="vs previous 30 days"
+        [loading]="loading()"
+      />
+      <app-stat-card
+        label="Completed trips"
+        value="1,248"
+        icon="trips"
+        tone="info"
+        [loading]="loading()"
+      />
+      <app-stat-card
+        label="High-severity events"
+        value="12"
+        icon="alert"
+        tone="danger"
+        trend="2"
+        trendDirection="down"
+        [trendGood]="true"
+        hint="fewer than last week"
+        [loading]="loading()"
+      />
+      <app-stat-card
+        label="Open disputes"
+        value="5"
+        icon="events"
+        tone="warning"
+        [loading]="loading()"
+      />
+    </div>
+  </section>
+
+  <section class="kit-charts">
+    <app-panel
+      title="Trend chart"
+      subtitle="app-trend-chart: one series, line or bars, hover for values"
+    >
+      <app-filter-tabs panel-actions label="Series" [tabs]="seriesTabs" [(value)]="series" />
+      @if (series() === 'score') {
+        <app-trend-chart
+          [points]="weeks"
+          seriesLabel="Fleet score"
+          [min]="40"
+          [max]="100"
+          [threshold]="60"
+          thresholdLabel="High-risk threshold"
+        />
+      } @else {
+        <app-trend-chart [points]="weeklyEvents" type="bar" seriesLabel="Events" />
+      }
+    </app-panel>
+    <app-panel title="Donut and gauge" subtitle="app-donut, app-gauge, app-sparkline">
+      <div class="chart-row">
+        <app-donut [segments]="riskSegments" centerValue="78.4" centerLabel="fleet average" />
+        <app-gauge [value]="59.6" label="30-day score" />
+      </div>
+      <app-sparkline [values]="sparkValues" label="Score trend" />
+    </app-panel>
+  </section>
+
+  <section class="kit-two">
+    <app-panel title="Buttons" subtitle="Bootstrap buttons with the SafeDrive colours">
+      <div class="kit-row">
+        <button type="button" class="btn btn-primary">Primary</button>
+        <button type="button" class="btn btn-light-outline">Secondary</button>
+        <button type="button" class="btn btn-soft-primary">Soft</button>
+        <button type="button" class="btn btn-soft-danger">Soft danger</button>
+        <button type="button" class="btn btn-danger">Danger</button>
+        <button type="button" class="btn btn-primary" disabled>Disabled</button>
+      </div>
+    </app-panel>
+
+    <app-panel title="Badges" subtitle="app-badge, app-risk-badge, app-score-pill">
+      <div class="kit-row">
+        <app-badge tone="success" [dot]="true">Active</app-badge>
+        <app-badge tone="warning">Pending</app-badge>
+        <app-badge tone="danger">Locked</app-badge>
+        <app-badge tone="info">In progress</app-badge>
+        <app-badge>Draft</app-badge>
+      </div>
+      <div class="kit-row">
+        <app-risk-badge level="Low" />
+        <app-risk-badge level="Medium" />
+        <app-risk-badge level="High" />
+        <app-risk-badge level="No data" />
+      </div>
+      <div class="kit-row">
+        <app-score-pill [score]="92.5" />
+        <app-score-pill [score]="68" />
+        <app-score-pill [score]="41.2" />
+        <app-score-pill [score]="null" />
+      </div>
+    </app-panel>
+  </section>
+
+  <app-panel
+    title="Table"
+    subtitle="Filters, search, switch, row menu and the pager together"
+    [flush]="true"
+  >
+    <app-search-box
+      panel-actions
+      placeholder="Search drivers"
+      label="Search drivers"
+      (search)="term.set($event)"
+    />
+    <div class="table-tools">
+      <app-filter-tabs label="Filter drivers by status" [tabs]="filterTabs()" [(value)]="filter" />
+    </div>
+    @if (loading()) {
+      <div class="p-3"><app-skeleton [rows]="4" /></div>
+    } @else if (drivers().length) {
+      <div class="table-responsive">
+        <table class="table sd-table mb-0">
+          <thead>
+            <tr>
+              <th>Driver</th>
+              <th>Vehicle</th>
+              <th>Score</th>
+              <th>Risk</th>
+              <th>Status</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (driver of drivers(); track driver.name) {
+              <tr>
+                <td>
+                  <span class="d-flex align-items-center gap-2">
+                    <app-avatar [name]="driver.name" [size]="32" />{{ driver.name }}
+                  </span>
+                </td>
+                <td>{{ driver.vehicle }}</td>
+                <td><app-score-pill [score]="driver.score" /></td>
+                <td><app-risk-badge [level]="driver.risk" /></td>
+                <td>
+                  <app-switch
+                    [checked]="driver.active"
+                    [label]="driver.active ? 'Active' : 'Deactivated'"
+                    (checkedChange)="setActive(driver.name, $event)"
+                  />
+                </td>
+                <td class="text-end">
+                  <app-row-menu
+                    [items]="rowActions"
+                    [label]="'Actions for ' + driver.name"
+                    (select)="onRowAction(driver.name, $event)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-empty-state icon="drivers" title="No drivers match" message="Try another name." />
+    }
+    <app-pagination
+      panel-footer
+      noun="drivers"
+      [page]="page()"
+      [pageSize]="10"
+      [totalCount]="57"
+      [totalPages]="6"
+      (pageChange)="page.set($event)"
+    />
+  </app-panel>
+
+  <section class="kit-two">
+    <app-panel title="Feedback" subtitle="ToastService and ConfirmService">
+      <div class="kit-row">
+        <button type="button" class="btn btn-soft-primary" (click)="showToast('success')">
+          Success toast
+        </button>
+        <button type="button" class="btn btn-soft-primary" (click)="showToast('info')">
+          Info toast
+        </button>
+        <button type="button" class="btn btn-soft-danger" (click)="showToast('error')">
+          Error toast
+        </button>
+        <button type="button" class="btn btn-danger" (click)="askConfirm()">Confirm dialog</button>
+      </div>
+    </app-panel>
+
+    <app-panel title="Empty state" subtitle="app-empty-state">
+      <app-empty-state
+        icon="vehicles"
+        title="No vehicles yet"
+        message="Add the first vehicle of the fleet."
+      >
+        <button type="button" class="btn btn-primary btn-sm">
+          <app-icon name="plus" [size]="14" /> New vehicle
+        </button>
+      </app-empty-state>
+    </app-panel>
+  </section>
+
+  <app-panel title="Icons" subtitle='&lt;app-icon name="…" /&gt;'>
+    <div class="icon-grid">
+      @for (name of icons; track name) {
+        <span class="icon-cell"
+          ><app-icon [name]="name" /><code>{{ name }}</code></span
+        >
+      }
+    </div>
+  </app-panel>
+</div>

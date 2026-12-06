@@ -1,11 +1,8 @@
-<section class="py-4">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <div>
-      <h1 class="h3 mb-1">Live monitoring</h1>
-      <p class="text-body-secondary mb-0">
-        Driving events appear here the moment a vehicle reports them.
-      </p>
-    </div>
+<section>
+  <app-page-header
+    title="Live monitoring"
+    subtitle="Driving events appear here the moment a vehicle reports them."
+  >
     <span
       class="badge rounded-pill fs-6 px-3 py-2 live-badge {{ badge().css }}"
       role="status"
@@ -14,11 +11,11 @@
       <span class="live-dot" [class.live-dot-pulse]="live.isLive()" aria-hidden="true"></span>
       {{ badge().label }}
     </span>
-  </div>
+  </app-page-header>
 
   <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3">
-      <div class="card shadow-sm h-100">
+      <div class="card h-100">
         <div class="card-body">
           <div class="text-body-secondary small">Events received</div>
           <div class="fs-3 fw-semibold" data-testid="event-count">{{ live.events().length }}</div>
@@ -26,7 +23,7 @@
       </div>
     </div>
     <div class="col-6 col-lg-3">
-      <div class="card shadow-sm h-100">
+      <div class="card h-100">
         <div class="card-body">
           <div class="text-body-secondary small">High severity</div>
           <div class="fs-3 fw-semibold text-danger" data-testid="high-count">
@@ -36,7 +33,7 @@
       </div>
     </div>
     <div class="col-6 col-lg-3">
-      <div class="card shadow-sm h-100">
+      <div class="card h-100">
         <div class="card-body">
           <div class="text-body-secondary small">Drivers reporting</div>
           <div class="fs-3 fw-semibold" data-testid="driver-count">{{ driverCount() }}</div>
@@ -44,7 +41,7 @@
       </div>
     </div>
     <div class="col-6 col-lg-3">
-      <div class="card shadow-sm h-100">
+      <div class="card h-100">
         <div class="card-body">
           <div class="text-body-secondary small">Last event</div>
           <div class="fs-3 fw-semibold">
@@ -61,7 +58,7 @@
 
   <div class="row g-4">
     <div class="col-lg-5">
-      <div class="card shadow-sm h-100">
+      <div class="card h-100">
         <div class="card-header bg-body d-flex flex-wrap align-items-center gap-3">
           <div class="form-check form-switch mb-0">
             <input

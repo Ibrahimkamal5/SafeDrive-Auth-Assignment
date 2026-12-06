@@ -1,0 +1,25 @@
+:host {
+  display: inline-block;
+  max-width: 100%;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.line {
+  fill: none;
+  stroke: var(--sd-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.end {
+  fill: var(--sd-surface);
+  stroke: var(--sd-primary);
+  stroke-width: 2.5;
+}

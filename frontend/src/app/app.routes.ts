@@ -9,7 +9,7 @@ const comingSoon = () => import('./pages/coming-soon/coming-soon').then((m) => m
  * Client-side routes. Every page is lazy-loaded so the first download stays small.
  *
  * Pages inside the protected group need a signed-in user (authGuard, FR-04). `data.roles` limits a page to some
- * roles, using the same lists as the header links (helpers/navigation.ts). The API enforces the same roles, so
+ * roles, using the same lists as the sidebar links (helpers/navigation.ts). The API enforces the same roles, so
  * the guards only decide what the user sees.
  */
 export const routes: Routes = [
@@ -39,6 +39,12 @@ export const routes: Routes = [
         title: 'Change password · SafeDrive',
         loadComponent: () =>
           import('./pages/change-password/change-password').then((m) => m.ChangePassword),
+      },
+
+      {
+        path: 'ui-kit',
+        title: 'UI kit · SafeDrive',
+        loadComponent: () => import('./pages/ui-kit/ui-kit').then((m) => m.UiKit),
       },
 
       // Every role (Driver: own records only, filtered by the API)

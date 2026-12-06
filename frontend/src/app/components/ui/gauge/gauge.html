@@ -1,0 +1,27 @@
+<svg viewBox="0 0 240 150" role="img" [attr.aria-label]="ariaLabel()">
+  <defs>
+    <linearGradient
+      [attr.id]="gradientId"
+      gradientUnits="userSpaceOnUse"
+      x1="20"
+      y1="0"
+      x2="220"
+      y2="0"
+    >
+      <stop offset="0%" stop-color="var(--sd-danger)" />
+      <stop offset="55%" stop-color="var(--sd-warning)" />
+      <stop offset="100%" stop-color="var(--sd-success)" />
+    </linearGradient>
+  </defs>
+  <path class="track" d="M20 120 A100 100 0 0 1 220 120" />
+  <path
+    class="fill"
+    d="M20 120 A100 100 0 0 1 220 120"
+    [attr.stroke]="'url(#' + gradientId + ')'"
+    [style.stroke-dasharray]="filled() + ' ' + arcLength"
+  />
+  <text x="120" y="104" class="value">{{ display() }}</text>
+  <text x="120" y="128" class="caption">{{ label() }}</text>
+  <text x="20" y="144" class="end">0</text>
+  <text x="220" y="144" class="end">{{ max() }}</text>
+</svg>

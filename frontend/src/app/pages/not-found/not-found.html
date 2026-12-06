@@ -1,10 +1,9 @@
-<section class="d-flex justify-content-center py-5">
-  <div class="card shadow-sm text-center not-found-card">
-    <div class="card-body p-5">
-      <p class="display-4 fw-bold text-primary mb-2">404</p>
-      <h1 class="h3 mb-2">Page not found</h1>
-      <p class="text-body-secondary mb-4">The page you are looking for does not exist.</p>
-      <a class="btn btn-primary" routerLink="/">Back to home</a>
-    </div>
+<section class="sd-message-page">
+  <div class="sd-message-card" animate.enter="sd-enter-pop">
+    <span class="sd-message-icon"><app-icon name="pin" [size]="28" /></span>
+    <p class="sd-message-code">ERROR 404</p>
+    <h1>Page not found</h1>
+    <p class="sd-message-text">The page you are looking for does not exist.</p>
+    <a class="btn btn-primary" routerLink="/">Back to home</a>
   </div>
 </section>

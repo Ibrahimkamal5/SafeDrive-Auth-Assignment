@@ -1,0 +1,29 @@
+<button
+  type="button"
+  class="more"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="label()"
+  (click)="toggle()"
+>
+  <app-icon name="more" [size]="18" />
+</button>
+@if (open()) {
+  <div class="menu" role="menu" animate.enter="sd-enter-pop">
+    @for (item of items(); track item.id) {
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item"
+        [class.danger]="item.danger"
+        [disabled]="item.disabled"
+        (click)="choose(item)"
+      >
+        @if (item.icon) {
+          <app-icon [name]="item.icon" [size]="16" />
+        }
+        {{ item.label }}
+      </button>
+    }
+  </div>
+}

@@ -1,0 +1,100 @@
+.kit {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.kit-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.kit-title code {
+  font-size: 0.8125rem;
+  color: var(--sd-text-muted);
+}
+
+.kit-two {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+}
+
+.kit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.kit-row + .kit-row {
+  margin-top: 0.9rem;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.5rem;
+}
+
+.icon-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.85rem 0.5rem;
+  border-radius: var(--sd-radius);
+  color: var(--sd-text-soft);
+  transition: background-color var(--sd-duration) var(--sd-ease);
+}
+
+.icon-cell:hover {
+  background: var(--sd-primary-soft);
+  color: var(--sd-primary);
+}
+
+.icon-cell code {
+  font-size: 0.75rem;
+  color: var(--sd-text-muted);
+}
+
+.btn app-icon {
+  vertical-align: -3px;
+}
+
+app-search-box {
+  width: min(260px, 100%);
+}
+
+.kit-charts {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+}
+
+.chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.chart-row app-donut {
+  max-width: 170px;
+}
+
+.chart-row app-gauge {
+  max-width: 200px;
+}
+
+.table-tools {
+  padding: 0 1.25rem 1rem;
+}
+
+@media (max-width: 991.98px) {
+  .kit-charts {
+    grid-template-columns: 1fr;
+  }
+}

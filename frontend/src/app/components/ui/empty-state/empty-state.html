@@ -1,0 +1,6 @@
+<span class="empty-icon"><app-icon [name]="icon()" [size]="26" /></span>
+<p class="empty-title">{{ title() }}</p>
+@if (message(); as text) {
+  <p class="empty-message">{{ text }}</p>
+}
+<div class="empty-actions"><ng-content /></div>

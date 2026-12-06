@@ -1,0 +1,115 @@
+<aside class="sidebar" id="app-sidebar" aria-label="Main">
+  <a class="brand" routerLink="/">
+    <span class="brand-mark"><img src="images/logo.svg" alt="" width="26" height="26" /></span>
+    <span>
+      <span class="brand-name">SafeDrive</span>
+      <span class="brand-tag">{{ isDriver() ? 'Driver portal' : 'Fleet safety platform' }}</span>
+    </span>
+  </a>
+
+  <nav class="nav-sections">
+    @for (section of sections(); track section.label) {
+      <p class="section-label">{{ section.label }}</p>
+      @for (link of section.links; track link.path) {
+        <a
+          class="nav-item"
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <app-icon [name]="link.icon" [size]="19" />
+          <span class="nav-label">{{ link.label }}</span>
+          @if (link.path === '/monitoring' && live.highSeverityCount()) {
+            <span
+              class="nav-count"
+              [attr.aria-label]="live.highSeverityCount() + ' high-severity events'"
+            >
+              {{ live.highSeverityCount() }}
+            </span>
+          }
+        </a>
+      }
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <span>Team SafeDrive-04 · Dalil Academy</span>
+  </div>
+</aside>
+
+@if (drawerOpen()) {
+  <div class="drawer-backdrop" animate.enter="sd-enter-fade" (click)="closeMenus()"></div>
+}
+
+<div class="main-column">
+  <header class="topbar">
+    <button
+      type="button"
+      class="icon-button menu-toggle"
+      aria-label="Open navigation"
+      aria-controls="app-sidebar"
+      [attr.aria-expanded]="drawerOpen()"
+      (click)="toggleDrawer()"
+    >
+      <app-icon [name]="drawerOpen() ? 'close' : 'menu'" [size]="20" />
+    </button>
+
+    <div class="topbar-actions">
+      @if (isStaff()) {
+        <span class="live-status state-{{ live.state() }}" role="status">
+          <span class="live-dot" aria-hidden="true"></span>{{ liveLabel() }}
+        </span>
+      }
+
+      @if (!auth.mustChangePassword()) {
+        <a class="icon-button" routerLink="/notifications" aria-label="Notifications">
+          <app-icon name="bell" [size]="19" />
+        </a>
+      }
+
+      @if (auth.user(); as user) {
+        <div class="user-menu">
+          <button
+            type="button"
+            class="user-button"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="userMenuOpen()"
+            (click)="toggleUserMenu()"
+          >
+            <app-avatar [name]="user.fullName" [photoUrl]="user.photoUrl" [size]="38" />
+            <span class="user-text">
+              <span class="user-name">{{ user.fullName }}</span>
+              <span class="user-role">{{ roleLabel() }}</span>
+            </span>
+            <app-icon name="chevron-down" [size]="16" class="chevron" />
+          </button>
+
+          @if (userMenuOpen()) {
+            <div class="menu-backdrop" (click)="userMenuOpen.set(false)"></div>
+            <div class="menu" role="menu" animate.enter="sd-enter-pop">
+              <p class="menu-email">{{ user.email }}</p>
+              @if (!auth.mustChangePassword()) {
+                <a class="menu-item" role="menuitem" routerLink="/profile">
+                  <app-icon name="user" [size]="17" />My profile
+                </a>
+                <a class="menu-item" role="menuitem" routerLink="/notifications">
+                  <app-icon name="bell" [size]="17" />Notifications
+                </a>
+              }
+              <a class="menu-item" role="menuitem" routerLink="/change-password">
+                <app-icon name="key" [size]="17" />Change password
+              </a>
+              <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+                <app-icon name="logout" [size]="17" />Sign out
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <main class="page" id="main-content">
+    <ng-content />
+  </main>
+</div>

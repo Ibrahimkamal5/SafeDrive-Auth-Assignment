@@ -1,0 +1,67 @@
+:host {
+  position: relative;
+  display: inline-block;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: transparent;
+  color: var(--sd-text-faint);
+}
+
+.more:hover,
+.more[aria-expanded='true'] {
+  background: var(--sd-neutral-soft);
+  color: var(--sd-text);
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 180px;
+  padding: 0.3rem;
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-radius);
+  box-shadow: var(--sd-shadow-lg);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: var(--sd-surface-muted);
+}
+
+.menu-item app-icon {
+  color: var(--sd-text-muted);
+}
+
+.menu-item.danger,
+.menu-item.danger app-icon {
+  color: var(--sd-danger-text);
+}
+
+.menu-item:disabled {
+  opacity: 0.45;
+}

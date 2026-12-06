@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Icon } from '../../components/ui/icon/icon';
 import { Router } from '@angular/router';
 import { apiErrorMessage } from '../../helpers/api-error';
 import { PASSWORD_PATTERN, PASSWORD_RULE_TEXT, matchFields } from '../../helpers/validators';
@@ -13,7 +14,7 @@ type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
  */
 @Component({
   selector: 'app-change-password',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Icon],
   templateUrl: './change-password.html',
   styleUrl: './change-password.css',
 })
