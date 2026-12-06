@@ -3,12 +3,12 @@
     <span class="brand-mark"><img src="images/logo.svg" alt="" width="26" height="26" /></span>
     <span>
       <span class="brand-name">SafeDrive</span>
-      <span class="brand-tag">Fleet safety platform</span>
+      <span class="brand-tag">{{ isDriver() ? 'Driver portal' : 'Fleet safety platform' }}</span>
     </span>
   </a>
 
   <nav class="nav-sections">
-    @for (section of sections(); track section.id) {
+    @for (section of sections(); track section.label) {
       <p class="section-label">{{ section.label }}</p>
       @for (link of section.links; track link.path) {
         <a

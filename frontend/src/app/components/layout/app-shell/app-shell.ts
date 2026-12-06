@@ -39,6 +39,7 @@ export class AppShell {
     this.auth.mustChangePassword() ? [] : navSectionsFor(this.auth.role()),
   );
   protected readonly isStaff = computed(() => hasRole(this.auth.role(), ACCESS.staff));
+  protected readonly isDriver = computed(() => this.auth.role() === 'Driver');
   protected readonly roleLabel = computed(() => {
     const role = this.auth.role();
     return role ? ROLE_LABELS[role] : '';

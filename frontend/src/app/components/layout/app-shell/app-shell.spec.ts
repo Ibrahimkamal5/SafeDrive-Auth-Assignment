@@ -62,8 +62,17 @@ describe('AppShell', () => {
   it('shows a driver only the driver links, by section', async () => {
     signIn('Driver');
     await setup();
-    expect(sectionLabels()).toEqual(['Overview', 'Operations']);
-    expect(linkTexts()).toEqual(['My scorecard', 'My trip', 'Trips', 'Events', 'Coaching']);
+    expect(sectionLabels()).toEqual(['My driving', 'Account']);
+    expect(linkTexts()).toEqual([
+      'My scorecard',
+      'Current trip',
+      'My trips',
+      'My events',
+      'Coaching',
+      'Profile',
+      'Notifications',
+    ]);
+    expect(element.querySelector('.brand-tag')?.textContent).toContain('Driver portal');
     expect(element.querySelector('a[href="/users"]')).toBeNull();
     expect(element.querySelector('.live-status')).toBeNull();
   });
@@ -82,7 +91,8 @@ describe('AppShell', () => {
   it('gives the Admin the admin section', async () => {
     signIn('Admin');
     await setup();
-    expect(sectionLabels()).toContain('Admin');
+    expect(sectionLabels()).toEqual(['Overview', 'Administration', 'Safety']);
+    expect(element.querySelector('.brand-tag')?.textContent).toContain('Fleet safety platform');
     for (const path of ['/users', '/vehicles', '/score-rules', '/jobs']) {
       expect(element.querySelector(`a[href="${path}"]`), path).toBeTruthy();
     }
