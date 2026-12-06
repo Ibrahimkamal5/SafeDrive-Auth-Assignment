@@ -1,0 +1,71 @@
+<div class="search" role="search">
+  <app-icon name="search" [size]="16" class="search-icon" />
+  <input
+    #field
+    type="search"
+    role="combobox"
+    aria-label="Search"
+    aria-autocomplete="list"
+    aria-controls="global-search-results"
+    [attr.aria-expanded]="open() && !tooShort()"
+    [attr.aria-activedescendant]="activeIndex() >= 0 ? 'search-option-' + activeIndex() : null"
+    [placeholder]="placeholder()"
+    [maxLength]="maxLength"
+    [value]="text()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (focus)="open.set(true)"
+  />
+  @if (text()) {
+    <button type="button" class="clear" aria-label="Clear search" (click)="clear()">
+      <app-icon name="close" [size]="14" />
+    </button>
+  } @else {
+    <kbd class="hint" aria-hidden="true">/</kbd>
+  }
+
+  @if (open() && !tooShort()) {
+    <div
+      class="results"
+      id="global-search-results"
+      role="listbox"
+      aria-label="Search results"
+      animate.enter="sd-enter-pop"
+    >
+      @if (loading() && !result()) {
+        <p class="state">Searching…</p>
+      } @else if (error(); as message) {
+        <p class="state error" role="alert">{{ message }}</p>
+      } @else if (result() && options().length === 0) {
+        <p class="state">No results for “{{ text().trim() }}”.</p>
+      } @else {
+        @for (group of groups(); track group.name) {
+          <p class="group" role="presentation">{{ group.name }}</p>
+          @for (item of group.items; track item.option.key) {
+            <div
+              class="option"
+              role="option"
+              [id]="'search-option-' + item.index"
+              [class.active]="item.index === activeIndex()"
+              [attr.aria-selected]="item.index === activeIndex()"
+              (mouseenter)="activeIndex.set(item.index)"
+              (mousedown)="$event.preventDefault()"
+              (click)="choose(item.option)"
+            >
+              <span class="option-icon"><app-icon [name]="item.option.icon" [size]="16" /></span>
+              <span class="option-text">
+                <span class="option-title">{{ item.option.title }}</span>
+                @if (item.option.detail) {
+                  <span class="option-detail">{{ item.option.detail }}</span>
+                }
+              </span>
+              @if (item.option.risk) {
+                <app-risk-badge [level]="item.option.risk" />
+              }
+            </div>
+          }
+        }
+      }
+    </div>
+  }
+</div>
