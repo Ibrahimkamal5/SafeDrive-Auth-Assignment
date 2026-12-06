@@ -1,7 +1,14 @@
-<app-header />
+<a class="skip-link" href="#main-content">Skip to content</a>
 
-<main class="app-main container py-4">
-  <router-outlet />
-</main>
+@if (auth.isLoggedIn()) {
+  <app-shell>
+    <router-outlet />
+  </app-shell>
+} @else {
+  <main class="public-page" id="main-content">
+    <router-outlet />
+  </main>
+}
 
-<app-footer />
+<app-toaster />
+<app-confirm-dialog />

@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { routes } from '../app.routes';
-import { ACCESS, NAV_LINKS, hasRole, homeUrlFor, navLinksFor } from './navigation';
+import { ACCESS, NAV_LINKS, hasRole, homeUrlFor, navLinksFor, navSectionsFor } from './navigation';
 
 /** Every route inside the protected group, by path. */
 function protectedRoutes(): Map<string, Route> {
@@ -51,5 +51,25 @@ describe('navigation', () => {
       expect(route, role).toBeDefined();
       expect(hasRole(role, route!.data?.['roles'])).toBe(true);
     }
+  });
+
+  it('groups the links into sidebar sections', () => {
+    const sections = (role: Parameters<typeof navSectionsFor>[0]) =>
+      navSectionsFor(role).map((s) => [s.label, s.links.map((l) => l.label)]);
+    expect(sections('Driver')).toEqual([
+      ['Overview', ['My scorecard', 'My trip']],
+      ['Operations', ['Trips', 'Events', 'Coaching']],
+    ]);
+    expect(sections('SafetyManager').map(([label]) => label)).toEqual([
+      'Overview',
+      'Operations',
+      'Admin',
+    ]);
+    expect(
+      navSectionsFor('SafetyManager')
+        .find((s) => s.id === 'admin')
+        ?.links.map((l) => l.path),
+    ).toEqual(['/score-rules']);
+    expect(navSectionsFor(null)).toEqual([]);
   });
 });
