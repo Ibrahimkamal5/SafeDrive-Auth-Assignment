@@ -1,0 +1,31 @@
+@if (confirm.pending(); as question) {
+  <div class="backdrop" animate.enter="sd-enter-fade" (click)="confirm.answer(false)"></div>
+  <div
+    class="dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-title"
+    [attr.aria-describedby]="question.message ? 'confirm-message' : null"
+    animate.enter="sd-enter-pop"
+  >
+    <h2 id="confirm-title">{{ question.title }}</h2>
+    @if (question.message) {
+      <p id="confirm-message">{{ question.message }}</p>
+    }
+    <div class="actions">
+      <button type="button" class="btn btn-light-outline" (click)="confirm.answer(false)">
+        {{ question.cancelLabel }}
+      </button>
+      <button
+        #confirmButton
+        type="button"
+        class="btn"
+        [class.btn-primary]="question.tone === 'primary'"
+        [class.btn-danger]="question.tone === 'danger'"
+        (click)="confirm.answer(true)"
+      >
+        {{ question.confirmLabel }}
+      </button>
+    </div>
+  </div>
+}
