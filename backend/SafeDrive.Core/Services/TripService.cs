@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.DTOs.Trips;
 using SafeDrive.Core.Entities;
@@ -14,18 +16,25 @@ namespace SafeDrive.Core.Services;
 /// a driver can have only one trip In Progress. The partial unique index
 /// <c>UX_Trips_OneInProgressPerDriver</c> backs the rule up for two requests sent at the same moment
 /// (the unique violation becomes 409 in <c>GlobalExceptionHandler</c>).
-/// FR-11 / FR-19: every saved driving event is also pushed to the live monitoring screen.
+/// FR-11 / FR-19: every saved driving event is also pushed to the live monitoring screen, and a high-severity
+/// event notifies every Safety Manager (FR-24, in-app + email).
 /// </summary>
 public sealed class TripService : ITripService
 {
     private readonly ITripRepository _trips;
     private readonly ILiveEventPublisher _liveEvents;
+    private readonly INotificationService _notifications;
     private readonly ILogger<TripService> _logger;
 
-    public TripService(ITripRepository trips, ILiveEventPublisher liveEvents, ILogger<TripService> logger)
+    public TripService(
+        ITripRepository trips,
+        ILiveEventPublisher liveEvents,
+        INotificationService notifications,
+        ILogger<TripService> logger)
     {
         _trips = trips;
         _liveEvents = liveEvents;
+        _notifications = notifications;
         _logger = logger;
     }
 
@@ -100,7 +109,7 @@ public sealed class TripService : ITripService
         await _trips.AddEventAsync(drivingEvent, cancellationToken);
         await _trips.SaveChangesAsync(cancellationToken);
 
-        await PublishLiveAsync(drivingEvent, cancellationToken);
+        await AnnounceAsync(drivingEvent, cancellationToken);
 
         // Set after saving, so EF does not try to insert the (untracked) trip as well; the DTO reads its DriverId.
         drivingEvent.Trip = trip;
@@ -108,25 +117,62 @@ public sealed class TripService : ITripService
     }
 
     /// <summary>
-    /// FR-19: pushes the saved event to the live monitoring screen. The event is already saved, so a push that
-    /// fails (no one connected is not a failure) is logged and never turns the driver's request into an error.
+    /// Tells the safety team about a saved event: FR-19 pushes it to the live monitoring screen, and FR-24 notifies
+    /// every active Safety Manager (in-app + email) when its severity is High. The event is already saved, so a
+    /// step that fails is logged and never turns the driver's request into an error.
     /// </summary>
-    private async Task PublishLiveAsync(DrivingEvent drivingEvent, CancellationToken cancellationToken)
+    private async Task AnnounceAsync(DrivingEvent drivingEvent, CancellationToken cancellationToken)
     {
+        Trip? trip;
         try
         {
-            // Read back with the driver name and plate number the screen shows.
-            var trip = await _trips.GetByIdAsync(drivingEvent.TripId, cancellationToken);
-            if (trip is not null)
-            {
-                await _liveEvents.PublishAsync(LiveEventDto.From(drivingEvent, trip), cancellationToken);
-            }
+            // Read back with the driver name and plate number the screen and the notification show.
+            trip = await _trips.GetByIdAsync(drivingEvent.TripId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Driving event {EventId} was saved but its trip could not be read for the live screen.", drivingEvent.Id);
+            return;
+        }
+
+        if (trip is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _liveEvents.PublishAsync(LiveEventDto.From(drivingEvent, trip), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning(ex, "Driving event {EventId} was saved but could not be pushed to the live screen.", drivingEvent.Id);
         }
+
+        if (drivingEvent.Severity != Severity.High)
+        {
+            return;
+        }
+
+        try
+        {
+            await _notifications.NotifyRoleAsync(
+                RoleNames.SafetyManager,
+                "High-severity event",
+                $"{trip.Driver.FullName} ({trip.Vehicle.PlateNumber}): {Describe(drivingEvent.Type)} at " +
+                $"{drivingEvent.SpeedKmh:0.#} km/h on trip #{trip.Id}, {drivingEvent.OccurredAt:yyyy-MM-dd HH:mm} UTC.",
+                $"/events/{drivingEvent.Id}",
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "High-severity event {EventId} was saved but the Safety Managers could not be notified.", drivingEvent.Id);
+        }
     }
+
+    /// <summary>"HarshBraking" → "harsh braking", for notification text.</summary>
+    private static string Describe(DrivingEventType type) =>
+        Regex.Replace(type.ToString(), "(?<!^)([A-Z])", " $1").ToLowerInvariant();
 
     /// <summary>"2026-12-05T10:15:00Z" arrives as UTC; a time with an offset is converted; one with no zone is taken as UTC.</summary>
     private static DateTime ToUtc(DateTime value) => value.Kind switch
