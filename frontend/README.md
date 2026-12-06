@@ -145,6 +145,30 @@ Colours, radii and shadows are CSS variables in `src/styles.css` (`--sd-primary`
 `class="sd-grid"`. Entry animations use `animate.enter="sd-enter-rise"` (also `sd-enter-fade`, `sd-enter-pop`),
 and they are turned off for users who prefer reduced motion.
 
+## App shell data (#82)
+
+Every number in the sidebar and the top bar comes from the API (#81) through `services/shell-data.ts`
+(`ShellData`). It loads when the user signs in, refreshes every minute and clears on sign-out:
+
+| Shown | Who | Source |
+| --- | --- | --- |
+| Bell count | Everyone | `GET /api/notifications/unread-count`, plus one for each `notificationCreated` pushed on `/hubs/safety` |
+| Toast with "View" for a new notification | Everyone | `notificationCreated` (opens the notification's link) |
+| "N trips in progress" | Safety Manager | `GET /api/dashboard/activity` |
+| "API healthy" / "API unreachable" | Admin | whether the last API call answered |
+| Open disputes next to Events & disputes | Admin, Safety Manager | `GET /api/dashboard/activity` |
+| Nightly score job card | Admin, Safety Manager | `GET /api/admin/jobs` |
+| Current trip card | Driver | `GET /api/trips/current` |
+| Top-bar search | Everyone (a driver finds own trips) | `GET /api/search` |
+
+A page that changes these values calls `ShellData.refresh()` (or `loadUnread()` after marking notifications read,
+`loadTrip()` after starting or ending a trip) so the shell updates at once. The search sends a Safety Manager who
+picks a vehicle to `/trips?vehicleId=`, and an Admin to `/vehicles?search=`; the trips and vehicles pages should
+read those query parameters. Press `/` anywhere to jump into the search box.
+
+The live connection (`services/live-monitoring.ts`) now opens for every signed-in user: everybody receives their
+own notifications, and only Admins and Safety Managers receive driving events (the server sends them nothing else).
+
 ## Conventions
 
 - **Create components with the CLI**: `ng g c pages/vehicles` or `ng g c components/score-badge`
