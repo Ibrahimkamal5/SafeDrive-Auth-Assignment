@@ -1,0 +1,54 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--sd-text);
+}
+
+.switch:disabled {
+  color: var(--sd-text-faint);
+}
+
+.track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  background: #e2e8f0;
+  transition: background-color var(--sd-duration) var(--sd-ease);
+}
+
+.thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+  transition: transform var(--sd-duration) var(--sd-ease);
+}
+
+.on .track {
+  background: var(--sd-success);
+}
+
+.on .thumb {
+  transform: translateX(16px);
+}
+
+.switch:disabled .track {
+  opacity: 0.55;
+}
+
+.switch:focus-visible .track {
+  outline: 3px solid var(--sd-primary-ring);
+  outline-offset: 2px;
+}
