@@ -897,4 +897,32 @@ Authorization: Bearer {{loginManager.response.body.$.token}}
 POST {{SafeDrive.API_HostAddress}}/api/driver-scores/{{loginDriver.response.body.$.user.id}}/recalculate
 Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
+### 122) Recurring jobs with last run, result and next run, as a Safety Manager (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/admin/jobs
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 123) A driver cannot read the jobs (expected 403)
+GET {{SafeDrive.API_HostAddress}}/api/admin/jobs
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 124) A Safety Manager still cannot run a job (expected 403)
+POST {{SafeDrive.API_HostAddress}}/api/admin/jobs/recalculate-scores
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 125) Top-bar search as staff: drivers, trips and vehicles (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/search?q=driver
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 126) Search a trip by number (expected 200, that trip first)
+GET {{SafeDrive.API_HostAddress}}/api/search?q=%231
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 127) A driver searches: own trips only, no drivers or vehicles (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/search?q=JO
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 128) Search text too short (expected 400)
+GET {{SafeDrive.API_HostAddress}}/api/search?q=a
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
 ###
