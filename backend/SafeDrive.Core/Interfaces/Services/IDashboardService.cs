@@ -12,4 +12,7 @@ public interface IDashboardService
 
     /// <summary>Non-dismissed events of the last <paramref name="days"/> days, one entry per type.</summary>
     Task<IReadOnlyList<EventTypeCountDto>> GetEventsByTypeAsync(int days, CancellationToken cancellationToken = default);
+
+    /// <summary>Trips in progress and open disputes, for the app shell (#81).</summary>
+    Task<DashboardActivityDto> GetActivityAsync(CancellationToken cancellationToken = default);
 }

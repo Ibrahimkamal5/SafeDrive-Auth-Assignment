@@ -12,6 +12,12 @@ public interface IDashboardRepository
 
     Task<int> CountEventsSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>Trips with status InProgress (#81).</summary>
+    Task<int> CountTripsInProgressAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Events with review status Disputed, waiting for a decision (#81).</summary>
+    Task<int> CountOpenDisputesAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Daily score history rows (date, score) of every driver from <paramref name="fromDate"/>.</summary>
     Task<IReadOnlyList<(DateOnly Date, decimal Score)>> GetScoreHistoryAsync(DateOnly fromDate, CancellationToken cancellationToken = default);
 

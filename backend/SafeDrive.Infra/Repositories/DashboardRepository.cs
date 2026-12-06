@@ -39,6 +39,12 @@ public sealed class DashboardRepository : IDashboardRepository
             .AsNoTracking()
             .CountAsync(e => e.OccurredAt >= sinceUtc && e.ReviewStatus != ReviewStatus.Dismissed, cancellationToken);
 
+    public Task<int> CountTripsInProgressAsync(CancellationToken cancellationToken = default) =>
+        _db.Trips.AsNoTracking().CountAsync(t => t.Status == TripStatus.InProgress, cancellationToken);
+
+    public Task<int> CountOpenDisputesAsync(CancellationToken cancellationToken = default) =>
+        _db.DrivingEvents.AsNoTracking().CountAsync(e => e.ReviewStatus == ReviewStatus.Disputed, cancellationToken);
+
     public async Task<IReadOnlyList<(DateOnly Date, decimal Score)>> GetScoreHistoryAsync(
         DateOnly fromDate, CancellationToken cancellationToken = default)
     {

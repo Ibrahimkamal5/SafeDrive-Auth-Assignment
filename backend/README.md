@@ -373,6 +373,7 @@ in `SafeDrive.API/Extensions/HangfireExtensions.cs`.
 | Endpoint | Who | What |
 |---|---|---|
 | `GET /api/dashboard/kpis` | Staff | Active drivers (trip in 30 days), fleet average score, high-risk drivers, events this week |
+| `GET /api/dashboard/activity` | Staff | Trips in progress and open disputes, for the app shell (#81) |
 | `GET /api/dashboard/fleet-score-weekly?weeks=8` | Staff | Fleet average score per week (line chart) |
 | `GET /api/dashboard/events-by-type?days=30` | Staff | Events by type (bar chart), every type listed |
 | `GET /api/scorecard/me` · `GET /api/scorecard/{driverId}` | Driver (own) · Staff | Score, risk level, 8 weeks of scores, events by type |

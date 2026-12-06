@@ -925,4 +925,12 @@ Authorization: Bearer {{loginDriver.response.body.$.token}}
 GET {{SafeDrive.API_HostAddress}}/api/search?q=a
 Authorization: Bearer {{loginManager.response.body.$.token}}
 
+### 129) Trips in progress and open disputes for the app shell (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/dashboard/activity
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 130) A driver cannot read it (expected 403)
+GET {{SafeDrive.API_HostAddress}}/api/dashboard/activity
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
 ###

@@ -49,6 +49,13 @@ public sealed class DashboardService : IDashboardService
         return AllTypes(counts);
     }
 
+    public async Task<DashboardActivityDto> GetActivityAsync(CancellationToken cancellationToken = default)
+    {
+        var tripsInProgress = await _repository.CountTripsInProgressAsync(cancellationToken);
+        var openDisputes = await _repository.CountOpenDisputesAsync(cancellationToken);
+        return new DashboardActivityDto(tripsInProgress, openDisputes);
+    }
+
     /// <summary>Every event type in enum order, with 0 for the types that have no events.</summary>
     internal static IReadOnlyList<EventTypeCountDto> AllTypes(IReadOnlyDictionary<DrivingEventType, int> counts) =>
         Enum.GetValues<DrivingEventType>()

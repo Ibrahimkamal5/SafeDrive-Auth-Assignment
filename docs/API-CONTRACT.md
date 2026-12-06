@@ -317,6 +317,7 @@ PostgreSQL database.
 | Method | Route | Who | Query | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/api/dashboard/kpis` | Staff | | 200 `DashboardKpiDto` | |
+| GET | `/api/dashboard/activity` | Staff | | 200 `{ tripsInProgress, openDisputes }` (#81, app shell) | |
 | GET | `/api/dashboard/fleet-score-weekly` | Staff | `weeks` (1-52, default 8) | 200 `[{ weekStart, averageScore }]` oldest first | 400 |
 | GET | `/api/dashboard/events-by-type` | Staff | `days` (1-365, default 30) | 200 `[{ type, count }]` every type | 400 |
 | GET | `/api/scorecard/me` | Driver | | 200 `DriverScorecardDto` | |
@@ -326,6 +327,8 @@ PostgreSQL database.
 - `DashboardKpiDto`: `{ activeDrivers, fleetAverageScore, highRiskDrivers, eventsThisWeek }`. Active drivers are
   active driver accounts with a trip in the last 30 days; `fleetAverageScore` is their average 30-day score (null
   when none has a score); `highRiskDrivers` counts active drivers whose risk level is High.
+- `DashboardActivityDto` (#81): `tripsInProgress` counts trips not ended yet, `openDisputes` counts events with review
+  status Disputed. The app shell shows them in the top bar ("3 trips in progress") and next to Events & disputes.
 - `DriverScorecardDto`: `{ driverId, fullName, currentScore, riskLevel, weekly: [{ weekStart, score }], eventsByType: [{ type, count }] }`
   with 8 weeks and the events of the last 30 days. `riskLevel` is `"No data"` when there is no score.
 - Weekly values average the daily rows of `DriverScoreHistory` (written by FR-18, #22); a week without rows is `null`.
