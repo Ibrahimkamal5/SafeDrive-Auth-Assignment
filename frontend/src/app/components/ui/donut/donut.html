@@ -1,0 +1,25 @@
+<svg viewBox="0 0 160 160" role="img" [attr.aria-label]="ariaLabel()">
+  <circle class="ring" cx="80" cy="80" [attr.r]="radius" />
+  @for (arc of arcs(); track arc.segment.label) {
+    @if (arc.segment.value > 0) {
+      <circle
+        class="slice tone-{{ arc.segment.tone }}"
+        [class.dim]="active() !== null && active() !== arc.index"
+        cx="80"
+        cy="80"
+        [attr.r]="radius"
+        [style.stroke-dasharray]="arc.dash"
+        [style.stroke-dashoffset]="arc.offset"
+        tabindex="0"
+        (mouseenter)="active.set(arc.index)"
+        (mouseleave)="active.set(null)"
+        (focus)="active.set(arc.index)"
+        (blur)="active.set(null)"
+      />
+    }
+  }
+</svg>
+<div class="middle" aria-hidden="true">
+  <span class="middle-value">{{ middle().value }}</span>
+  <span class="middle-label">{{ middle().label }}</span>
+</div>

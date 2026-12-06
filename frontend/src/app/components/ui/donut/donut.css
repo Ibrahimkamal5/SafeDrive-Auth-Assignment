@@ -1,0 +1,82 @@
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  aspect-ratio: 1;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring,
+.slice {
+  fill: none;
+  stroke-width: 18;
+}
+
+.ring {
+  stroke: var(--sd-neutral-soft);
+}
+
+.slice {
+  outline: none;
+  transition:
+    opacity var(--sd-duration) var(--sd-ease),
+    stroke-width var(--sd-duration) var(--sd-ease);
+  cursor: default;
+}
+
+.slice:hover,
+.slice:focus-visible {
+  stroke-width: 22;
+}
+
+.slice.dim {
+  opacity: 0.35;
+}
+
+.tone-success {
+  stroke: var(--sd-success);
+}
+.tone-warning {
+  stroke: var(--sd-warning);
+}
+.tone-danger {
+  stroke: var(--sd-danger);
+}
+.tone-info,
+.tone-primary {
+  stroke: var(--sd-primary);
+}
+.tone-neutral {
+  stroke: var(--sd-text-faint);
+}
+
+.middle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.middle-value {
+  font-size: 1.9rem;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.middle-label {
+  margin-top: 0.15rem;
+  font-size: 0.8125rem;
+  color: var(--sd-text-muted);
+}

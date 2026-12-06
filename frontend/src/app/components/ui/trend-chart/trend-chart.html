@@ -1,0 +1,98 @@
+<svg
+  [attr.viewBox]="'0 0 ' + width() + ' ' + height()"
+  [attr.height]="height()"
+  aria-hidden="true"
+  (mousemove)="onMove($event)"
+  (mouseleave)="hover.set(null)"
+>
+  <defs>
+    <linearGradient [attr.id]="areaId" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--sd-primary)" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="var(--sd-primary)" stop-opacity="0.02" />
+    </linearGradient>
+  </defs>
+
+  @for (tick of scale().ticks; track tick) {
+    <line
+      class="grid"
+      [attr.x1]="pad.left"
+      [attr.x2]="width() - pad.right"
+      [attr.y1]="y(tick)"
+      [attr.y2]="y(tick)"
+    />
+    <text class="axis y-label" [attr.x]="pad.left - 8" [attr.y]="y(tick) + 4">{{ tick }}</text>
+  }
+
+  @for (c of xLabels(); track c.index) {
+    <text class="axis x-label" [attr.x]="c.x" [attr.y]="height() - 8">{{ c.label }}</text>
+  }
+
+  @if (type() === 'bar') {
+    @for (bar of bars(); track bar.index) {
+      <path class="bar" [class.dim]="hover() !== null && hover() !== bar.index" [attr.d]="bar.d" />
+    }
+  } @else {
+    @if (areaPath()) {
+      <path class="area" [attr.d]="areaPath()" [attr.fill]="'url(#' + areaId + ')'" />
+    }
+    <path class="line" [attr.d]="linePath()" />
+  }
+
+  @if (threshold() !== undefined) {
+    <line
+      class="threshold"
+      [attr.x1]="pad.left"
+      [attr.x2]="width() - pad.right"
+      [attr.y1]="y(threshold()!)"
+      [attr.y2]="y(threshold()!)"
+    />
+  }
+
+  @if (tooltip(); as tip) {
+    <line
+      class="crosshair"
+      [attr.x1]="tip.x"
+      [attr.x2]="tip.x"
+      [attr.y1]="pad.top"
+      [attr.y2]="height() - pad.bottom"
+    />
+    @if (type() === 'line' && tip.y !== null) {
+      <circle class="marker" [attr.cx]="tip.x" [attr.cy]="tip.y" r="5" />
+    }
+  }
+</svg>
+
+@if (tooltip(); as tip) {
+  <div class="tooltip" [style.left.px]="tip.left" [style.top.px]="tip.top">
+    <span class="tip-label">{{ tip.label }}</span>
+    <span class="tip-value">{{ seriesLabel() }} · {{ format(tip.value) }}</span>
+  </div>
+}
+
+@if (threshold() !== undefined && thresholdLabel()) {
+  <p class="threshold-note">
+    <span class="threshold-key"></span>{{ thresholdLabel() }} ({{ threshold() }})
+  </p>
+}
+
+<table class="visually-hidden">
+  <caption>
+    {{
+      seriesLabel()
+    }}
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Period</th>
+      <th scope="col">{{ seriesLabel() }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (point of points(); track $index) {
+      <tr>
+        <td>{{ point.label }}</td>
+        <td>{{ format(point.value) }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
