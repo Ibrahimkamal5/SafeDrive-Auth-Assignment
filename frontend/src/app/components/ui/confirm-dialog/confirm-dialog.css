@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 1080;
-  background: rgb(15 23 42 / 0.45);
+  background: var(--sd-backdrop);
   backdrop-filter: blur(2px);
 }
 

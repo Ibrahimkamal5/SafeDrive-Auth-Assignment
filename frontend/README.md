@@ -140,7 +140,7 @@ if (await this.confirm.ask({ title: 'Delete vehicle JO-1234?', confirmLabel: 'De
 Charts draw one measure on one axis; to compare measures, switch the series with `app-filter-tabs` instead of a
 second axis. Each chart has an accessible name or a hidden table with the same numbers.
 
-Colours, radii and shadows are CSS variables in `src/styles.css` (`--sd-primary`, `--sd-border`,
+Colours, radii and shadows are CSS variables (with a dark value each, see Dark mode) in `src/styles.css` (`--sd-primary`, `--sd-border`,
 `--sd-radius-lg`...); use them instead of fixed values. Tables use `class="table sd-table"`; card rows use
 `class="sd-grid"`. Entry animations use `animate.enter="sd-enter-rise"` (also `sd-enter-fade`, `sd-enter-pop`),
 and they are turned off for users who prefer reduced motion.
@@ -168,6 +168,20 @@ read those query parameters. Press `/` anywhere to jump into the search box.
 
 The live connection (`services/live-monitoring.ts`) now opens for every signed-in user: everybody receives their
 own notifications, and only Admins and Safety Managers receive driving events (the server sends them nothing else).
+
+## Dark mode (#83)
+
+The moon / sun button in the top bar switches between light and dark. The first visit follows the operating
+system setting; after a click the choice is remembered in this browser (`localStorage`, key `safedrive.theme`) and
+the system setting no longer changes it. Nothing is sent to the API.
+
+- `services/theme.ts` (`ThemeService`) sets `data-theme` and Bootstrap's `data-bs-theme` on `<html>`.
+- A small script in `index.html` applies the remembered theme before Angular starts, so the page never flashes white.
+- `src/styles.css` gives every `--sd-*` token a dark value under `:root[data-theme='dark']`. Components only use the
+  tokens, so they switch by themselves: **never write a fixed colour in a component's CSS**; add a token instead
+  (for example `--sd-border-strong` for input borders, `--sd-chart-bar` for chart bars).
+- The sidebar, the sign-in hero and the toasts are dark in both themes. Map tiles are inverted in dark mode, because
+  OpenStreetMap has no dark style.
 
 ## Conventions
 

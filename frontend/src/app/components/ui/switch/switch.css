@@ -20,7 +20,7 @@
   height: 22px;
   flex: none;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--sd-switch-off);
   transition: background-color var(--sd-duration) var(--sd-ease);
 }
 

@@ -21,7 +21,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sd-border-strong);
   border-radius: var(--sd-radius-sm);
   background: var(--sd-surface);
   color: var(--sd-text);

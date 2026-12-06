@@ -36,7 +36,7 @@ svg {
 }
 
 .bar {
-  fill: #93c5fd;
+  fill: var(--sd-chart-bar);
   transition: opacity var(--sd-duration) var(--sd-ease);
 }
 

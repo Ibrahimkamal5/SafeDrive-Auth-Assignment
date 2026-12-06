@@ -5,6 +5,7 @@ import { ConfirmDialog } from './components/ui/confirm-dialog/confirm-dialog';
 import { Toaster } from './components/ui/toaster/toaster';
 import { Auth } from './services/auth';
 import { LiveMonitoring } from './services/live-monitoring';
+import { ThemeService } from './services/theme';
 
 /**
  * Root component. A signed-in user sees every page inside the app shell (sidebar and top bar); the public pages
@@ -20,4 +21,6 @@ import { LiveMonitoring } from './services/live-monitoring';
 export class App {
   protected readonly auth = inject(Auth);
   private readonly liveMonitoring = inject(LiveMonitoring);
+  /** Applies the light or dark theme on every page, the public ones included (#83). */
+  private readonly theme = inject(ThemeService);
 }
