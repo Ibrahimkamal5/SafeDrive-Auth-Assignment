@@ -274,7 +274,7 @@ The trip page reads `GET /api/vehicles?pageSize=100`.
 
 `occurredAt` is UTC and must lie within the trip: not before `startedAt`, at most one minute ahead of the server
 clock (device clocks drift). Another driver's trip is **404**, not 403. No `Location` header: events are read with
-the trip details (FR-14). Pushing the event to the live screen arrives with FR-19 (3.6).
+the trip details (FR-14). Every saved event is pushed at once to the live monitoring hub (FR-19, below).
 
 ### Background jobs (§6.2) — Ashraf
 
@@ -332,6 +332,22 @@ one service, `INotificationService.NotifyAsync(userId, title, message, link)` an
 The in-app notification is saved first and an email copy is then sent; a failed email is logged and never undoes
 the saved notification.
 
+### Live monitoring (FR-19) — Ashraf
+
+| Item | Value |
+|---|---|
+| Hub URL | `/hubs/safety` (SignalR; WebSockets, falling back to Server-Sent Events or long polling) |
+| Auth | Same JWT; the browser sends it as `?access_token=<token>` (SignalR cannot set headers on WebSockets). Accepted in the query string on this path only |
+| Who | Admin and Safety Manager (no token **401**, Driver **403** on `/hubs/safety/negotiate`; a temporary password closes the connection) |
+| Group | Every connection joins `safety-managers` |
+| Server → client | `eventReceived` with `LiveEventDto`, sent the moment `POST /api/trips/{id}/events` saves an event |
+| Client → server | none (the screen only listens) |
+
+`LiveEventDto`: `{ id, tripId, driverId, driverName, plateNumber, type, severity, speedKmh, latitude, longitude,
+occurredAt, isHighSeverity }`. `isHighSeverity` is true for severity High; the screen highlights those events.
+The client adds each event to the top of the list and to the map and shows a "Live / Reconnecting" badge
+(automatic reconnect). A push that fails is logged and never fails the driver's request: the event is saved first.
+
 ---
 
 ## 3. Planned endpoints 🟡
@@ -356,7 +372,7 @@ Starting a trip and reading the current trip (FR-10) and sending driving events 
 disputeReason, reviewNote, reviewedByName, reviewedAt }`.
 
 Rules: `occurredAt` must be within the trip (not before `startedAt`, not in the future); latitude -90 to 90,
-longitude -180 to 180; speed 0 - 300. Saving an event pushes it to the live screen (3.6). Ending a trip
+longitude -180 to 180; speed 0 - 300. Saving an event pushes it to the live screen (FR-19, section 2). Ending a trip
 calculates the trip score (FR-15) and triggers the driver recalculation (FR-18).
 
 ### 3.3 Driver score and risk level (FR-16, FR-17) — Ibrahim
@@ -385,19 +401,6 @@ The review actions are implemented (section 2). Still planned: the list the revi
 | Method | Route | Who | Body / query | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/api/events` | Driver: own · Staff: all | `driverId, tripId, type, severity, reviewStatus, from, to, sortBy (occurredAt, severity), sortDirection, page, pageSize` | 200 `PagedResult<DrivingEventDto>` | 400 |
-
-### 3.6 Live monitoring (FR-19) — Ashraf + Anas
-
-| Item | Value |
-|---|---|
-| Hub URL | `/hubs/safety` |
-| Auth | Same JWT; the browser sends it as `?access_token=<token>` (SignalR cannot set headers on WebSockets) |
-| Who | Staff; on connect the user joins the group `safety-managers` |
-| Server → client | `eventReceived` with `LiveEventDto` |
-
-`LiveEventDto`: `{ id, tripId, driverId, driverName, plateNumber, type, severity, speedKmh, latitude, longitude,
-occurredAt, isHighSeverity }`. The client adds it to the top of the list and the map, highlights
-`isHighSeverity`, and shows a "Live / Reconnecting" badge (automatic reconnect).
 
 ---
 

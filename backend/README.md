@@ -270,7 +270,8 @@ Body: `{ "type": "Speeding", "severity": "High", "speedKmh": 132.5, "latitude": 
 `severity` is Low, Medium or High; speed 0 - 300; latitude -90 to 90; longitude -180 to 180 (**400** otherwise).
 `occurredAt` is UTC and must lie within the trip: not before `startedAt`, not more than one minute ahead of the
 server clock (**400**). The trip must be In Progress (**400**). A trip that does not exist or belongs to another
-driver is **404**. The rules live in `TripService.AddEventAsync`; pushing the event to the live screen is FR-19.
+driver is **404**. The rules live in `TripService.AddEventAsync`, which also pushes the saved event to the live
+monitoring screen (FR-19, below).
 
 ### Driving simulator (`SafeDrive.Simulator`)
 
@@ -294,6 +295,21 @@ dotnet run --project SafeDrive.Simulator -- --profile risky
 
 The events follow a made-up route around Amman so the map markers form a path. Ctrl+C stops early and still
 ends the trip. Until ending a trip exists (FR-12) the trip stays In Progress, and the next run adds to it.
+
+## Live monitoring (SignalR, FR-19)
+
+| Piece | File | What it does |
+|---|---|---|
+| Hub | `SafeDrive.API/Hubs/SafetyHub.cs` | `/hubs/safety`, Admin and Safety Manager only; each connection joins the group `safety-managers` |
+| Publisher | `SafeDrive.API/Services/SignalRLiveEventPublisher.cs` | Implements Core's `ILiveEventPublisher`: sends `eventReceived` to the group |
+| Trigger | `SafeDrive.Core/Services/TripService.cs` | After saving an event, reads the driver name and plate and publishes a `LiveEventDto` |
+| Token | `SafeDrive.API/Extensions/AuthenticationExtensions.cs` | Reads `?access_token=` for `/hubs/safety` (browsers cannot set headers on WebSockets) |
+
+- Core depends only on `ILiveEventPublisher`, so the service layer knows nothing about SignalR (Onion rule).
+- The event is saved before it is pushed. A failed push is logged as a warning and the driver still gets 201.
+- Enum values are sent as names (`"HarshBraking"`, `"High"`), like the REST API.
+- Try it: open `/monitoring` in the Angular app as `manager1@safedrive.local`, then run the driving simulator
+  (below) with `--profile risky`. Events appear on the list and the map as they are sent.
 
 ## Background jobs (Hangfire, §6.2)
 
