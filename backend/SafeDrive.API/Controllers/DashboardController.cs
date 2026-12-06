@@ -35,6 +35,17 @@ public sealed class DashboardController : ControllerBase
     public async Task<ActionResult<DashboardKpiDto>> GetKpis(CancellationToken cancellationToken) =>
         Ok(await _dashboardService.GetKpisAsync(cancellationToken));
 
+    /// <summary>Trips in progress and open disputes, for the top bar and the sidebar of the app shell (#81).</summary>
+    /// <response code="200">Both counts.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="403">The caller is a driver.</response>
+    [HttpGet("activity")]
+    [ProducesResponseType<DashboardActivityDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<DashboardActivityDto>> GetActivity(CancellationToken cancellationToken) =>
+        Ok(await _dashboardService.GetActivityAsync(cancellationToken));
+
     /// <summary>Fleet average score per week for the line chart (FR-26).</summary>
     /// <param name="weeks">How many weeks, ending with the current week (1-52, default 8).</param>
     /// <param name="cancellationToken">Cancels the request.</param>
