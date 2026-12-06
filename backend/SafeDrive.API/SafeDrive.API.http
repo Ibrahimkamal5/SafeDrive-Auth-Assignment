@@ -1002,4 +1002,50 @@ Content-Type: application/json
   "distanceKm": 10
 }
 
+### ===================== FR-13 Trip list, FR-14 Trip details (#17, #18) =====================
+
+### 139) Driver's own trips, newest first (expected 200, only driverId 4)
+GET {{SafeDrive.API_HostAddress}}/api/trips
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 140) Staff: completed trips scoring 50 - 100, best first (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/trips?status=Completed&minScore=50&maxScore=100&sortBy=score&sortDirection=desc&pageSize=5
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 141) Staff: one vehicle in a date range, longest first (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/trips?vehicleId=1&from=2026-01-01&to=2026-12-31&sortBy=distanceKm
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### 142) A driver asks for another driver's trips (expected 200, empty page)
+GET {{SafeDrive.API_HostAddress}}/api/trips?driverId=5
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 143) From after To (expected 400)
+GET {{SafeDrive.API_HostAddress}}/api/trips?from=2026-12-31&to=2026-01-01
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 144) MinScore above MaxScore (expected 400)
+GET {{SafeDrive.API_HostAddress}}/api/trips?minScore=80&maxScore=20
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 145) Invalid status and sort (expected 400 validation problem)
+GET {{SafeDrive.API_HostAddress}}/api/trips?status=Cancelled&sortBy=driver
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 146) Trip details with its events, as the driver (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}
+Authorization: Bearer {{loginDriver.response.body.$.token}}
+
+### 147) The same trip as a Safety Manager (expected 200)
+GET {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 148) Another driver opens it (expected 404, not 403)
+GET {{SafeDrive.API_HostAddress}}/api/trips/{{startTrip.response.body.$.id}}
+Authorization: Bearer {{loginDriver2.response.body.$.token}}
+
+### 149) Unknown trip (expected 404)
+GET {{SafeDrive.API_HostAddress}}/api/trips/999999
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
 ###

@@ -276,7 +276,7 @@ Rules (brief §3.3): the driver is always the signed-in user. An unknown vehicle
 only **one** trip In Progress: a second start returns **409**, and the partial unique index
 `UX_Trips_OneInProgressPerDriver` returns **409** too when two requests arrive at the same moment. The rules live
 in `TripService`. Six demo vehicles (`SD-1001` … `SD-3002`) are added on startup (`Seed/DemoVehicles.cs`) so a
-driver can start a trip on a fresh database. The trip list and details follow (FR-13, FR-14).
+driver can start a trip on a fresh database.
 
 ## Driving events (FR-11)
 
@@ -309,6 +309,21 @@ Medium ×2, High ×3); the lowest score is 0. Example with the seeded rules, one
 Medium Harsh braking (8 × 2 = 16): 100 − 46 = **54**. Dismissing an event (FR-21) recalculates the trip with the same
 service. After the trip is saved, the driver's 30-day score (FR-16) is recalculated in a fire-and-forget Hangfire
 job (FR-18, see "Score history" above).
+
+## Trip list and trip details (FR-13, FR-14)
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `GET /api/trips` | Everyone signed in | One page of trips (**200** `PagedResult<TripDto>`): a driver gets only their own, staff get all |
+| `GET /api/trips/{id}` | Everyone signed in | One trip with all its events, oldest first (**200** `TripDetailsDto`) |
+
+Filters (all optional, combined with AND): `driverId`, `vehicleId`, `from` / `to` (UTC days on the start time, both
+included), `minScore` / `maxScore` (0 - 100; only Completed trips have a score) and `status` (`InProgress`,
+`Completed`). Sort: `sortBy=startedAt` (default), `score` or `distanceKm`, `sortDirection=desc` (default) or `asc`;
+trips in progress go last when sorting by score or distance. `from` after `to` or `minScore` above `maxScore` is
+**400**. A driver who opens another driver's trip gets **404**. The list is projected straight into `TripDto` in
+`TripRepository.SearchAsync`, so the database counts the events instead of loading them; the details load every
+event with its reviewer's name.
 
 ### Driving simulator (`SafeDrive.Simulator`)
 
