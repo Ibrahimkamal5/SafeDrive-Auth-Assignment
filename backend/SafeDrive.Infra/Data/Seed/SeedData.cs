@@ -7,7 +7,7 @@ namespace SafeDrive.Infra.Data.Seed;
 /// <summary>
 /// Reference data the application needs on first run. It is part of the migrations (HasData),
 /// so every database has the same roles and score rules with the same ids.
-/// Demo data (users, vehicles, trips, events) is added by <see cref="DbInitializer"/> as features land.
+/// Demo data (users, vehicles, trips, events, coaching, score history) is added by <see cref="DbInitializer"/>.
 /// </summary>
 public static class SeedData
 {

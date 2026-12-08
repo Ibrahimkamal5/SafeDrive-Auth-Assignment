@@ -90,7 +90,19 @@ names; the e-mail shows the role. Password for all accounts: **`SafeDrive@123`**
 | Admin | `admin@safedrive.local` | Ashraf Awwad |
 | Safety Manager | `manager1@safedrive.local` | Anas Alnajjar |
 | Safety Manager | `manager2@safedrive.local` | Rasmi Ghanem |
-| Driver | `driver1@safedrive.local` | Ibrahim Kamal |
-| Driver | `driver2@safedrive.local` | Aya Al-Jayousi |
+| Driver | `driver1@safedrive.local` | Ibrahim Kamal (careful driving) |
+| Driver | `driver2@safedrive.local` | Aya Al-Jayousi (average driving) |
+| Driver | `driver3@safedrive.local` | Omar Khalil (risky driving) |
+| Driver | `driver4@safedrive.local` | Hala Saleh (careful driving) |
+| Driver | `driver5@safedrive.local` | Mahmoud Tarawneh (risky driving) |
+| Driver | `driver6@safedrive.local` | Lina Haddad (careful driving) |
+| Driver | `driver7@safedrive.local` | Yazan Ali (average driving) |
+| Driver | `driver8@safedrive.local` | Khaled Odeh (average driving) |
+| Driver | `driver9@safedrive.local` | Sara Nasser (careful driving) |
+| Driver | `driver10@safedrive.local` | Fadi Qasem (risky driving) |
 
-More drivers, vehicles, trips and events are added to the seed by each feature owner.
+The first start also adds eight vehicles and eight weeks of history for the ten drivers (brief §4): about 180
+completed trips with driving events, events already reviewed, disputes in every state (open, accepted, dismissed),
+coaching sessions (completed, missed, upcoming) and a daily score history, so the dashboard, the scorecards and the
+charts have data at once. The history is generated with a fixed random seed, so every database looks the same; it
+is added only once and never touches trips created later.

@@ -263,7 +263,7 @@ Missed by the `mark-missed-sessions` job (§6.2).
 `TripDto`: `{ id, driverId, driverName, vehicleId, plateNumber, startedAt, endedAt, distanceKm, score, status, eventCount }`.
 The driver is always the caller (`User.GetUserId()`). The partial unique index `UX_Trips_OneInProgressPerDriver`
 also returns **409** when two start requests arrive at the same moment. The `Location` header points to
-`GET /api/trips/{id}` (FR-14). Six demo vehicles (`SD-1001` … `SD-3002`) are seeded on startup.
+`GET /api/trips/{id}` (FR-14). Eight demo vehicles (`SD-1001` … `SD-3002`) are seeded on startup.
 
 ### Vehicle and driver lists (FR-09) — Anas
 
