@@ -299,7 +299,9 @@ that is already Completed is **400**. Trip score (FR-15) = max(0, 100 − Σ pen
 not Dismissed costs its type's points from the current score rules (FR-08, inactive rule = 0) times its severity
 (Low ×1, Medium ×2, High ×3); a trip with no events scores 100. The same `ScoringService` recalculates a completed
 trip when one of its events is dismissed (FR-21). After the save the driver's 30-day score is recalculated in a
-fire-and-forget background job (FR-18), so `GET /api/drivers/{id}/score` may show the new value a moment later.
+fire-and-forget background job (FR-18), so `GET /api/scorecard/{driverId}` (or `/api/scorecard/me`) may show the new
+value a moment later. When that recalculation moves the driver to High risk, the Safety Managers are notified at once
+(FR-24), the same way as by the nightly job.
 
 ### Trip list and trip details (FR-13, FR-14) — Anas
 
@@ -338,7 +340,7 @@ PostgreSQL database.
 | `recalculate-scores` | every night 02:00 | Recalculates every driver (FR-16, FR-17), then notifies each Safety Manager (in-app + email) about drivers who just became High |
 | `weekly-scorecard` | Sunday 08:00 | Emails each active driver their score, risk level, trips, distance and events of the last 7 days (dismissed events excluded) |
 | `mark-missed-sessions` | every night 02:30 | Coaching sessions still Scheduled 24 hours after their time → Missed, and the driver is notified (FR-23) |
-| driver score (fire-and-forget) | when an event is dismissed | Recalculates that driver's 30-day score in the background (FR-21) |
+| driver score (fire-and-forget) | when a trip ends or an event is dismissed | Recalculates that driver's 30-day score in the background (FR-18, FR-21) and notifies the Safety Managers if the driver just became High |
 
 ### Dashboard, scorecard and export (FR-25 to FR-28) — Rasmi
 
@@ -386,7 +388,7 @@ the saved notification.
 | Dispute decided (accepted or dismissed) | the driver | `/events/{id}` |
 | Coaching session scheduled or rescheduled | the driver | `/coaching-sessions` |
 | Coaching session marked Missed by the nightly job | the driver | `/coaching-sessions/{id}` |
-| Driver became High risk (nightly job) | every active Safety Manager | `/drivers/{id}` |
+| Driver became High risk (nightly job, or the recalculation after a trip ends or an event is dismissed) | every active Safety Manager | `/drivers/{id}` |
 
 ### Live monitoring (FR-19) — Ashraf
 

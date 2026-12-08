@@ -380,7 +380,7 @@ Hangfire runs inside the API and keeps its jobs in the `hangfire` schema of the 
 | `recalculate-scores` | every night 02:00 | Recalculates every driver's 30-day score and risk level, then notifies each Safety Manager (in-app and email) about drivers who just became **High** |
 | `weekly-scorecard` | Sunday 08:00 | Emails each active driver their score, risk level, trips, distance and events of the last 7 days |
 | `mark-missed-sessions` | every night 02:30 | Coaching sessions still Scheduled 24 hours after their time become **Missed**; the driver is notified |
-| driver score | right after a dispute is dismissed | Fire-and-forget recalculation of that driver's 30-day score |
+| driver score | right after a trip ends or a dispute is dismissed | Fire-and-forget recalculation of that driver's 30-day score; notifies the Safety Managers at once if the driver just became **High** |
 
 Times use the `Jobs` section of `appsettings.json` (cron, time zone `Asia/Amman`).
 
