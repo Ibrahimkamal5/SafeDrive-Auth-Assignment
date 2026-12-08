@@ -89,15 +89,7 @@ try
     Console.WriteLine($"Sent {sent} event(s), drove {distanceKm} km.");
 
     var ended = await api.EndTripAsync(trip.Id, distanceKm, CancellationToken.None);
-    if (ended is null)
-    {
-        Console.WriteLine($"Trip #{trip.Id} is still In Progress: the API cannot end trips yet (FR-12).");
-        Console.WriteLine("Run the simulator again to add more events to the same trip.");
-    }
-    else
-    {
-        Console.WriteLine($"Trip #{ended.Id} ended: {ended.Status}, score {ended.Score?.ToString("0.##", CultureInfo.InvariantCulture) ?? "-"}.");
-    }
+    Console.WriteLine($"Trip #{ended.Id} ended: {ended.Status}, score {ended.Score?.ToString("0.##", CultureInfo.InvariantCulture) ?? "-"}.");
 
     return 0;
 }
