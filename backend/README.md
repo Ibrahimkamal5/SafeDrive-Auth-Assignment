@@ -70,7 +70,8 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
    Secrets stay on your machine (the project has a shared `UserSecretsId`), never in `appsettings.json`.
 4. Set `SafeDrive.API` as the startup project, choose the `https` profile and press **F5**.
    On startup the API applies all pending migrations, so the `safedrive` database and its tables are
-   created automatically together with the reference data (3 roles, 5 score rules) and the demo accounts.
+   created automatically together with the reference data (3 roles, 5 score rules), the demo accounts and
+   eight weeks of demo history (trips, events, disputes, coaching sessions, score history; see the main README).
 5. The browser opens **Swagger UI** at `https://localhost:7001/swagger`
    (OpenAPI document: `/openapi/v1.json`). To call protected endpoints, log in, copy the token,
    click **Authorize** and paste it — Swagger then sends `Authorization: Bearer <token>` on every request.
