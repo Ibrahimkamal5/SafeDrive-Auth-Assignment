@@ -13,7 +13,7 @@ watch driving events live, drivers can dispute wrong events, and high-risk drive
 | Backend | ASP.NET Core Web API, EF Core + Npgsql, JWT |
 | Frontend | Angular, Reactive Forms, interceptors, route guards |
 | Database | PostgreSQL |
-| Libraries | SignalR, Hangfire (PostgreSql), Leaflet + OpenStreetMap, QuestPDF, ClosedXML, ng2-charts, MailKit |
+| Libraries | SignalR, Hangfire (PostgreSql), Leaflet + OpenStreetMap, QuestPDF, ClosedXML, ng2-charts, SMTP email (System.Net.Mail) |
 | API docs | Swagger / OpenAPI with JWT Authorize |
 
 ## Repository structure
@@ -108,3 +108,23 @@ completed trips with driving events, events already reviewed, disputes in every 
 coaching sessions (completed, missed, upcoming) and a daily score history, so the dashboard, the scorecards and the
 charts have data at once. The history is generated with a fixed random seed, so every database looks the same; it
 is added only once and never touches trips created later.
+
+
+## Database design (ERD)
+
+Generated with the pgAdmin ERD Tool from the `public` schema of the running database (EF Core migrations),
+so it shows exactly the tables the API uses. Hangfire keeps its own tables in the separate `hangfire` schema.
+Table descriptions and the reference SQL scripts: [`database/README.md`](database/README.md).
+
+![SafeDrive ERD](docs/erd.png)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Home page](docs/screenshots/01-home.png) **Home page:** what SafeDrive does and the API status | ![Sign in](docs/screenshots/02-login.png) **Sign in:** one form for every role (FR-03) |
+| ![Live monitoring](docs/screenshots/03-live-monitoring.png) **Live monitoring:** events arrive over SignalR, high severity highlighted (FR-19) | ![Live monitoring, dark mode](docs/screenshots/04-live-monitoring-dark.png) **Dark mode:** the same page with the dark theme |
+| ![Search](docs/screenshots/05-search.png) **Top-bar search:** drivers, trips and vehicles in one box | ![UI kit](docs/screenshots/06-ui-kit.png) **UI kit:** the shared components every page is built from |
+| ![Swagger UI](docs/screenshots/07-swagger.png) **Swagger UI:** every endpoint, with the JWT Authorize button | ![Hangfire](docs/screenshots/08-hangfire.png) **Hangfire:** the recurring jobs (Admin only) |
+
+Each feature owner adds screenshots of their pages to `docs/screenshots/` as the screens are finished.
