@@ -48,53 +48,13 @@ public sealed class ScheduledJobService : IScheduledJobService
         var results = await _driverScores.RecalculateAllDriversAsync(
             cancellationToken);
 
-        var turnedHigh = results
-            .Where(r => r.BecameHighRisk)
-            .ToList();
-
-        if (turnedHigh.Count == 0)
-        {
-            return new ScoreJobResult(results.Count, 0, 0, 0, 0);
-        }
-
-        // Only active drivers are reported; a deactivated account no longer drives.
-        var names = await _repository.GetActiveDriverNamesAsync(
-            turnedHigh.Select(r => r.DriverId),
-            cancellationToken);
-
-        var flagged = turnedHigh
-            .Where(r => names.ContainsKey(r.DriverId))
-            .ToList();
-
-        if (flagged.Count == 0)
-        {
-            return new ScoreJobResult(results.Count, 0, 0, 0, 0);
-        }
-
-        var notificationsCreated = 0;
-        var emailsSent = 0;
-        var emailsFailed = 0;
-
-        foreach (var driver in flagged)
-        {
-            var dispatch = await _notifications.NotifyRoleAsync(
-                RoleNames.SafetyManager,
-                "Driver at high risk",
-                $"{names[driver.DriverId]}'s 30-day score dropped to {FormatScore(driver.Score)}. Consider scheduling a coaching session.",
-                $"/drivers/{driver.DriverId}",
-                cancellationToken);
-
-            notificationsCreated += dispatch.NotificationsCreated;
-            emailsSent += dispatch.EmailsSent;
-            emailsFailed += dispatch.EmailsFailed;
-        }
-
+        var flag = await FlagHighRiskAsync(results, cancellationToken);
         return new ScoreJobResult(
             results.Count,
-            flagged.Count,
-            notificationsCreated,
-            emailsSent,
-            emailsFailed);
+            flag.Flagged,
+            flag.NotificationsCreated,
+            flag.EmailsSent,
+            flag.EmailsFailed);
     }
 
     public async Task<EmailJobResult> SendWeeklyScorecardsAsync(CancellationToken cancellationToken = default)
@@ -158,9 +118,10 @@ public sealed class ScheduledJobService : IScheduledJobService
         int driverId,
         CancellationToken cancellationToken = default)
     {
+        DriverScoreDto result;
         try
         {
-            return await _driverScores.RecalculateDriverAsync(
+            result = await _driverScores.RecalculateDriverAsync(
                 driverId,
                 cancellationToken);
         }
@@ -168,6 +129,63 @@ public sealed class ScheduledJobService : IScheduledJobService
         {
             return null;   // the account was removed after the job was queued: nothing to do
         }
+
+        // FR-24: a driver can turn High risk right after a trip ends or an event is dismissed. The nightly job
+        // would then see the driver as High already and stay silent, so the managers are told here.
+        await FlagHighRiskAsync([result], cancellationToken);
+        return result;
+    }
+
+    /// <summary>
+    /// "Flag high-risk drivers" (brief §6.2): notifies every Safety Manager (in-app + email) about each active
+    /// driver whose risk level has just become High.
+    /// </summary>
+    private async Task<HighRiskFlagResult> FlagHighRiskAsync(
+        IEnumerable<DriverScoreDto> results,
+        CancellationToken cancellationToken)
+    {
+        var turnedHigh = results
+            .Where(r => r.BecameHighRisk)
+            .ToList();
+
+        if (turnedHigh.Count == 0)
+        {
+            return HighRiskFlagResult.None;
+        }
+
+        // Only active drivers are reported; a deactivated account no longer drives.
+        var names = await _repository.GetActiveDriverNamesAsync(
+            turnedHigh.Select(r => r.DriverId),
+            cancellationToken);
+
+        var flagged = turnedHigh
+            .Where(r => names.ContainsKey(r.DriverId))
+            .ToList();
+
+        var notificationsCreated = 0;
+        var emailsSent = 0;
+        var emailsFailed = 0;
+
+        foreach (var driver in flagged)
+        {
+            var dispatch = await _notifications.NotifyRoleAsync(
+                RoleNames.SafetyManager,
+                "Driver at high risk",
+                $"{names[driver.DriverId]}'s 30-day score dropped to {FormatScore(driver.Score)}. Consider scheduling a coaching session.",
+                $"/drivers/{driver.DriverId}",
+                cancellationToken);
+
+            notificationsCreated += dispatch.NotificationsCreated;
+            emailsSent += dispatch.EmailsSent;
+            emailsFailed += dispatch.EmailsFailed;
+        }
+
+        return new HighRiskFlagResult(flagged.Count, notificationsCreated, emailsSent, emailsFailed);
+    }
+
+    private sealed record HighRiskFlagResult(int Flagged, int NotificationsCreated, int EmailsSent, int EmailsFailed)
+    {
+        public static HighRiskFlagResult None { get; } = new(0, 0, 0, 0);
     }
 
     // ---------------------------------------------------------------- helpers

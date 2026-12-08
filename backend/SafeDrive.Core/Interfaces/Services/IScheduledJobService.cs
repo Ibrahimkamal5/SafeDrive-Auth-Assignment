@@ -18,6 +18,10 @@ public interface IScheduledJobService
     /// <summary>Marks Scheduled coaching sessions more than <see cref="SafeDrive.Core.Jobs.ScheduledJobService.MissedSessionGrace"/> past their time as Missed (FR-23).</summary>
     Task<int> MarkOverdueSessionsMissedAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Recalculates one driver. Returns null when the driver no longer exists (the job then ends without retrying).</summary>
+    /// <summary>
+    /// Recalculates one driver (queued when a trip ends or an event is dismissed, FR-18) and notifies the Safety
+    /// Managers when the driver has just become High risk (FR-24). Returns null when the driver no longer exists
+    /// (the job then ends without retrying).
+    /// </summary>
     Task<DriverScoreDto?> RecalculateDriverAsync(int driverId, CancellationToken cancellationToken = default);
 }
