@@ -23,7 +23,9 @@ safedrive-04/
 ├── backend/        ASP.NET Core Web API — open backend/SafeDrive04.slnx in Visual Studio
 │   ├── SafeDrive.Core/     entities, DTOs, interfaces, services (business rules)
 │   ├── SafeDrive.Infra/    EF Core DbContext, repositories, email, storage, security, reports
-│   └── SafeDrive.API/      controllers, SignalR hub, middleware, DI wiring
+│   ├── SafeDrive.API/      controllers, SignalR hub, middleware, DI wiring
+│   ├── SafeDrive.Simulator/ console app that drives a trip through the API
+│   └── SafeDrive.Tests/    xUnit unit tests for the business rules
 ├── database/       PostgreSQL reference design: schema scripts, ERD, table descriptions
 ├── frontend/       Angular 22 app — open in VS Code, run with npm start
 └── docs/           brief, plan, presentation, erd.png, screenshots/

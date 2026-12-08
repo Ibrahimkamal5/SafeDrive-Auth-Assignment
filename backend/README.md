@@ -26,18 +26,20 @@ backend/
 ├── SafeDrive.Infra/          references Core only                    (REPOSITORY LAYER)
 │   ├── Data/                     AppDbContext, Configurations/ (Fluent API), Seed/
 │   ├── Repositories/             EF Core implementations of the Core repository interfaces
-│   └── External/                 Email (MailKit), Storage (files), Security (JWT, hashing), Reports (Excel, PDF)
+│   └── External/                 Email (SMTP / .eml pickup), Storage (files), Security (JWT, hashing), Reports (Excel, PDF)
 │
-└── SafeDrive.API/            references Core + Infra                 (API LAYER)
+├── SafeDrive.API/            references Core + Infra                 (API LAYER)
     ├── Controllers/              HTTP endpoints, [Authorize(Roles = ...)]
     ├── Hubs/                     SafetyHub (SignalR)
     ├── Middleware/               global exception handler -> ProblemDetails
     ├── Extensions/               Dependency Injection wiring, Swagger, JWT
     ├── Filters/                  Hangfire dashboard: Admin only
-    └── wwwroot/uploads/          uploaded photos (content not committed)
+│   └── wwwroot/uploads/          uploaded photos (content not committed)
+│
+├── SafeDrive.Simulator/      console app that drives a trip through the API (brief §6.1)
+│
+└── SafeDrive.Tests/          xUnit unit tests for the business rules in Core (no database)
 ```
-
-The driving simulator console app (`SafeDrive.Simulator`) is added later under issue #15.
 
 **Request flow:** `Client → Controller → IService (Core) → IRepository (Core) → Repository (Infra) → PostgreSQL`
 
@@ -75,6 +77,25 @@ The driving simulator console app (`SafeDrive.Simulator`) is added later under i
 5. The browser opens **Swagger UI** at `https://localhost:7001/swagger`
    (OpenAPI document: `/openapi/v1.json`). To call protected endpoints, log in, copy the token,
    click **Authorize** and paste it — Swagger then sends `Authorization: Bearer <token>` on every request.
+
+## Unit tests
+
+`SafeDrive.Tests` covers the business rules that need no database: trip score (FR-15), distance-weighted
+driver score and rounding (FR-16), risk levels and their boundaries (FR-17), Sunday-based weeks for the charts
+(FR-25) and the High-risk notifications of the background jobs (FR-24). Run them from Visual Studio's Test
+Explorer or with:
+
+```
+cd backend
+dotnet test SafeDrive04.slnx
+```
+
+## Cross-origin requests (CORS)
+
+In development the Angular dev server proxies `/api`, `/hubs` and `/uploads` to the API, so the browser sees a single
+origin. When the frontend is hosted on another origin, list it under `Cors:AllowedOrigins` (default:
+`http://localhost:4200`); every other origin is refused. Credentials are allowed for SignalR, and
+`Content-Disposition` is exposed so report downloads keep their file name.
 
 ## Authentication (JWT)
 

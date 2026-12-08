@@ -79,20 +79,13 @@ public sealed class SafeDriveApiClient : IDisposable
             ?? throw new SimulatorException("The API returned an empty event.");
     }
 
-    /// <summary>
-    /// <c>POST /api/trips/{id}/end</c> (FR-12). Returns null when the API does not have the endpoint yet
-    /// (404 or 405), so the simulator can still finish cleanly.
-    /// </summary>
-    public async Task<Trip?> EndTripAsync(int tripId, decimal distanceKm, CancellationToken ct)
+    /// <summary><c>POST /api/trips/{id}/end</c> (FR-12): ends the trip with the distance driven and returns its score.</summary>
+    public async Task<Trip> EndTripAsync(int tripId, decimal distanceKm, CancellationToken ct)
     {
         using var response = await _http.PostAsJsonAsync($"api/trips/{tripId}/end", new { distanceKm }, Json, ct);
-
-        // A route the API does not have answers with an empty body; a real "trip not found" carries ProblemDetails.
-        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed
-            && (await response.Content.ReadAsStringAsync(ct)).Length == 0)
-            return null;
         await EnsureSuccessAsync(response, "Ending the trip", ct);
-        return await response.Content.ReadFromJsonAsync<Trip>(Json, ct);
+        return await response.Content.ReadFromJsonAsync<Trip>(Json, ct)
+            ?? throw new SimulatorException("The API returned an empty trip.");
     }
 
     public void Dispose() => _http.Dispose();
