@@ -1,3 +1,4 @@
+using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.DTOs.Trips;
 
@@ -28,4 +29,17 @@ public interface ITripService
     /// does not exist or belongs to another driver, and <c>BadRequestException</c> (400) when it is not In Progress.
     /// </summary>
     Task<TripDto> EndAsync(int driverId, int tripId, EndTripRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// FR-13: one page of trips. <paramref name="onlyForDriverId"/> is the caller's id when the caller is a driver
+    /// (own trips only) and null for Admins and Safety Managers (all trips). Throws <c>BadRequestException</c> (400)
+    /// when From is after To or MinScore is above MaxScore.
+    /// </summary>
+    Task<PagedResult<TripDto>> SearchAsync(TripQuery query, int? onlyForDriverId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// FR-14: one trip with all its events. Throws <c>NotFoundException</c> (404) when the trip does not exist or,
+    /// for a driver (<paramref name="onlyForDriverId"/> set), belongs to another driver.
+    /// </summary>
+    Task<TripDetailsDto> GetDetailsAsync(int tripId, int? onlyForDriverId, CancellationToken cancellationToken = default);
 }

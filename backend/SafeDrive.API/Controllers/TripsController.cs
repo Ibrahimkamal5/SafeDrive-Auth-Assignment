@@ -10,7 +10,8 @@ namespace SafeDrive.API.Controllers;
 
 /// <summary>
 /// Trips. A driver starts a trip in a vehicle (FR-10), reads the trip that is In Progress, sends driving events
-/// (FR-11) and ends the trip (FR-12). The trip list (FR-13) and trip details (FR-14) are added here next.
+/// (FR-11) and ends the trip (FR-12). Everyone signed in reads the trip list (FR-13) and trip details (FR-14):
+/// a driver only their own trips, Admins and Safety Managers every trip.
 /// </summary>
 [ApiController]
 [Route("api/trips")]
@@ -24,6 +25,31 @@ public sealed class TripsController : ControllerBase
     {
         _tripService = tripService;
     }
+
+    /// <summary>
+    /// One page of trips (FR-13): filter by driver, vehicle, start date, score and status; sort by start time,
+    /// score or distance. A driver gets only their own trips; Admins and Safety Managers get every trip.
+    /// </summary>
+    /// <response code="200">The page of trips, newest first by default.</response>
+    /// <response code="400">Invalid paging, filter or sort value, From after To, or MinScore above MaxScore.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    [HttpGet]
+    [ProducesResponseType<PagedResult<TripDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<PagedResult<TripDto>>> Search([FromQuery] TripQuery query, CancellationToken cancellationToken) =>
+        Ok(await _tripService.SearchAsync(query, OnlyForDriverId(), cancellationToken));
+
+    /// <summary>One trip with all its events, oldest first, for the event list and the map (FR-14).</summary>
+    /// <response code="200">The trip and its events (dismissed events included, with their review status).</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="404">No trip with this id, or another driver's trip when the caller is a driver.</response>
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<TripDetailsDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TripDetailsDto>> GetDetails(int id, CancellationToken cancellationToken) =>
+        Ok(await _tripService.GetDetailsAsync(id, OnlyForDriverId(), cancellationToken));
 
     /// <summary>Starts a trip In Progress for the signed-in driver in the chosen vehicle (FR-10).</summary>
     /// <response code="201">The new trip (status InProgress); the Location header points to it.</response>
@@ -44,7 +70,7 @@ public sealed class TripsController : ControllerBase
     {
         var trip = await _tripService.StartAsync(User.GetUserId(), request, cancellationToken);
 
-        // GET /api/trips/{id} (trip details) arrives with FR-14 (#18).
+        // The Location header points to the trip details (FR-14).
         return Created($"/api/trips/{trip.Id}", trip);
     }
 
@@ -82,7 +108,7 @@ public sealed class TripsController : ControllerBase
     {
         var drivingEvent = await _tripService.AddEventAsync(User.GetUserId(), id, request, cancellationToken);
 
-        // There is no single-event endpoint yet; the events are read with the trip details (FR-14).
+        // There is no single-event endpoint; the events are read with the trip details (FR-14).
         return StatusCode(StatusCodes.Status201Created, drivingEvent);
     }
 
@@ -105,4 +131,7 @@ public sealed class TripsController : ControllerBase
         var trip = await _tripService.EndAsync(User.GetUserId(), id, request, cancellationToken);
         return Ok(trip);
     }
+
+    /// <summary>A driver sees only their own trips (the caller's id); Admins and Safety Managers see all (null).</summary>
+    private int? OnlyForDriverId() => User.IsInRole(RoleNames.Driver) ? User.GetUserId() : null;
 }

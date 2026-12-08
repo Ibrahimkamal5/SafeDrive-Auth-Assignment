@@ -33,7 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICoachingSessionService, CoachingSessionService>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobService, ScheduledJobService>(); // #23 background jobs
         services.AddScoped<IDriverService, DriverService>();            // #12 FR-09
-        services.AddScoped<ITripService, TripService>();                // #13 FR-10, #16 FR-12
+        services.AddScoped<ITripService, TripService>();                // #13 FR-10, #16 FR-12, #17 FR-13, #18 FR-14
         services.AddScoped<IScoringService, ScoringService>();          // #19 FR-15
         services.AddScoped<IDashboardService, DashboardService>();      // #30 FR-25, #31 FR-26
         services.AddScoped<IScorecardService, ScorecardService>();      // #32 FR-27, #33 FR-28

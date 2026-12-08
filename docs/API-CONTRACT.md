@@ -262,8 +262,8 @@ Missed by the `mark-missed-sessions` job (§6.2).
 
 `TripDto`: `{ id, driverId, driverName, vehicleId, plateNumber, startedAt, endedAt, distanceKm, score, status, eventCount }`.
 The driver is always the caller (`User.GetUserId()`). The partial unique index `UX_Trips_OneInProgressPerDriver`
-also returns **409** when two start requests arrive at the same moment. `GET /api/trips/{id}` (the `Location`
-target) arrives with FR-14. Six demo vehicles (`SD-1001` … `SD-3002`) are seeded on startup.
+also returns **409** when two start requests arrive at the same moment. The `Location` header points to
+`GET /api/trips/{id}` (FR-14). Six demo vehicles (`SD-1001` … `SD-3002`) are seeded on startup.
 
 ### Vehicle and driver lists (FR-09) — Anas
 
@@ -300,6 +300,21 @@ not Dismissed costs its type's points from the current score rules (FR-08, inact
 (Low ×1, Medium ×2, High ×3); a trip with no events scores 100. The same `ScoringService` recalculates a completed
 trip when one of its events is dismissed (FR-21). After the save the driver's 30-day score is recalculated in a
 fire-and-forget background job (FR-18), so `GET /api/drivers/{id}/score` may show the new value a moment later.
+
+### Trip list and trip details (FR-13, FR-14) — Anas
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/trips` | Driver: own · Staff: all | `driverId, vehicleId, from, to, minScore, maxScore, status (InProgress, Completed), sortBy (startedAt, score, distanceKm), sortDirection, page, pageSize` | 200 `PagedResult<TripDto>` | 400 |
+| GET | `/api/trips/{id}` | Driver: own · Staff | | 200 `TripDetailsDto` | 404 |
+
+`from` / `to` are UTC days (`yyyy-MM-dd`) on `startedAt`, both included; `from` after `to` is **400**.
+`minScore` / `maxScore` are 0 - 100 and both included; `minScore` above `maxScore` is **400**; a score filter only
+finds Completed trips. Default sort: `startedAt desc` (newest first); `sortDirection` defaults to `desc`. Sorting by
+`score` or `distanceKm` lists trips in progress last in both directions. A driver's list always holds only their own
+trips (a `driverId` of someone else gives an empty page). `TripDetailsDto`: every `TripDto` field + `events:
+DrivingEventDto[]`, oldest first, dismissed events included with their `reviewStatus`. Another driver's trip is
+**404**, not 403.
 
 ### Background jobs (§6.2) — Ashraf
 
@@ -413,23 +428,9 @@ driver name or plate (newest first); vehicles on plate or model. A driver gets e
 
 Implemented: see section 2, "Vehicle and driver lists (FR-09)".
 
-### 3.2 Trips and driving events (FR-11 to FR-14) — Anas
+### 3.2 Trips and driving events (FR-10 to FR-15) — Anas
 
-Starting a trip (FR-10), sending driving events (FR-11) and ending a trip with its score (FR-12, FR-15) are
-implemented (section 2). Still planned:
-
-| Method | Route | Who | Body / query | Success | Errors |
-|---|---|---|---|---|---|
-| GET | `/api/trips` | Driver: own · Staff: all | `driverId, vehicleId, from, to, minScore, maxScore, status, sortBy (startedAt, score, distanceKm), sortDirection, page, pageSize` | 200 `PagedResult<TripDto>` | 400 |
-| GET | `/api/trips/{id}` | Driver: own · Staff | | 200 `TripDetailsDto` | 404 |
-
-`TripDto`: `{ id, driverId, driverName, vehicleId, plateNumber, startedAt, endedAt, distanceKm, score, status, eventCount }`.
-`TripDetailsDto`: `TripDto` + `events: DrivingEventDto[]` (for the list and the map markers).
-`DrivingEventDto`: `{ id, tripId, type, severity, speedKmh, latitude, longitude, occurredAt, reviewStatus,
-disputeReason, reviewNote, reviewedByName, reviewedAt }`.
-
-Rules: `occurredAt` must be within the trip (not before `startedAt`, not in the future); latitude -90 to 90,
-longitude -180 to 180; speed 0 - 300. Saving an event pushes it to the live screen (FR-19, section 2).
+Implemented: see section 2 (start a trip, driving events, end a trip and the trip score, trip list and details).
 
 ### 3.3 Driver score and risk level (FR-16, FR-17) — Ibrahim
 
