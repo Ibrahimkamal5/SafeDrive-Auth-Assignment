@@ -29,6 +29,7 @@ public static class DbInitializer
 
         await SeedDemoAccountsAsync(db, passwordHasher, logger, cancellationToken);
         await SeedDemoVehiclesAsync(db, logger, cancellationToken);
+        await DemoHistory.SeedAsync(db, logger, cancellationToken);   // trips, events, disputes, coaching, scores
     }
 
     /// <summary>
