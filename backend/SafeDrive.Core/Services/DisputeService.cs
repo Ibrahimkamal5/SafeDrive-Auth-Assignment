@@ -27,18 +27,18 @@ public sealed class DisputeService : IDisputeService
     private static readonly TimeSpan DisputeWindow = TimeSpan.FromDays(7);
 
     private readonly IDrivingEventRepository _events;
-    private readonly IScoreRuleService _scoreRules;
+    private readonly IScoringService _scoring;
     private readonly IBackgroundJobQueue _jobs;
     private readonly INotificationService _notifications;
 
     public DisputeService(
         IDrivingEventRepository events,
-        IScoreRuleService scoreRules,
+        IScoringService scoring,
         IBackgroundJobQueue jobs,
         INotificationService notifications)
     {
         _events = events;
-        _scoreRules = scoreRules;
+        _scoring = scoring;
         _jobs = jobs;
         _notifications = notifications;
     }
@@ -186,7 +186,7 @@ public sealed class DisputeService : IDisputeService
 
         if (trip.Status == TripStatus.Completed)
         {
-            trip.Score = await CalculateTripScoreAsync(trip, cancellationToken);
+            trip.Score = await _scoring.CalculateTripScoreAsync(trip.Events, cancellationToken);
         }
 
         await _events.SaveChangesAsync(cancellationToken);
@@ -207,23 +207,6 @@ public sealed class DisputeService : IDisputeService
         return DrivingEventDto.From(
             drivingEvent,
             await _events.GetUserFullNameAsync(reviewerId, cancellationToken));
-    }
-
-    /// <summary>
-    /// FR-15: max(0, 100 - penalty points of the non-dismissed events);
-    /// severity multiplies the points.
-    /// </summary>
-    private async Task<decimal> CalculateTripScoreAsync(
-        Trip trip,
-        CancellationToken cancellationToken)
-    {
-        var penalties = await _scoreRules.GetPenaltyTableAsync(cancellationToken);
-
-        var totalPenalty = trip.Events
-            .Where(e => e.ReviewStatus != ReviewStatus.Dismissed)
-            .Sum(e => penalties[e.Type] * (int)e.Severity);
-
-        return Math.Max(0, 100 - totalPenalty);
     }
 
     private async Task<DrivingEvent> GetDisputedEventAsync(

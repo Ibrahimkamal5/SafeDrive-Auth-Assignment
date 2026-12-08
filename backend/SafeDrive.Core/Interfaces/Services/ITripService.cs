@@ -21,4 +21,11 @@ public interface ITripService
     /// In Progress or the event time lies outside the trip.
     /// </summary>
     Task<DrivingEventDto> AddEventAsync(int driverId, int tripId, AddDrivingEventRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// FR-12: ends the driver's own trip with the distance driven. The trip becomes Completed, gets its score
+    /// (FR-15) and the driver's score is recalculated (FR-18). Throws <c>NotFoundException</c> (404) when the trip
+    /// does not exist or belongs to another driver, and <c>BadRequestException</c> (400) when it is not In Progress.
+    /// </summary>
+    Task<TripDto> EndAsync(int driverId, int tripId, EndTripRequest request, CancellationToken cancellationToken = default);
 }

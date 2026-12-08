@@ -33,14 +33,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICoachingSessionService, CoachingSessionService>(); // #27 FR-22, #28 FR-23
         services.AddScoped<IScheduledJobService, ScheduledJobService>(); // #23 background jobs
         services.AddScoped<IDriverService, DriverService>();            // #12 FR-09
-        services.AddScoped<ITripService, TripService>();                // #13 FR-10
+        services.AddScoped<ITripService, TripService>();                // #13 FR-10, #16 FR-12
+        services.AddScoped<IScoringService, ScoringService>();          // #19 FR-15
         services.AddScoped<IDashboardService, DashboardService>();      // #30 FR-25, #31 FR-26
         services.AddScoped<IScorecardService, ScorecardService>();      // #32 FR-27, #33 FR-28
         services.AddScoped<INotificationService, NotificationService>(); // #29 FR-24
         services.AddScoped<ISearchService, SearchService>();            // #81 top-bar search
 
-        // Each ticket owner registers their services here as features land, for example:
-        // services.AddScoped<IScoringService, ScoringService>();    // #19 FR-15
         return services;
     }
 

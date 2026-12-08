@@ -288,6 +288,19 @@ The trip page reads `GET /api/vehicles?pageSize=100`.
 clock (device clocks drift). Another driver's trip is **404**, not 403. No `Location` header: events are read with
 the trip details (FR-14). Every saved event is pushed at once to the live monitoring hub (FR-19, below).
 
+### End a trip and the trip score (FR-12, FR-15) — Anas
+
+| Method | Route | Who | Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/trips/{id}/end` | Driver (own trip) | `{ distanceKm }` | 200 `TripDto` (Completed, with `endedAt`, `distanceKm`, `score`) | 400 invalid distance / trip not in progress, 404 trip |
+
+`distanceKm` is required, 0 - 10000, kept with 2 decimals. Another driver's trip is **404**, not 403; ending a trip
+that is already Completed is **400**. Trip score (FR-15) = max(0, 100 − Σ penalty points), where each event that is
+not Dismissed costs its type's points from the current score rules (FR-08, inactive rule = 0) times its severity
+(Low ×1, Medium ×2, High ×3); a trip with no events scores 100. The same `ScoringService` recalculates a completed
+trip when one of its events is dismissed (FR-21). After the save the driver's 30-day score is recalculated in a
+fire-and-forget background job (FR-18), so `GET /api/drivers/{id}/score` may show the new value a moment later.
+
 ### Background jobs (§6.2) — Ashraf
 
 | Method | Route | Who | Body | Success | Errors |
@@ -402,11 +415,11 @@ Implemented: see section 2, "Vehicle and driver lists (FR-09)".
 
 ### 3.2 Trips and driving events (FR-11 to FR-14) — Anas
 
-Starting a trip and reading the current trip (FR-10) and sending driving events (FR-11) are implemented (section 2). Still planned:
+Starting a trip (FR-10), sending driving events (FR-11) and ending a trip with its score (FR-12, FR-15) are
+implemented (section 2). Still planned:
 
 | Method | Route | Who | Body / query | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/api/trips/{id}/end` | Driver (own trip) | `{ distanceKm }` | 200 `TripDto` with `score` | 400 not in progress, 404 |
 | GET | `/api/trips` | Driver: own · Staff: all | `driverId, vehicleId, from, to, minScore, maxScore, status, sortBy (startedAt, score, distanceKm), sortDirection, page, pageSize` | 200 `PagedResult<TripDto>` | 400 |
 | GET | `/api/trips/{id}` | Driver: own · Staff | | 200 `TripDetailsDto` | 404 |
 
@@ -416,8 +429,7 @@ Starting a trip and reading the current trip (FR-10) and sending driving events 
 disputeReason, reviewNote, reviewedByName, reviewedAt }`.
 
 Rules: `occurredAt` must be within the trip (not before `startedAt`, not in the future); latitude -90 to 90,
-longitude -180 to 180; speed 0 - 300. Saving an event pushes it to the live screen (FR-19, section 2). Ending a trip
-calculates the trip score (FR-15) and triggers the driver recalculation (FR-18).
+longitude -180 to 180; speed 0 - 300. Saving an event pushes it to the live screen (FR-19, section 2).
 
 ### 3.3 Driver score and risk level (FR-16, FR-17) — Ibrahim
 

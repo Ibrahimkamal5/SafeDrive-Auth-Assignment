@@ -6,6 +6,7 @@ using SafeDrive.Core.DTOs.Trips;
 using SafeDrive.Core.Entities;
 using SafeDrive.Core.Enums;
 using SafeDrive.Core.Exceptions;
+using SafeDrive.Core.Interfaces.External;
 using SafeDrive.Core.Interfaces.Repositories;
 using SafeDrive.Core.Interfaces.Services;
 
@@ -18,23 +19,31 @@ namespace SafeDrive.Core.Services;
 /// (the unique violation becomes 409 in <c>GlobalExceptionHandler</c>).
 /// FR-11 / FR-19: every saved driving event is also pushed to the live monitoring screen, and a high-severity
 /// event notifies every Safety Manager (FR-24, in-app + email).
+/// FR-12: the driver ends the trip with the distance driven; the trip is scored (FR-15) and the driver's
+/// 30-day score is recalculated in a background job (FR-18).
 /// </summary>
 public sealed class TripService : ITripService
 {
     private readonly ITripRepository _trips;
     private readonly ILiveEventPublisher _liveEvents;
     private readonly INotificationService _notifications;
+    private readonly IScoringService _scoring;
+    private readonly IBackgroundJobQueue _jobs;
     private readonly ILogger<TripService> _logger;
 
     public TripService(
         ITripRepository trips,
         ILiveEventPublisher liveEvents,
         INotificationService notifications,
+        IScoringService scoring,
+        IBackgroundJobQueue jobs,
         ILogger<TripService> logger)
     {
         _trips = trips;
         _liveEvents = liveEvents;
         _notifications = notifications;
+        _scoring = scoring;
+        _jobs = jobs;
         _logger = logger;
     }
 
@@ -114,6 +123,33 @@ public sealed class TripService : ITripService
         // Set after saving, so EF does not try to insert the (untracked) trip as well; the DTO reads its DriverId.
         drivingEvent.Trip = trip;
         return DrivingEventDto.From(drivingEvent);
+    }
+
+    public async Task<TripDto> EndAsync(int driverId, int tripId, EndTripRequest request, CancellationToken cancellationToken = default)
+    {
+        // Another driver's trip is a 404, not a 403, the same as for events.
+        var trip = await _trips.GetForUpdateAsync(tripId, cancellationToken);
+        if (trip is null || trip.DriverId != driverId)
+            throw new NotFoundException("Trip not found.");
+
+        if (trip.Status != TripStatus.InProgress)
+            throw new BadRequestException("Only a trip that is in progress can be ended.");
+
+        // The request is validated before it gets here ([Required], [Range]). The column keeps 2 decimals,
+        // so round here and the answer shows the same value as the database.
+        trip.DistanceKm = Math.Round(request.DistanceKm!.Value, 2, MidpointRounding.AwayFromZero);
+        trip.EndedAt = DateTime.UtcNow;
+        trip.Score = await _scoring.CalculateTripScoreAsync(trip.Events, cancellationToken);
+        trip.Status = TripStatus.Completed;
+
+        // All four change in one save: the CK_Trips_Status_Consistency check needs them to agree.
+        await _trips.SaveChangesAsync(cancellationToken);
+
+        // FR-18: the driver's 30-day score now has one more trip. Fire-and-forget, the same as a dismissed
+        // event, so the driver does not wait for it.
+        _jobs.EnqueueDriverScoreRecalculation(driverId);
+
+        return TripDto.From(trip);
     }
 
     /// <summary>

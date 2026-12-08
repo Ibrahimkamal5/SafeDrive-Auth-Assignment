@@ -9,8 +9,8 @@ using SafeDrive.Core.Interfaces.Services;
 namespace SafeDrive.API.Controllers;
 
 /// <summary>
-/// Trips (FR-10). A driver starts a trip in a vehicle and reads the trip that is In Progress.
-/// Events (FR-11), ending a trip (FR-12), the trip list (FR-13) and trip details (FR-14) are added here next.
+/// Trips. A driver starts a trip in a vehicle (FR-10), reads the trip that is In Progress, sends driving events
+/// (FR-11) and ends the trip (FR-12). The trip list (FR-13) and trip details (FR-14) are added here next.
 /// </summary>
 [ApiController]
 [Route("api/trips")]
@@ -84,5 +84,25 @@ public sealed class TripsController : ControllerBase
 
         // There is no single-event endpoint yet; the events are read with the trip details (FR-14).
         return StatusCode(StatusCodes.Status201Created, drivingEvent);
+    }
+
+    /// <summary>Ends the signed-in driver's trip in progress with the distance driven (FR-12).</summary>
+    /// <remarks>The trip becomes Completed and gets its score (FR-15); the driver's score is recalculated (FR-18).</remarks>
+    /// <response code="200">The completed trip with its end time, distance and score.</response>
+    /// <response code="400">DistanceKm is missing or invalid, or the trip is not in progress.</response>
+    /// <response code="401">Missing or invalid token.</response>
+    /// <response code="403">The caller is not a driver.</response>
+    /// <response code="404">No trip with this id for the signed-in driver.</response>
+    [HttpPost("{id:int}/end")]
+    [Authorize(Roles = RoleNames.Driver)]
+    [ProducesResponseType<TripDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TripDto>> End(int id, EndTripRequest request, CancellationToken cancellationToken)
+    {
+        var trip = await _tripService.EndAsync(User.GetUserId(), id, request, cancellationToken);
+        return Ok(trip);
     }
 }

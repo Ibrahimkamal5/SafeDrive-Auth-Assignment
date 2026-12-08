@@ -43,6 +43,14 @@ public sealed class TripRepository : ITripRepository
     public Task<Trip?> FindAsync(int id, CancellationToken cancellationToken = default) =>
         _db.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 
+    // No AsNoTracking: the service changes the trip and saves it.
+    public Task<Trip?> GetForUpdateAsync(int id, CancellationToken cancellationToken = default) =>
+        _db.Trips
+            .Include(t => t.Driver)
+            .Include(t => t.Vehicle)
+            .Include(t => t.Events)
+            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
     public async Task AddEventAsync(DrivingEvent drivingEvent, CancellationToken cancellationToken = default) =>
         await _db.DrivingEvents.AddAsync(drivingEvent, cancellationToken);
 
