@@ -19,6 +19,7 @@ builder.Services.AddSafeDriveOpenApi();                       // OpenAPI documen
 builder.Services.AddProblemDetails();                         // RFC 7807 error bodies
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddJwtAuthentication(builder.Configuration); // JWT bearer, secure by default (#5)
+builder.Services.AddFrontendCors(builder.Configuration);      // Cors:AllowedOrigins, for a separately hosted frontend
 builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>(); // profile and vehicle photos (#8, #10)
 builder.Services.AddSignalR()                                 // live hub: driving events (FR-19), notifications (#81)
     .AddJsonProtocol(options =>
@@ -49,6 +50,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();                        // serves wwwroot/uploads (profile and vehicle photos)
+app.UseCors(CorsExtensions.PolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
