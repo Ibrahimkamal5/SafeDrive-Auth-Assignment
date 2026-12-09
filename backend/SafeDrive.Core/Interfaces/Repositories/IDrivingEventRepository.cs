@@ -1,4 +1,6 @@
 
+using SafeDrive.Core.Common;
+using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.Entities;
 
 namespace SafeDrive.Core.Interfaces.Repositories;
@@ -22,6 +24,13 @@ public interface IDrivingEventRepository
 
     Task<string?> GetUserFullNameAsync(
         int userId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Searches driving events using filters, sorting, and pagination.
+    /// </summary>
+    Task<PagedResult<DrivingEvent>> SearchAsync(
+        DrivingEventQuery query,
         CancellationToken cancellationToken = default);
 
     Task SaveChangesAsync(
