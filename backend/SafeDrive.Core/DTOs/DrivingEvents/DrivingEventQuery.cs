@@ -31,5 +31,5 @@ public sealed class DrivingEventQuery : PagedQuery
     [Required]
     [OneOf("asc", "desc",
         ErrorMessage = "SortDirection must be asc or desc.")]
-    public string SortDirection { get; set; } = "desc";
+    public string SortDirection { get; set; } = "asc";
 }
