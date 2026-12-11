@@ -198,10 +198,11 @@ roles. `lockedAt` is `null` unless `isLocked` is true.
 `ScoreRuleDto`: `{ id, eventType, penaltyPoints, isActive, updatedAt }`. For score calculation use
 `IScoreRuleService.GetPenaltyTableAsync()` (inactive rule = 0 points).
 
-### Event review and disputes (FR-20, FR-21) — Aya
+### Event list, review and disputes (FR-20, FR-21) — Aya
 
 | Method | Route | Who | Body | Success | Errors |
 |---|---|---|---|---|---|
+| GET | `/api/events` | Driver: own · Staff: all | `driverId, tripId, type, severity, reviewStatus, from, to, sortBy (occurredAt, severity), sortDirection, page, pageSize` | 200 `PagedResult<DrivingEventDto>` | 400 |
 | POST | `/api/events/{id}/mark-reviewed` | Staff | | 200 `DrivingEventDto` (Reviewed) | 400 not New, 404 |
 | POST | `/api/events/{id}/dispute` | Driver (own event, within 7 days) | `{ reason }` (5-1000) | 200 `DrivingEventDto` (Disputed) | 400 late / already disputed / final, 404 not yours |
 | POST | `/api/events/{id}/accept` | Staff | | 200 `DrivingEventDto` (Accepted: the event stays in the score) | 400 not Disputed, 404 |
@@ -209,6 +210,10 @@ roles. `lockedAt` is `null` unless `isLocked` is true.
 
 `DrivingEventDto`: `{ id, tripId, driverId, type, severity, speedKmh, latitude, longitude, occurredAt, reviewStatus,
 disputeReason, disputedAt, reviewNote, reviewedById, reviewedByName, reviewedAt }`.
+Event list: a driver always gets only their own events (a `driverId` they send is ignored). `type`, `severity` and
+`reviewStatus` take the enum names (section 4); `from` / `to` are ISO date-times. Default sort: `occurredAt asc`.
+`sortBy=severity` orders Low, Medium, High (newest first within the same severity). The review queue is
+`reviewStatus=Disputed`.
 Side effects (brief §5.1): a dispute notifies every active safety manager; accept and dismiss notify the driver;
 dismiss recalculates the trip score without the event, and a background job then recalculates the driver's
 30-day score (§6.2).
@@ -448,12 +453,7 @@ public interface IDriverScoreService
 
 ### 3.5 Event list (FR-21) — Aya
 
-The review actions are implemented (section 2). Still planned: the list the review screen and the driver's
-"my events" page read from.
-
-| Method | Route | Who | Body / query | Success | Errors |
-|---|---|---|---|---|---|
-| GET | `/api/events` | Driver: own · Staff: all | `driverId, tripId, type, severity, reviewStatus, from, to, sortBy (occurredAt, severity), sortDirection, page, pageSize` | 200 `PagedResult<DrivingEventDto>` | 400 |
+Implemented: see section 2, "Event list, review and disputes (FR-20, FR-21)".
 
 ---
 

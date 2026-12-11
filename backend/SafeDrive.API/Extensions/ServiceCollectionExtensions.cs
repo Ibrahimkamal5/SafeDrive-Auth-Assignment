@@ -39,7 +39,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScorecardService, ScorecardService>();      // #32 FR-27, #33 FR-28
         services.AddScoped<INotificationService, NotificationService>(); // #29 FR-24
         services.AddScoped<ISearchService, SearchService>();            // #81 top-bar search
-        services.AddScoped<IDrivingEventService, DrivingEventService>();
+        services.AddScoped<IDrivingEventService, DrivingEventService>(); // #72 FR-21 event list
+
         return services;
     }
 
