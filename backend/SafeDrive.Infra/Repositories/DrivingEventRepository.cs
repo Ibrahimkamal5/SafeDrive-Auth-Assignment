@@ -1,8 +1,10 @@
 
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.DrivingEvents;
 using SafeDrive.Core.Entities;
+using SafeDrive.Core.Enums;
 using SafeDrive.Core.Interfaces.Repositories;
 using SafeDrive.Infra.Data;
 
@@ -41,6 +43,13 @@ public sealed class DrivingEventRepository : IDrivingEventRepository
             .Where(u => u.Id == userId)
             .Select(u => u.FullName)
             .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// Severity is stored as text ('Low', 'Medium', 'High'), so ordering by the column would sort it alphabetically.
+    /// Sorting uses this rank instead: Low 1, Medium 2, High 3 (the same as the penalty multiplier, FR-15).
+    /// </summary>
+    private static readonly Expression<Func<DrivingEvent, int>> SeverityRank = e =>
+        e.Severity == Severity.High ? 3 : e.Severity == Severity.Medium ? 2 : 1;
 
     public async Task<PagedResult<DrivingEvent>> SearchAsync(
         DrivingEventQuery query,
@@ -90,21 +99,21 @@ public sealed class DrivingEventRepository : IDrivingEventRepository
 
         var totalCount = await events.CountAsync(cancellationToken);
 
+        var descending = query.SortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase);
         IOrderedQueryable<DrivingEvent> orderedEvents;
 
         if (query.SortBy.Equals("severity", StringComparison.OrdinalIgnoreCase))
         {
-            orderedEvents = query.SortDirection.Equals(
-                "desc", StringComparison.OrdinalIgnoreCase)
-                ? events.OrderByDescending(e => e.Severity)
-                    .ThenByDescending(e => e.Id)
-                : events.OrderBy(e => e.Severity)
-                    .ThenBy(e => e.Id);
+            // Same severity: newest first, so the most recent serious events lead the review queue.
+            orderedEvents = (descending
+                    ? events.OrderByDescending(SeverityRank)
+                    : events.OrderBy(SeverityRank))
+                .ThenByDescending(e => e.OccurredAt)
+                .ThenByDescending(e => e.Id);
         }
         else
         {
-            orderedEvents = query.SortDirection.Equals(
-                "desc", StringComparison.OrdinalIgnoreCase)
+            orderedEvents = descending
                 ? events.OrderByDescending(e => e.OccurredAt)
                     .ThenByDescending(e => e.Id)
                 : events.OrderBy(e => e.OccurredAt)
