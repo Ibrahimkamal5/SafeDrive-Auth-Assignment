@@ -85,7 +85,7 @@ cannot open. The API checks the same roles on every request; the guards only dec
 | Every role            | `/profile`, `/notifications`, `/trips`, `/trips/:id`, `/events`, `/coaching`, `/change-password` |                  |
 | Driver                | `/scorecard`, `/my-trip`                                                                         | `/scorecard`     |
 | Admin, Safety Manager | `/dashboard`, `/monitoring`, `/drivers`, `/drivers/:id`, `/score-rules`                          | `/dashboard`     |
-| Admin                 | `/users`, `/vehicles`, `/jobs`                                                                   | `/dashboard`     |
+| Admin                 | `/users`, `/users/new`, `/vehicles`, `/jobs`                                                     | `/dashboard`     |
 | Anyone                | `/` (system status), `/login` (signed-out users only), `/forbidden`                              |                  |
 
 What `authGuard` does, in order:
@@ -95,7 +95,8 @@ What `authGuard` does, in order:
 3. The role is not in the route's `data.roles` → `/forbidden` (403 page).
 
 **Sections with several pages** get their own routes file loaded with `loadChildren`, so all their pages
-download in one chunk: `/drivers` and `/drivers/:id` live in `pages/drivers/drivers.routes.ts`. Repeat
+download in one chunk: `/drivers` and `/drivers/:id` live in `pages/drivers/drivers.routes.ts`, and `/users`
+and `/users/new` in `pages/users/users.routes.ts`. Repeat
 `data.roles` on every child route.
 
 **Adding a page**: the route already exists with the `ComingSoon` placeholder. Generate the component, then
@@ -119,6 +120,30 @@ the role's section in `ROLE_NAV`. A unit test checks that every sidebar link ope
 
 Each name opens the driver's scorecard at `/drivers/:id` (FR-27, #77). The "Driver at high risk" notification links
 to the same page.
+
+## Users (FR-01, FR-02, FR-06, #65)
+
+`/users` (Admin only) lists every account from `GET /api/users` through `UsersApi` (`services/users.ts`): avatar,
+name and e-mail, role, phone, status and creation date. The status column also shows **Locked** (after three failed
+sign-ins) and **Temporary password** (the user has not changed it yet).
+
+| Feature | How |
+| --- | --- |
+| Search | Name, e-mail or phone; waits until typing pauses |
+| Filters | Role tabs (All, Admins, Safety Managers, Drivers) and a status list (Active, Inactive, Locked) |
+| Sort | Click the User, Role or Created header; a second click flips the order. Default: name, A to Z |
+| Paging and URL | Server-side, 10 per page; the view is kept in the query string, as on the drivers page |
+| Row menu | Unlock account (locked accounts only), Make Admin / Safety Manager / Driver, Deactivate or Reactivate. Deactivating and changing a role ask first; a driver who loses the role also loses the licence number, and the question says so |
+| Own account | No row menu: the API refuses to change the signed-in Admin's own role or status |
+| Errors | The API message in a toast, such as "The system must keep at least one active Admin." |
+
+`/users/new` (`pages/users/new-user`) creates an account with `POST /api/users`. The Reactive Form checks the same
+rules as the API before sending: name length, e-mail, phone (`PHONE_PATTERN`) and the password policy
+(`PASSWORD_PATTERN`). **Generate** fills a random temporary password that meets the policy
+(`generateTemporaryPassword`). Licence number and join date are shown, and sent, for drivers only; the join date
+cannot be in the future. What the API still rejects is shown under the field it belongs to: validation messages
+through `apiFieldErrors`, and a used e-mail or licence number (409) under that field. After saving, the list opens
+filtered to the new account.
 
 ## UI kit (#79)
 
