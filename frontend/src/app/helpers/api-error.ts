@@ -37,6 +37,25 @@ export function apiErrorMessage(error: unknown, fallback = 'Something went wrong
   return fallback;
 }
 
+/**
+ * The validation messages of a 400 response, one per field, keyed by the form control name ("FullName" and
+ * "fullName" both become "fullName"). Empty for any other error, so the caller can fall back to apiErrorMessage.
+ */
+export function apiFieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 400) {
+    return {};
+  }
+  const body = error.error as ProblemDetails | null;
+  const fields: Record<string, string> = {};
+  for (const [key, messages] of Object.entries(body?.errors ?? {})) {
+    const name = key.replace(/^\$\./, '');
+    if (name && messages?.length) {
+      fields[name.charAt(0).toLowerCase() + name.slice(1)] = messages.join(' ');
+    }
+  }
+  return fields;
+}
+
 /** Full URL for a path returned by the API, such as a photoUrl ("/uploads/users/x.png"). */
 export function apiUrl(baseUrl: string, path: string | null | undefined): string | null {
   if (!path) {

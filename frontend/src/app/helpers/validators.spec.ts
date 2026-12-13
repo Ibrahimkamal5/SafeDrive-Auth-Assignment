@@ -1,5 +1,11 @@
 import { FormControl, FormGroup } from '@angular/forms';
-import { PASSWORD_PATTERN, matchFields, safeReturnUrl } from './validators';
+import {
+  PASSWORD_PATTERN,
+  PHONE_PATTERN,
+  generateTemporaryPassword,
+  matchFields,
+  safeReturnUrl,
+} from './validators';
 
 describe('validators', () => {
   it('password rule matches the API policy', () => {
@@ -26,5 +32,27 @@ describe('validators', () => {
     expect(safeReturnUrl('https://evil.com')).toBe('/');
     expect(safeReturnUrl('/login?reason=expired')).toBe('/');
     expect(safeReturnUrl(undefined, '/home')).toBe('/home');
+  });
+
+  it('phone rule matches the API rule', () => {
+    expect(PHONE_PATTERN.test('0791234567')).toBe(true);
+    expect(PHONE_PATTERN.test('+962 79 555 0001')).toBe(true);
+    expect(PHONE_PATTERN.test('079-123-4567')).toBe(true);
+    expect(PHONE_PATTERN.test('12345')).toBe(false);
+    expect(PHONE_PATTERN.test('abc1234567')).toBe(false);
+  });
+
+  it('generated temporary passwords meet the password rule', () => {
+    for (let i = 0; i < 50; i++) {
+      const password = generateTemporaryPassword();
+      expect(password).toHaveLength(10);
+      expect(PASSWORD_PATTERN.test(password)).toBe(true);
+      expect(password).not.toMatch(/[IlO01]/);
+    }
+  });
+
+  it('a generated password always has every kind of character, even with the same random value', () => {
+    const password = generateTemporaryPassword(() => 0);
+    expect(PASSWORD_PATTERN.test(password)).toBe(true);
   });
 });
