@@ -114,16 +114,10 @@ export const routes: Routes = [
           import('./pages/live-monitoring/live-monitoring').then((m) => m.LiveMonitoring),
       },
       {
+        // The list (FR-09) and the driver's scorecard (FR-27), lazy-loaded as one section.
         path: 'drivers',
-        title: 'Drivers · SafeDrive',
-        data: { roles: ACCESS.staff, heading: 'Drivers', ticket: 'FR-09 (#12)' },
-        loadComponent: comingSoon,
-      },
-      {
-        path: 'drivers/:id',
-        title: 'Driver scorecard · SafeDrive',
-        data: { roles: ACCESS.staff, heading: 'Driver scorecard', ticket: 'FR-27 (#32)' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.staff },
+        loadChildren: () => import('./pages/drivers/drivers.routes').then((m) => m.DRIVERS_ROUTES),
       },
       {
         path: 'score-rules',

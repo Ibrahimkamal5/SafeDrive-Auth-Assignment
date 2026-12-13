@@ -1,0 +1,92 @@
+.table-tools {
+  padding: 0 1.25rem 1rem;
+}
+
+/* While the next page loads, the current one stays visible but dimmed. */
+.table-responsive {
+  transition: opacity var(--sd-duration) var(--sd-ease);
+}
+
+.table-responsive.is-loading {
+  opacity: 0.55;
+}
+
+/* Sortable column headers look like the other headers but are buttons. */
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort:hover {
+  color: var(--sd-text);
+}
+
+.sort:focus-visible {
+  border-radius: var(--sd-radius-sm);
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+.sort app-icon {
+  opacity: 0.35;
+}
+
+.sort app-icon.active {
+  color: var(--sd-primary);
+  opacity: 1;
+}
+
+.driver {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 14rem;
+}
+
+.driver-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.driver-name {
+  color: var(--sd-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.driver-name:hover {
+  color: var(--sd-primary);
+  text-decoration: underline;
+}
+
+.driver-email {
+  color: var(--sd-text-muted);
+  font-size: 0.8rem;
+}
+
+tr.inactive .driver-name,
+tr.inactive .driver-email {
+  color: var(--sd-text-faint);
+}
+
+.open {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-text-muted);
+}
+
+.open:hover {
+  background: var(--sd-primary-soft);
+  color: var(--sd-primary);
+}
