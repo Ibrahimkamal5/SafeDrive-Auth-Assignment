@@ -141,8 +141,8 @@ export const routes: Routes = [
       {
         path: 'jobs',
         title: 'Background jobs · SafeDrive',
-        data: { roles: ACCESS.admin, heading: 'Background jobs', ticket: '§6.2 (#23)' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.admin },
+        loadComponent: () => import('./pages/jobs/jobs').then((m) => m.Jobs),
       },
     ],
   },
