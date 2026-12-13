@@ -22,13 +22,18 @@ export class SearchBox {
   readonly search = output<string>();
 
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private lastEmitted = '';
+  /**
+   * The search the list currently shows. Taken from the field the first time the user changes it, so a search
+   * that came from the page (such as one in the URL) counts: clearing it then searches again.
+   */
+  private lastEmitted: string | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
   protected onInput(event: Event): void {
+    this.lastEmitted ??= this.value().trim();
     this.value.set((event.target as HTMLInputElement).value);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.emit(), this.debounce());
@@ -42,13 +47,14 @@ export class SearchBox {
 
   protected clear(): void {
     clearTimeout(this.timer);
+    this.lastEmitted ??= this.value().trim();
     this.value.set('');
     this.emit();
   }
 
   private emit(): void {
     const term = this.value().trim();
-    if (term !== this.lastEmitted) {
+    if (term !== (this.lastEmitted ?? '')) {
       this.lastEmitted = term;
       this.search.emit(term);
     }

@@ -50,6 +50,21 @@ describe('SearchBox', () => {
     expect(fixture.componentInstance.value()).toBe('');
   });
 
+  it('clears a search the page started with (such as one from the URL)', async () => {
+    fixture.componentRef.setInput('value', 'omar');
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.clear')!.click();
+    expect(searches).toEqual(['']);
+  });
+
+  it('does not search again when the page-given term is typed back unchanged', async () => {
+    fixture.componentRef.setInput('value', 'omar');
+    fixture.detectChanges();
+    type('omar');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(searches).toEqual([]);
+  });
+
   it('labels the field for screen readers', async () => {
     fixture.componentRef.setInput('label', 'Search vehicles');
     fixture.detectChanges();

@@ -44,6 +44,7 @@ src/
     ├── pages/         one component per route: home, login, change-password, forbidden, not-found,
     │                  coming-soon (placeholder for pages not built yet), ui-kit (component reference)
     ├── services/      API calls, one service per area (auth, live-monitoring...); toast and confirm for feedback
+    ├── pipes/         custom pipes for display rules used in templates: status (true → Active, false → Inactive)
     ├── models/        TypeScript shapes of the API, matching docs/API-CONTRACT.md
     ├── guards/        authGuard (signed in, role allowed, password changed) and guestGuard (login page)
     ├── interceptors/  auth-interceptor: adds the token, handles 401 / expiry and "password change required"
@@ -93,10 +94,31 @@ What `authGuard` does, in order:
 2. Temporary password → `/change-password` before any other page.
 3. The role is not in the route's `data.roles` → `/forbidden` (403 page).
 
+**Sections with several pages** get their own routes file loaded with `loadChildren`, so all their pages
+download in one chunk: `/drivers` and `/drivers/:id` live in `pages/drivers/drivers.routes.ts`. Repeat
+`data.roles` on every child route.
+
 **Adding a page**: the route already exists with the `ComingSoon` placeholder. Generate the component, then
 replace `loadComponent: comingSoon` with it in `app.routes.ts`. Keep `data.roles` as it is. A new area needs a
 route inside the protected group with `data: { roles: ACCESS.xxx }` and, if it belongs in the menu, an entry in
 the role's section in `ROLE_NAV`. A unit test checks that every sidebar link opens a page its role may see.
+
+## Drivers (FR-09, #69)
+
+`/drivers` (Admin, Safety Manager) lists every driver from `GET /api/drivers` through `DriversApi`
+(`services/drivers.ts`): avatar, name and e-mail, licence, join date, 30-day score, risk level and status.
+
+| Feature | How |
+| --- | --- |
+| Search | Name, e-mail or licence; waits until typing pauses |
+| Risk filter | Tabs: All, High risk, Medium, Low, No data |
+| Sort | Click the Driver or Score header; a second click flips the order. Default: score, lowest first, so the drivers who need attention come first ("No data" last) |
+| Paging | Server-side, 10 per page |
+| URL | The view is kept in the query string, e.g. `/drivers?risk=High&sort=name&dir=desc&page=2`: links can be shared and Back returns to the same view. Invalid values fall back to the defaults |
+| States | Skeleton on the first load; the current page stays (dimmed) while the next one loads; "no match" with Clear filters; the API error with Try again |
+
+Each name opens the driver's scorecard at `/drivers/:id` (FR-27, #77). The "Driver at high risk" notification links
+to the same page.
 
 ## UI kit (#79)
 
