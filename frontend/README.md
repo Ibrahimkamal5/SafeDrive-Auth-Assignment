@@ -145,6 +145,18 @@ cannot be in the future. What the API still rejects is shown under the field it 
 through `apiFieldErrors`, and a used e-mail or licence number (409) under that field. After saving, the list opens
 filtered to the new account.
 
+## My profile (FR-05, #66)
+
+`/profile` (every role) shows the signed-in account from `GET /api/profile` through `ProfileApi`
+(`services/profile.ts`).
+
+| Part | What it does |
+| --- | --- |
+| Photo | Upload or replace (`POST /api/profile/photo`, multipart field `file`) and remove (`DELETE`, asks first). `photoProblem` refuses anything but JPG, PNG or WebP up to 2 MB before uploading; the API checks the file again |
+| Personal details | Full name and phone (`PUT /api/profile`), with the same rules as the API. Save and Cancel stay off until something changes; API validation messages appear under the field |
+| Read-only | E-mail and role (managed by the Admin); drivers also see their licence number and join date |
+| Header | After a change, `Auth.refreshUser()` reloads the signed-in user, so the top bar shows the new name and photo at once |
+
 ## UI kit (#79)
 
 Every page is built from the same pieces in `src/app/components/ui/`, so the app looks and behaves the same
