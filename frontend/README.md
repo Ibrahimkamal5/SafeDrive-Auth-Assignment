@@ -157,6 +157,20 @@ filtered to the new account.
 | Read-only | E-mail and role (managed by the Admin); drivers also see their licence number and join date |
 | Header | After a change, `Auth.refreshUser()` reloads the signed-in user, so the top bar shows the new name and photo at once |
 
+## Background jobs (brief §6.2, #71)
+
+`/jobs` (Admin only) shows the three recurring jobs from `GET /api/admin/jobs` through `JobsApi`
+(`services/jobs.ts`): what each job does, its schedule in words (`describeCron`, e.g. "Every day at 02:00") with
+the cron and time zone, the last run with its result, and the next run.
+
+- **Run now** queues a one-off run of the job (`POST /api/admin/jobs/{job}`, 202) next to its schedule, so the
+  recurring job's own last run does not change. The card shows the new Hangfire job id with a link to its page in
+  the dashboard, where its progress and result can be followed. The weekly scorecard e-mails every active driver,
+  so it asks first.
+- **Open Hangfire dashboard** opens `/hangfire` in a new tab. The dashboard cannot send the Authorization header,
+  so `hangfireUrl` adds the Admin token as `access_token`; the API keeps it in an HttpOnly cookie limited to
+  `/hangfire`. In development `proxy.conf.json` forwards `/hangfire` to the API.
+
 ## UI kit (#79)
 
 Every page is built from the same pieces in `src/app/components/ui/`, so the app looks and behaves the same
