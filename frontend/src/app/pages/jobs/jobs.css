@@ -1,0 +1,67 @@
+.job {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.job ::ng-deep .panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.job-text {
+  margin: 0 0 1rem;
+  color: var(--sd-text-muted);
+  font-size: 0.9rem;
+}
+
+.job-facts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+}
+
+.job-facts dt {
+  color: var(--sd-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.job-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.15rem 0 0;
+  font-weight: 500;
+}
+
+.zone {
+  color: var(--sd-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.queued {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-success-soft);
+  color: var(--sd-text);
+  font-size: 0.875rem;
+}
+
+.run {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: auto;
+}

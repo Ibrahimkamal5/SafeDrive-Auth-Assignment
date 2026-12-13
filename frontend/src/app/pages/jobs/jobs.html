@@ -1,0 +1,95 @@
+<app-page-header
+  title="Background jobs"
+  subtitle="Jobs that run on a schedule. Run one now instead of waiting for its next run."
+>
+  <a class="btn btn-outline-secondary" target="_blank" rel="noopener" [href]="dashboardUrl()">
+    Open Hangfire dashboard <app-icon name="arrow-right" [size]="16" />
+  </a>
+</app-page-header>
+
+@if (loadError(); as message) {
+  <app-panel>
+    <app-empty-state icon="alert" title="The jobs could not be loaded" [message]="message">
+      <button type="button" class="btn btn-primary btn-sm" (click)="load()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  </app-panel>
+} @else if (jobs(); as list) {
+  @if (list.length) {
+    <div class="row g-4">
+      @for (job of list; track job.id) {
+        <div class="col-lg-4 d-flex">
+          <app-panel class="job" [title]="job.name" [subtitle]="schedule(job)">
+            <p class="job-text">{{ description(job) }}</p>
+            <dl class="job-facts">
+              <div>
+                <dt>Last run</dt>
+                <dd>
+                  @if (job.lastRunAt) {
+                    {{ job.lastRunAt | date: 'medium' }}
+                  } @else {
+                    Not run yet
+                  }
+                  @if (job.lastResult) {
+                    <app-badge [tone]="resultTone(job.lastResult)">{{ job.lastResult }}</app-badge>
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Next run</dt>
+                <dd>{{ job.nextRunAt ? (job.nextRunAt | date: 'medium') : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Schedule</dt>
+                <dd>
+                  <code>{{ job.cron }}</code> <span class="zone">{{ job.timeZone }}</span>
+                </dd>
+              </div>
+            </dl>
+
+            @if (queuedFor(job); as queued) {
+              <div class="queued" role="status">
+                <app-icon name="check" [size]="16" />
+                <span>Queued as job #{{ queued.jobId }}.</span>
+                <a target="_blank" rel="noopener" [href]="jobLink(queued)">View in dashboard</a>
+              </div>
+            }
+
+            @if (canRun(job)) {
+              <button
+                type="button"
+                class="btn btn-primary run"
+                [disabled]="running() !== null"
+                (click)="run(job)"
+              >
+                @if (running() === job.id) {
+                  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                } @else {
+                  <app-icon name="play" [size]="16" />
+                }
+                Run now
+              </button>
+            }
+          </app-panel>
+        </div>
+      }
+    </div>
+  } @else {
+    <app-panel>
+      <app-empty-state
+        icon="jobs"
+        title="No recurring jobs"
+        message="The API registers them when it starts."
+      />
+    </app-panel>
+  }
+} @else {
+  <div class="row g-4">
+    @for (n of [1, 2, 3]; track n) {
+      <div class="col-lg-4">
+        <app-panel><app-skeleton [rows]="4" /></app-panel>
+      </div>
+    }
+  </div>
+}
