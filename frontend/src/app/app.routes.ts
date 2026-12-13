@@ -51,8 +51,7 @@ export const routes: Routes = [
       {
         path: 'profile',
         title: 'My profile · SafeDrive',
-        data: { heading: 'My profile', ticket: 'FR-05' },
-        loadComponent: comingSoon,
+        loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
       },
       {
         path: 'notifications',

@@ -1,0 +1,74 @@
+.identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+.identity-name {
+  margin: 0.6rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.identity-email {
+  margin-bottom: 0.3rem;
+  color: var(--sd-text-muted);
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.photo-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.photo-help {
+  margin: 0.25rem 0 0;
+  color: var(--sd-text-muted);
+  font-size: 0.8rem;
+}
+
+.managed {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  color: var(--sd-text-muted);
+  font-size: 0.85rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.details dt {
+  color: var(--sd-text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.details dd {
+  margin: 0.2rem 0 0;
+  font-weight: 600;
+}
