@@ -76,3 +76,9 @@ export interface CreateUserRequest {
   /** yyyy-MM-dd; the API uses today when it is left out. */
   joinedAt?: string;
 }
+
+/** Body of PUT /api/profile (FR-05). E-mail, role, licence and join date are managed by the Admin. */
+export interface UpdateProfileRequest {
+  fullName: string;
+  phoneNumber: string;
+}
