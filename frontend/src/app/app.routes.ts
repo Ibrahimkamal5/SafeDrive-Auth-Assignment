@@ -128,10 +128,10 @@ export const routes: Routes = [
 
       // Admin only
       {
+        // The list (FR-06) and the new-account form (FR-01), lazy-loaded as one section.
         path: 'users',
-        title: 'Users · SafeDrive',
-        data: { roles: ACCESS.admin, heading: 'Users', ticket: 'FR-01, FR-06' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.admin },
+        loadChildren: () => import('./pages/users/users.routes').then((m) => m.USERS_ROUTES),
       },
       {
         path: 'vehicles',

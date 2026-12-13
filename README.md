@@ -126,6 +126,6 @@ Table descriptions and the reference SQL scripts: [`database/README.md`](databas
 | ![Live monitoring](docs/screenshots/03-live-monitoring.png) **Live monitoring:** events arrive over SignalR, high severity highlighted (FR-19) | ![Live monitoring, dark mode](docs/screenshots/04-live-monitoring-dark.png) **Dark mode:** the same page with the dark theme |
 | ![Search](docs/screenshots/05-search.png) **Top-bar search:** drivers, trips and vehicles in one box | ![UI kit](docs/screenshots/06-ui-kit.png) **UI kit:** the shared components every page is built from |
 | ![Swagger UI](docs/screenshots/07-swagger.png) **Swagger UI:** every endpoint, with the JWT Authorize button | ![Hangfire](docs/screenshots/08-hangfire.png) **Hangfire:** the recurring jobs (Admin only) |
-| ![Drivers](docs/screenshots/09-drivers.png) **Drivers:** search, risk filter, sorting and paging, riskiest first (FR-09) | |
+| ![Drivers](docs/screenshots/09-drivers.png) **Drivers:** search, risk filter, sorting and paging, riskiest first (FR-09) | ![Users](docs/screenshots/10-users.png) **Users:** create accounts, change roles, deactivate and unlock (FR-01, FR-06) |
 
 Each feature owner adds screenshots of their pages to `docs/screenshots/` as the screens are finished.

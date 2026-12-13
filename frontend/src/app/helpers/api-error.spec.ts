@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { apiErrorMessage, apiUrl } from './api-error';
+import { apiErrorMessage, apiFieldErrors, apiUrl } from './api-error';
 
 describe('apiErrorMessage', () => {
   it('joins validation messages', () => {
@@ -27,6 +27,36 @@ describe('apiErrorMessage', () => {
 
   it('falls back for unknown errors', () => {
     expect(apiErrorMessage(new Error('boom'), 'Fallback')).toBe('Fallback');
+  });
+});
+
+describe('apiFieldErrors', () => {
+  it('returns one message per field, keyed by the form control name', () => {
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: {
+        errors: {
+          FullName: ['The FullName field is required.'],
+          '$.joinedAt': ['The date is not valid.'],
+          PhoneNumber: ['Too short.', 'Digits only.'],
+        },
+      },
+    });
+    expect(apiFieldErrors(error)).toEqual({
+      fullName: 'The FullName field is required.',
+      joinedAt: 'The date is not valid.',
+      phoneNumber: 'Too short. Digits only.',
+    });
+  });
+
+  it('is empty for errors without field messages', () => {
+    expect(
+      apiFieldErrors(new HttpErrorResponse({ status: 409, error: { detail: 'Taken.' } })),
+    ).toEqual({});
+    expect(
+      apiFieldErrors(new HttpErrorResponse({ status: 400, error: { detail: 'Bad.' } })),
+    ).toEqual({});
+    expect(apiFieldErrors(new Error('boom'))).toEqual({});
   });
 });
 

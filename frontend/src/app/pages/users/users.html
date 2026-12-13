@@ -1,0 +1,176 @@
+<app-page-header title="Users" subtitle="Create accounts, change roles and manage access.">
+  <a class="btn btn-primary" routerLink="/users/new">
+    <app-icon name="plus" [size]="16" /> New account
+  </a>
+</app-page-header>
+
+<app-panel title="All accounts" subtitle="Admins, Safety Managers and Drivers" [flush]="true">
+  <app-search-box
+    panel-actions
+    placeholder="Name, e-mail or phone"
+    label="Search accounts"
+    [value]="searchText()"
+    (search)="onSearch($event)"
+  />
+
+  <div class="table-tools">
+    <app-filter-tabs
+      label="Filter accounts by role"
+      [tabs]="roleTabs"
+      [value]="roleFilter()"
+      (valueChange)="onRoleChange($event)"
+    />
+    <select
+      class="form-select form-select-sm status-filter"
+      aria-label="Filter accounts by status"
+      [value]="statusFilter()"
+      (change)="onStatusChange($any($event.target).value)"
+    >
+      @for (option of statusOptions; track option.value) {
+        <option [value]="option.value" [selected]="option.value === statusFilter()">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+  </div>
+
+  @if (error(); as message) {
+    <app-empty-state icon="alert" title="Accounts could not be loaded" [message]="message">
+      <button type="button" class="btn btn-primary btn-sm" (click)="retry()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  } @else if (result(); as page) {
+    @if (page.items.length) {
+      <div class="table-responsive" [class.is-loading]="loading()" [attr.aria-busy]="loading()">
+        <table class="table sd-table mb-0">
+          <caption class="visually-hidden">
+            Accounts, sorted by
+            {{
+              sortBy()
+            }}
+            ({{
+              sortDirection() === 'asc' ? 'ascending' : 'descending'
+            }})
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" [attr.aria-sort]="ariaSort('name')">
+                <button type="button" class="sort" (click)="sortOn('name')">
+                  User
+                  <app-icon
+                    [name]="ariaSort('name') === 'descending' ? 'arrow-down' : 'arrow-up'"
+                    [size]="12"
+                    [class.active]="sortBy() === 'name'"
+                  />
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ariaSort('role')">
+                <button type="button" class="sort" (click)="sortOn('role')">
+                  Role
+                  <app-icon
+                    [name]="ariaSort('role') === 'descending' ? 'arrow-down' : 'arrow-up'"
+                    [size]="12"
+                    [class.active]="sortBy() === 'role'"
+                  />
+                </button>
+              </th>
+              <th scope="col">Phone</th>
+              <th scope="col">Status</th>
+              <th scope="col" [attr.aria-sort]="ariaSort('createdAt')">
+                <button type="button" class="sort" (click)="sortOn('createdAt')">
+                  Created
+                  <app-icon
+                    [name]="ariaSort('createdAt') === 'descending' ? 'arrow-down' : 'arrow-up'"
+                    [size]="12"
+                    [class.active]="sortBy() === 'createdAt'"
+                  />
+                </button>
+              </th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of page.items; track user.id) {
+              <tr [class.inactive]="!user.isActive">
+                <td>
+                  <span class="user">
+                    <app-avatar [name]="user.fullName" [photoUrl]="user.photoUrl" [size]="34" />
+                    <span class="user-text">
+                      <span class="user-name">
+                        {{ user.fullName }}
+                        @if (isMe(user)) {
+                          <span class="you">(you)</span>
+                        }
+                      </span>
+                      <span class="user-email">{{ user.email }}</span>
+                    </span>
+                  </span>
+                </td>
+                <td>
+                  <app-badge [tone]="roleTones[user.role]">{{ roleLabels[user.role] }}</app-badge>
+                </td>
+                <td class="text-nowrap">{{ user.phoneNumber }}</td>
+                <td>
+                  <span class="badges">
+                    <app-badge [tone]="user.isActive ? 'success' : 'neutral'">
+                      {{ user.isActive | status }}
+                    </app-badge>
+                    @if (user.isLocked) {
+                      <app-badge tone="danger" [dot]="true">Locked</app-badge>
+                    }
+                    @if (user.mustChangePassword) {
+                      <app-badge tone="warning">Temporary password</app-badge>
+                    }
+                  </span>
+                </td>
+                <td class="text-nowrap">{{ user.createdAt | date: 'mediumDate' }}</td>
+                <td class="text-end">
+                  @if (!isMe(user)) {
+                    <app-row-menu
+                      [items]="actionsFor(user)"
+                      [label]="'Actions for ' + user.fullName"
+                      (select)="onAction(user, $event)"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (hasFilters()) {
+      <app-empty-state
+        icon="search"
+        title="No accounts match"
+        message="Try another name, role or status."
+      >
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="clearFilters()">
+          Clear filters
+        </button>
+      </app-empty-state>
+    } @else if (page.totalCount > 0) {
+      <app-empty-state icon="users" title="This page is empty" message="The list is shorter now.">
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="onPageChange(1)">
+          Go to the first page
+        </button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state icon="users" title="No accounts yet" message="Create the first account." />
+    }
+  } @else {
+    <div class="p-3"><app-skeleton [rows]="6" /></div>
+  }
+
+  @if (result(); as page) {
+    <app-pagination
+      panel-footer
+      noun="accounts"
+      [page]="page.page"
+      [pageSize]="page.pageSize"
+      [totalCount]="page.totalCount"
+      [totalPages]="page.totalPages"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+</app-panel>

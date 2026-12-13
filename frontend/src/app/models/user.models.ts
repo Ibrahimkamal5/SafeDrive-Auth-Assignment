@@ -1,3 +1,5 @@
+import { PagedQuery } from './api.models';
+
 /**
  * Account shapes (docs/API-CONTRACT.md, section 2). Enum values travel as their names.
  */
@@ -43,3 +45,34 @@ export const ROLE_LABELS: Record<Role, string> = {
   SafetyManager: 'Safety Manager',
   Driver: 'Driver',
 };
+
+/** Every role, in the order the pages list them. */
+export const ROLES: readonly Role[] = ['Admin', 'SafetyManager', 'Driver'];
+
+/** Columns GET /api/users can sort by. */
+export type UserSortBy = 'name' | 'email' | 'role' | 'createdAt';
+
+/** Status filter of the users page: maps to the isActive and isLocked query parameters. */
+export type UserStatusFilter = 'active' | 'inactive' | 'locked';
+
+export const USER_STATUS_FILTERS: readonly UserStatusFilter[] = ['active', 'inactive', 'locked'];
+
+/** Query string of GET /api/users (FR-06). */
+export interface UserQuery extends PagedQuery {
+  role?: Role;
+  isActive?: boolean;
+  isLocked?: boolean;
+  sortBy?: UserSortBy;
+}
+
+/** Body of POST /api/users (FR-01). Licence number and join date are for drivers only. */
+export interface CreateUserRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  role: Role;
+  temporaryPassword: string;
+  licenceNumber?: string;
+  /** yyyy-MM-dd; the API uses today when it is left out. */
+  joinedAt?: string;
+}
