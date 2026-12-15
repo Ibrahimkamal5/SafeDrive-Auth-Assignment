@@ -121,6 +121,20 @@ the role's section in `ROLE_NAV`. A unit test checks that every sidebar link ope
 Each name opens the driver's scorecard at `/drivers/:id` (FR-27, #77). The "Driver at high risk" notification links
 to the same page.
 
+## Vehicles (FR-07, FR-09, #67)
+
+`/vehicles` (Admin only) lists the fleet from `GET /api/vehicles` through `VehiclesApi` (`services/vehicles.ts`),
+with the same URL-driven pattern as the drivers page: search by plate number or model, type tabs (Van, Truck, Car),
+sortable Plate number, Model and Year columns, and server-side paging (10 per page).
+
+- **Add / Edit** opens a form for plate number, model, type and year (1980 to 2100), with an optional photo (JPG,
+  PNG or WebP up to 2 MB, uploaded with `POST /api/vehicles/{id}/photo` after the vehicle is saved). If the vehicle
+  is saved but the photo fails, the form stays open in edit mode, so trying again only re-sends the photo.
+- **Delete** asks first. A vehicle with trips cannot be deleted (409): trips keep their vehicle for history and
+  reports, and the page says so.
+- Changes show a toast and reload the current page of the list; API messages such as a used plate number are shown
+  in the form.
+
 ## Users (FR-01, FR-02, FR-06, #65)
 
 `/users` (Admin only) lists every account from `GET /api/users` through `UsersApi` (`services/users.ts`): avatar,
