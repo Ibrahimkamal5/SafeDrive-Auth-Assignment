@@ -121,6 +121,25 @@ the role's section in `ROLE_NAV`. A unit test checks that every sidebar link ope
 Each name opens the driver's scorecard at `/drivers/:id` (FR-27, #77). The "Driver at high risk" notification links
 to the same page.
 
+## Events and disputes (FR-20, FR-21, #73)
+
+`/events` serves every role through `EventsApi` (`services/events.ts`), on top of `GET /api/events`.
+
+- **Drivers** see the events of their own trips, newest first, and **Dispute** one within 7 days with a reason
+  (5 to 1000 characters, `POST /api/events/{id}/dispute`). The safety managers are notified.
+- **Safety Managers and Admins** open on the **Disputed** tab, so the events waiting for a decision come first. Each
+  disputed event has two actions, named by their effect on the score:
+
+| Button | Endpoint | Status | Effect |
+| --- | --- | --- | --- |
+| Keep event | `POST /api/events/{id}/accept` | Accepted, shown as **Kept** | The dispute is rejected; the event stays in the score |
+| Remove event | `POST /api/events/{id}/dismiss` with a note | Dismissed, shown as **Removed** | The dispute is upheld; the event leaves the score and the trip score is recalculated |
+
+  New events can be **marked reviewed**; the driver can still dispute them within 7 days.
+- Filters apply as soon as they change: status tabs, type, severity, driver (by name, for staff), trip number and a
+  date range in whole days. The Severity and Occurred headers sort the list. The driver's reason and the decision
+  note are shown on the row.
+
 ## Vehicles (FR-07, FR-09, #67)
 
 `/vehicles` (Admin only) lists the fleet from `GET /api/vehicles` through `VehiclesApi` (`services/vehicles.ts`),

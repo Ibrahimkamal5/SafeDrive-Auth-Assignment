@@ -1,0 +1,361 @@
+<app-page-header
+  [title]="isDriver() ? 'My events' : 'Events & disputes'"
+  [subtitle]="
+    isDriver()
+      ? 'Events recorded on your trips. You can dispute an event within 7 days.'
+      : 'Decide disputed events and review new ones.'
+  "
+/>
+
+<app-panel
+  [title]="isDriver() ? 'Your driving events' : 'Driving events'"
+  [subtitle]="isDriver() ? 'Newest first' : 'Disputes waiting for a decision come first'"
+  [flush]="true"
+>
+  <div class="table-tools">
+    <app-filter-tabs
+      label="Filter events by review status"
+      [tabs]="statusTabs"
+      [value]="statusFilter()"
+      (valueChange)="setFilter('status', $event)"
+    />
+
+    <div class="filters">
+      <select
+        class="form-select form-select-sm"
+        aria-label="Event type"
+        (change)="setFilter('type', $any($event.target).value)"
+      >
+        <option value="" [selected]="!typeFilter()">All types</option>
+        @for (type of eventTypes; track type) {
+          <option [value]="type" [selected]="typeFilter() === type">{{ typeLabels[type] }}</option>
+        }
+      </select>
+
+      <select
+        class="form-select form-select-sm"
+        aria-label="Severity"
+        (change)="setFilter('severity', $any($event.target).value)"
+      >
+        <option value="" [selected]="!severityFilter()">Any severity</option>
+        @for (severity of severities; track severity) {
+          <option [value]="severity" [selected]="severityFilter() === severity">
+            {{ severity }}
+          </option>
+        }
+      </select>
+
+      @if (isStaff()) {
+        <select
+          class="form-select form-select-sm"
+          aria-label="Driver"
+          (change)="setFilter('driver', $any($event.target).value)"
+        >
+          <option value="" [selected]="!driverIdFilter()">All drivers</option>
+          @for (driver of driverOptions(); track driver[0]) {
+            <option [value]="driver[0]" [selected]="driverIdFilter() === '' + driver[0]">
+              {{ driver[1] }}
+            </option>
+          }
+        </select>
+      }
+
+      <input
+        class="form-control form-control-sm trip"
+        type="number"
+        min="1"
+        placeholder="Trip #"
+        aria-label="Trip number"
+        [value]="tripIdFilter()"
+        (change)="setFilter('trip', $any($event.target).value)"
+      />
+
+      <label class="date">
+        <span>From</span>
+        <input
+          class="form-control form-control-sm"
+          type="date"
+          [value]="fromFilter()"
+          (change)="setFilter('from', $any($event.target).value)"
+        />
+      </label>
+      <label class="date">
+        <span>To</span>
+        <input
+          class="form-control form-control-sm"
+          type="date"
+          [value]="toFilter()"
+          (change)="setFilter('to', $any($event.target).value)"
+        />
+      </label>
+
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-link btn-sm" (click)="clearFilters()">
+          Clear filters
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (state() === 'error') {
+    <app-empty-state icon="alert" title="Events could not be loaded" [message]="errorMessage()">
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadEvents()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  } @else if (state() === 'loading' && events().length === 0) {
+    <div class="p-3"><app-skeleton [rows]="6" /></div>
+  } @else if (events().length === 0) {
+    @if (statusFilter() === 'Disputed' && isStaff()) {
+      <app-empty-state
+        icon="check"
+        title="No disputes waiting"
+        message="Every disputed event has a decision."
+      >
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="setFilter('status', '')">
+          Show all events
+        </button>
+      </app-empty-state>
+    } @else if (hasFilters()) {
+      <app-empty-state icon="search" title="No events match" message="Try other filters.">
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="clearFilters()">
+          Clear filters
+        </button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state
+        icon="events"
+        title="No events yet"
+        [message]="
+          isDriver()
+            ? 'Safe driving: nothing was recorded on your trips.'
+            : 'Events appear here as trips record them.'
+        "
+      />
+    }
+  } @else {
+    <div
+      class="table-responsive"
+      [class.is-loading]="state() === 'loading'"
+      [attr.aria-busy]="state() === 'loading'"
+    >
+      <table class="table sd-table mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            @if (isStaff()) {
+              <th scope="col">Driver</th>
+            }
+            <th scope="col" [attr.aria-sort]="ariaSort('severity')">
+              <button
+                type="button"
+                class="sort"
+                [class.active]="sortBy() === 'severity'"
+                (click)="sortOn('severity')"
+              >
+                Severity
+                <app-icon
+                  [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
+                  [size]="12"
+                  class="sort-icon"
+                />
+              </button>
+            </th>
+            <th scope="col">Speed</th>
+            <th scope="col" [attr.aria-sort]="ariaSort('occurredAt')">
+              <button
+                type="button"
+                class="sort"
+                [class.active]="sortBy() === 'occurredAt'"
+                (click)="sortOn('occurredAt')"
+              >
+                Occurred
+                <app-icon
+                  [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
+                  [size]="12"
+                  class="sort-icon"
+                />
+              </button>
+            </th>
+            <th scope="col">Status</th>
+            <th scope="col">Dispute and decision</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (event of events(); track event.id) {
+            <tr [class.disputed]="event.reviewStatus === 'Disputed'">
+              <td>
+                <span class="event-type">{{ typeLabels[event.type] ?? event.type }}</span>
+                <span class="sub">Trip #{{ event.tripId }} · event #{{ event.id }}</span>
+              </td>
+              @if (isStaff()) {
+                <td>{{ driverName(event) }}</td>
+              }
+              <td>
+                <app-badge [tone]="severityTone(event.severity)" [dot]="true">{{
+                  event.severity
+                }}</app-badge>
+              </td>
+              <td class="text-nowrap">{{ event.speedKmh | number: '1.0-0' }} km/h</td>
+              <td class="text-nowrap">{{ event.occurredAt | date: 'medium' }}</td>
+              <td>
+                <app-badge [tone]="statusTone(event.reviewStatus)">{{
+                  statusLabel(event.reviewStatus)
+                }}</app-badge>
+              </td>
+              <td class="notes">
+                @if (event.disputeReason) {
+                  <span class="note"
+                    ><span class="note-label">Driver:</span> {{ event.disputeReason }}</span
+                  >
+                }
+                @if (event.reviewNote) {
+                  <span class="note">
+                    <span class="note-label">{{ event.reviewedByName ?? 'Decision' }}:</span>
+                    {{ event.reviewNote }}
+                  </span>
+                }
+                @if (!event.disputeReason && !event.reviewNote) {
+                  <span class="muted">—</span>
+                }
+              </td>
+              <td class="text-end">
+                <div class="actions">
+                  @if (canDispute(event)) {
+                    <button
+                      type="button"
+                      class="btn btn-soft-primary btn-sm"
+                      (click)="openDispute(event)"
+                    >
+                      Dispute
+                    </button>
+                  }
+                  @if (canMarkReviewed(event)) {
+                    <button
+                      type="button"
+                      class="btn btn-soft-primary btn-sm"
+                      [disabled]="busyId() === event.id"
+                      (click)="markReviewed(event)"
+                    >
+                      Mark reviewed
+                    </button>
+                  }
+                  @if (canReviewDispute(event)) {
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary btn-sm"
+                      title="Reject the dispute: the event stays in the score"
+                      [disabled]="busyId() === event.id"
+                      (click)="acceptDispute(event)"
+                    >
+                      Keep event
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-soft-danger btn-sm"
+                      title="Uphold the dispute: the event leaves the score"
+                      [disabled]="busyId() === event.id"
+                      (click)="openDismiss(event)"
+                    >
+                      Remove event
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (events().length > 0) {
+    <app-pagination
+      panel-footer
+      noun="events"
+      [page]="page()"
+      [pageSize]="pageSize"
+      [totalCount]="totalCount()"
+      [totalPages]="totalPages()"
+      (pageChange)="changePage($event)"
+    />
+  }
+</app-panel>
+
+@if (action() && selectedEvent(); as selected) {
+  <div class="action-backdrop" (click)="closeAction()">
+    <section
+      class="action-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="actionTitle"
+      (click)="$event.stopPropagation()"
+    >
+      @if (action() === 'dispute') {
+        <h2 id="actionTitle">Dispute this event</h2>
+        <p>
+          {{ typeLabels[selected.type] ?? selected.type }} at
+          {{ selected.speedKmh | number: '1.0-0' }} km/h on
+          {{ selected.occurredAt | date: 'medium' }} (trip #{{ selected.tripId }}). Explain why it
+          is wrong; a safety manager decides and you are notified.
+        </p>
+      } @else {
+        <h2 id="actionTitle">Remove this event from the score?</h2>
+        <p>
+          The dispute is upheld: {{ typeLabels[selected.type] ?? selected.type }} on trip #{{
+            selected.tripId
+          }}
+          no longer counts toward {{ driverName(selected) }}’s score, and the trip score is
+          recalculated. The driver sees your note.
+        </p>
+        @if (selected.disputeReason) {
+          <blockquote class="reason">“{{ selected.disputeReason }}”</blockquote>
+        }
+      }
+
+      <form novalidate (submit)="$event.preventDefault(); submitAction(actionText.value)">
+        <label class="form-label" for="actionText">
+          {{ action() === 'dispute' ? 'Your reason' : 'Decision note' }}
+        </label>
+        <textarea
+          #actionText
+          id="actionText"
+          class="form-control"
+          rows="4"
+          minlength="5"
+          maxlength="1000"
+          required
+        ></textarea>
+        <div class="form-text">5 to 1000 characters.</div>
+
+        @if (actionError()) {
+          <div class="alert alert-danger small mt-3 mb-0" role="alert">{{ actionError() }}</div>
+        }
+
+        <div class="dialog-actions">
+          <button
+            class="btn btn-outline-secondary"
+            type="button"
+            (click)="closeAction()"
+            [disabled]="submitting()"
+          >
+            Cancel
+          </button>
+          <button
+            class="btn"
+            [class.btn-primary]="action() === 'dispute'"
+            [class.btn-danger]="action() === 'dismiss'"
+            type="submit"
+            [disabled]="submitting()"
+          >
+            @if (submitting()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            {{ action() === 'dispute' ? 'Send dispute' : 'Remove event' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

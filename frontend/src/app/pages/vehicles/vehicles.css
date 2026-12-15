@@ -56,7 +56,7 @@
   justify-content: center;
   border-radius: var(--sd-radius-sm);
   object-fit: cover;
-  background: var(--sd-surface-soft);
+  background: var(--sd-surface-muted);
   color: var(--sd-text-muted);
 }
 
