@@ -1,15 +1,7 @@
 import type { PagedQuery } from './api.models';
-import type {
-  DrivingEventType,
-  Severity,
-} from './live-event.models';
+import type { DrivingEventType, Severity } from './live-event.models';
 
-export type ReviewStatus =
-  | 'New'
-  | 'Reviewed'
-  | 'Disputed'
-  | 'Accepted'
-  | 'Dismissed';
+export type ReviewStatus = 'New' | 'Reviewed' | 'Disputed' | 'Accepted' | 'Dismissed';
 
 export type EventSortBy = 'occurredAt' | 'severity';
 

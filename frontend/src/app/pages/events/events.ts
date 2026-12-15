@@ -1,4 +1,3 @@
-
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -74,11 +73,7 @@ export class Events {
     'PhoneUse',
   ];
 
-  protected readonly severities: readonly Severity[] = [
-    'Low',
-    'Medium',
-    'High',
-  ];
+  protected readonly severities: readonly Severity[] = ['Low', 'Medium', 'High'];
 
   protected readonly statuses: readonly ReviewStatus[] = [
     'New',
@@ -101,12 +96,10 @@ export class Events {
       pageSize: PAGE_SIZE,
       sortBy: this.sortBy(),
       sortDirection: this.sortDirection(),
-      type: this.typeFilter() as DrivingEventType || undefined,
-      severity: this.severityFilter() as Severity || undefined,
-      reviewStatus: this.statusFilter() as ReviewStatus || undefined,
-      driverId: this.isStaff() && this.driverIdFilter()
-        ? Number(this.driverIdFilter())
-        : undefined,
+      type: (this.typeFilter() as DrivingEventType) || undefined,
+      severity: (this.severityFilter() as Severity) || undefined,
+      reviewStatus: (this.statusFilter() as ReviewStatus) || undefined,
+      driverId: this.isStaff() && this.driverIdFilter() ? Number(this.driverIdFilter()) : undefined,
       tripId: this.tripIdFilter() ? Number(this.tripIdFilter()) : undefined,
       from: this.toIsoString(this.fromFilter()),
       to: this.toIsoString(this.toFilter()),
@@ -186,9 +179,11 @@ export class Events {
     const occurredAt = Date.parse(event.occurredAt);
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
 
-    return Number.isFinite(occurredAt)
-      && Date.now() - occurredAt <= sevenDays
-      && Date.now() >= occurredAt;
+    return (
+      Number.isFinite(occurredAt) &&
+      Date.now() - occurredAt <= sevenDays &&
+      Date.now() >= occurredAt
+    );
   }
 
   protected canMarkReviewed(event: DrivingEventDto): boolean {
@@ -246,16 +241,15 @@ export class Events {
     this.submitting.set(true);
     this.actionError.set('');
 
-    const request = action === 'dispute'
-      ? this.api.submitDispute(event.id, { reason: text })
-      : this.api.dismissDispute(event.id, { note: text });
+    const request =
+      action === 'dispute'
+        ? this.api.submitDispute(event.id, { reason: text })
+        : this.api.dismissDispute(event.id, { note: text });
 
     request.subscribe({
       next: () => {
         this.toast.success(
-          action === 'dispute'
-            ? 'Your dispute was submitted.'
-            : 'The dispute was dismissed.',
+          action === 'dispute' ? 'Your dispute was submitted.' : 'The dispute was dismissed.',
         );
         this.finishAction();
         this.loadEvents();

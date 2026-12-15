@@ -1,9 +1,5 @@
-
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 
@@ -16,10 +12,7 @@ describe('EventsApi', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
 
     http = TestBed.inject(HttpTestingController);
@@ -44,9 +37,7 @@ describe('EventsApi', () => {
       })
       .subscribe((response) => (result = response));
 
-    const req = http.expectOne(
-      (request) => request.url === endpoint,
-    );
+    const req = http.expectOne((request) => request.url === endpoint);
 
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('page')).toBe('2');
@@ -79,9 +70,7 @@ describe('EventsApi', () => {
       })
       .subscribe();
 
-    const req = http.expectOne(
-      (request) => request.url === endpoint,
-    );
+    const req = http.expectOne((request) => request.url === endpoint);
 
     expect(req.request.params.has('type')).toBe(false);
     expect(req.request.params.has('severity')).toBe(false);
@@ -97,13 +86,9 @@ describe('EventsApi', () => {
   });
 
   it('marks an event as reviewed', () => {
-    TestBed.inject(EventsApi)
-      .markReviewed(12)
-      .subscribe();
+    TestBed.inject(EventsApi).markReviewed(12).subscribe();
 
-    const req = http.expectOne(
-      `${endpoint}/12/mark-reviewed`,
-    );
+    const req = http.expectOne(`${endpoint}/12/mark-reviewed`);
 
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toBeNull();
@@ -116,13 +101,9 @@ describe('EventsApi', () => {
       reason: 'The recorded speed is incorrect.',
     };
 
-    TestBed.inject(EventsApi)
-      .submitDispute(12, request)
-      .subscribe();
+    TestBed.inject(EventsApi).submitDispute(12, request).subscribe();
 
-    const req = http.expectOne(
-      `${endpoint}/12/dispute`,
-    );
+    const req = http.expectOne(`${endpoint}/12/dispute`);
 
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(request);
@@ -131,13 +112,9 @@ describe('EventsApi', () => {
   });
 
   it('accepts a dispute', () => {
-    TestBed.inject(EventsApi)
-      .acceptDispute(12)
-      .subscribe();
+    TestBed.inject(EventsApi).acceptDispute(12).subscribe();
 
-    const req = http.expectOne(
-      `${endpoint}/12/accept`,
-    );
+    const req = http.expectOne(`${endpoint}/12/accept`);
 
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toBeNull();
@@ -150,13 +127,9 @@ describe('EventsApi', () => {
       note: 'The event was recorded incorrectly.',
     };
 
-    TestBed.inject(EventsApi)
-      .dismissDispute(12, request)
-      .subscribe();
+    TestBed.inject(EventsApi).dismissDispute(12, request).subscribe();
 
-    const req = http.expectOne(
-      `${endpoint}/12/dismiss`,
-    );
+    const req = http.expectOne(`${endpoint}/12/dismiss`);
 
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(request);

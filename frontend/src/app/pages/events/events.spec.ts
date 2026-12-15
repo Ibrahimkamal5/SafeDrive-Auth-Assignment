@@ -1,4 +1,3 @@
-
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -151,9 +150,7 @@ describe('Events', () => {
       fixture.nativeElement.querySelectorAll('button'),
     ) as HTMLButtonElement[];
 
-    expect(
-      buttons.some((button) => button.textContent?.includes('Dispute')),
-    ).toBe(true);
+    expect(buttons.some((button) => button.textContent?.includes('Dispute'))).toBe(true);
   });
 
   it('should not show the dispute action to staff', async () => {
@@ -163,9 +160,7 @@ describe('Events', () => {
       fixture.nativeElement.querySelectorAll('button'),
     ) as HTMLButtonElement[];
 
-    expect(
-      buttons.some((button) => button.textContent?.includes('Dispute')),
-    ).toBe(false);
+    expect(buttons.some((button) => button.textContent?.includes('Dispute'))).toBe(false);
   });
 
   it('should show staff review actions for a new event', async () => {
@@ -175,25 +170,19 @@ describe('Events', () => {
       fixture.nativeElement.querySelectorAll('button'),
     ) as HTMLButtonElement[];
 
-    expect(
-      buttons.some((button) => button.textContent?.includes('Mark reviewed')),
-    ).toBe(true);
+    expect(buttons.some((button) => button.textContent?.includes('Mark reviewed'))).toBe(true);
   });
 
   it('should show an error state when the API request fails', async () => {
     await createComponent('Driver');
 
-    api.getEvents.mockReturnValue(
-      throwError(() => ({ error: { detail: 'Request failed' } })),
-    );
+    api.getEvents.mockReturnValue(throwError(() => ({ error: { detail: 'Request failed' } })));
 
     component.loadEvents();
     fixture.detectChanges();
 
     expect(component.state()).toBe('error');
-    expect(component.errorMessage()).toBe(
-      'Something went wrong. Please try again.',
-    );
+    expect(component.errorMessage()).toBe('Something went wrong. Please try again.');
   });
 
   it('should send a dispute with the supplied reason', async () => {
@@ -202,10 +191,9 @@ describe('Events', () => {
     component.openDispute(sampleEvent);
     component.submitAction('This event is incorrect.');
 
-    expect(api.submitDispute).toHaveBeenCalledWith(
-      sampleEvent.id,
-      { reason: 'This event is incorrect.' },
-    );
+    expect(api.submitDispute).toHaveBeenCalledWith(sampleEvent.id, {
+      reason: 'This event is incorrect.',
+    });
 
     expect(toast.success).toHaveBeenCalled();
   });
@@ -238,9 +226,7 @@ describe('Events', () => {
 
     expect(confirm.ask).toHaveBeenCalled();
     expect(api.markReviewed).toHaveBeenCalledWith(sampleEvent.id);
-    expect(toast.success).toHaveBeenCalledWith(
-      'Event marked as reviewed.',
-    );
+    expect(toast.success).toHaveBeenCalledWith('Event marked as reviewed.');
   });
 
   it('should not allow a driver to mark an event as reviewed', async () => {
@@ -279,14 +265,11 @@ describe('Events', () => {
     component.openDismiss(disputedEvent);
     component.submitAction('The event was reviewed and confirmed.');
 
-    expect(api.dismissDispute).toHaveBeenCalledWith(
-      disputedEvent.id,
-      { note: 'The event was reviewed and confirmed.' },
-    );
+    expect(api.dismissDispute).toHaveBeenCalledWith(disputedEvent.id, {
+      note: 'The event was reviewed and confirmed.',
+    });
 
-    expect(toast.success).toHaveBeenCalledWith(
-      'The dispute was dismissed.',
-    );
+    expect(toast.success).toHaveBeenCalledWith('The dispute was dismissed.');
   });
 
   it('should not allow a driver to accept a disputed event', async () => {
@@ -307,9 +290,7 @@ describe('Events', () => {
 
     const oldEvent: DrivingEventDto = {
       ...sampleEvent,
-      occurredAt: new Date(
-        Date.now() - 8 * 24 * 60 * 60 * 1000,
-      ).toISOString(),
+      occurredAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
     };
 
     expect(component.canDispute(oldEvent)).toBe(false);
