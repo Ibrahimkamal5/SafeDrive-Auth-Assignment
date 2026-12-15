@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { Events } from './events';
 import { Auth } from '../../services/auth';
 import { ConfirmService } from '../../services/confirm';
+import { DriversApi } from '../../services/drivers';
 import { EventsApi } from '../../services/events';
 import { ToastService } from '../../services/toast';
 import type { DrivingEventDto } from '../../models/driving-event.models';
@@ -103,6 +104,21 @@ describe('Events', () => {
           },
         },
         { provide: ConfirmService, useValue: confirm },
+        {
+          provide: DriversApi,
+          useValue: {
+            list: () =>
+              of({
+                items: [{ id: 3, fullName: 'Omar Khalil' }],
+                page: 1,
+                pageSize: 100,
+                totalCount: 1,
+                totalPages: 1,
+                hasNextPage: false,
+                hasPreviousPage: false,
+              }),
+          },
+        },
         { provide: ToastService, useValue: toast },
       ],
     }).compileComponents();
@@ -138,7 +154,7 @@ describe('Events', () => {
         page: 1,
         pageSize: 10,
         sortBy: 'occurredAt',
-        sortDirection: 'asc',
+        sortDirection: 'desc',
       }),
     );
   });
@@ -157,10 +173,10 @@ describe('Events', () => {
     await createComponent('SafetyManager');
 
     const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button'),
+      fixture.nativeElement.querySelectorAll('tbody button'),
     ) as HTMLButtonElement[];
 
-    expect(buttons.some((button) => button.textContent?.includes('Dispute'))).toBe(false);
+    expect(buttons.some((button) => button.textContent?.trim() === 'Dispute')).toBe(false);
   });
 
   it('should show staff review actions for a new event', async () => {
@@ -237,7 +253,7 @@ describe('Events', () => {
     expect(api.markReviewed).not.toHaveBeenCalled();
   });
 
-  it('should allow staff to accept a disputed event', async () => {
+  it('should allow staff to keep a disputed event in the score', async () => {
     await createComponent('SafetyManager');
 
     const disputedEvent: DrivingEventDto = {
@@ -250,10 +266,10 @@ describe('Events', () => {
 
     expect(confirm.ask).toHaveBeenCalled();
     expect(api.acceptDispute).toHaveBeenCalledWith(disputedEvent.id);
-    expect(toast.success).toHaveBeenCalledWith('Dispute accepted.');
+    expect(toast.success).toHaveBeenCalledWith('The event was kept in the driver’s score.');
   });
 
-  it('should allow staff to dismiss a disputed event with a note', async () => {
+  it('should allow staff to remove a disputed event from the score with a note', async () => {
     await createComponent('Admin');
 
     const disputedEvent: DrivingEventDto = {
@@ -263,13 +279,13 @@ describe('Events', () => {
     };
 
     component.openDismiss(disputedEvent);
-    component.submitAction('The event was reviewed and confirmed.');
+    component.submitAction('GPS glitch confirmed on this road.');
 
     expect(api.dismissDispute).toHaveBeenCalledWith(disputedEvent.id, {
-      note: 'The event was reviewed and confirmed.',
+      note: 'GPS glitch confirmed on this road.',
     });
 
-    expect(toast.success).toHaveBeenCalledWith('The dispute was dismissed.');
+    expect(toast.success).toHaveBeenCalledWith('The event was removed from the driver’s score.');
   });
 
   it('should not allow a driver to accept a disputed event', async () => {
@@ -305,5 +321,78 @@ describe('Events', () => {
     };
 
     expect(component.canDispute(disputedEvent)).toBe(false);
+  });
+
+  it('opens staff on the disputed events and drivers on all their events', async () => {
+    await createComponent('SafetyManager');
+    expect(api.getEvents).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reviewStatus: 'Disputed' }),
+    );
+    TestBed.resetTestingModule();
+
+    await createComponent('Driver');
+    expect(api.getEvents.mock.lastCall?.[0].reviewStatus).toBeUndefined();
+  });
+
+  it('shows the driver name to staff instead of the id', async () => {
+    await createComponent('Admin');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Omar Khalil');
+  });
+
+  it('labels the dispute decisions by their effect on the score', async () => {
+    await createComponent('SafetyManager');
+    api.getEvents.mockReturnValue(
+      of({ ...pageResult, items: [{ ...sampleEvent, reviewStatus: 'Disputed' }] }),
+    );
+    component.loadEvents();
+    fixture.detectChanges();
+
+    const labels = (
+      Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]
+    ).map((b) => b.textContent?.trim());
+    expect(labels).toContain('Keep event');
+    expect(labels).toContain('Remove event');
+    expect(labels).not.toContain('Accept');
+    expect(labels).not.toContain('Dismiss');
+  });
+
+  it('applies a filter at once and goes back to page 1', async () => {
+    await createComponent('Driver');
+    component.page.set(3);
+
+    component.setFilter('severity', 'High');
+
+    expect(component.page()).toBe(1);
+    expect(api.getEvents).toHaveBeenLastCalledWith(
+      expect.objectContaining({ severity: 'High', page: 1 }),
+    );
+  });
+
+  it('sends the date range as whole days', async () => {
+    await createComponent('Driver');
+
+    component.setFilter('from', '2026-12-01');
+    component.setFilter('to', '2026-12-07');
+
+    const query = api.getEvents.mock.lastCall?.[0];
+    expect(new Date(query!.from!).getDate()).toBe(1);
+    expect(new Date(query!.from!).getHours()).toBe(0);
+    expect(new Date(query!.to!).getDate()).toBe(7);
+    expect(new Date(query!.to!).getHours()).toBe(23);
+  });
+
+  it('sorts by a column header and flips the order on a second click', async () => {
+    await createComponent('Driver');
+
+    component.sortOn('severity');
+    expect(api.getEvents).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: 'severity', sortDirection: 'desc' }),
+    );
+
+    component.sortOn('severity');
+    expect(api.getEvents).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: 'severity', sortDirection: 'asc' }),
+    );
   });
 });

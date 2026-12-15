@@ -1,9 +1,16 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
+import { Badge } from '../../components/ui/badge/badge';
+import { EmptyState } from '../../components/ui/empty-state/empty-state';
+import { FilterTab, FilterTabs } from '../../components/ui/filter-tabs/filter-tabs';
+import { Icon } from '../../components/ui/icon/icon';
 import { PageHeader } from '../../components/ui/page-header/page-header';
+import { Pagination } from '../../components/ui/pagination/pagination';
+import { Panel } from '../../components/ui/panel/panel';
+import { Skeleton } from '../../components/ui/skeleton/skeleton';
 import { apiErrorMessage } from '../../helpers/api-error';
+import { Tone } from '../../helpers/format';
 import type { PagedResult } from '../../models/api.models';
 import type {
   DrivingEventDto,
@@ -11,26 +18,69 @@ import type {
   EventSortBy,
   ReviewStatus,
 } from '../../models/driving-event.models';
-import type { DrivingEventType, Severity } from '../../models/live-event.models';
+import {
+  EVENT_TYPE_LABELS,
+  type DrivingEventType,
+  type Severity,
+} from '../../models/live-event.models';
 import { Auth } from '../../services/auth';
 import { ConfirmService } from '../../services/confirm';
+import { DriversApi } from '../../services/drivers';
 import { EventsApi } from '../../services/events';
 import { ToastService } from '../../services/toast';
 
 type LoadState = 'loading' | 'ready' | 'error';
+/** dispute: the driver explains why an event is wrong. dismiss: staff remove a disputed event from the score. */
 type EventAction = 'dispute' | 'dismiss' | null;
 
 const PAGE_SIZE = 10;
+const DISPUTE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
+const STATUS_TONES: Record<ReviewStatus, Tone> = {
+  New: 'neutral',
+  Reviewed: 'info',
+  Disputed: 'warning',
+  Accepted: 'primary',
+  Dismissed: 'success',
+};
+
+const SEVERITY_TONES: Record<Severity, Tone> = {
+  Low: 'neutral',
+  Medium: 'warning',
+  High: 'danger',
+};
+
+/**
+ * Events & disputes (FR-20, FR-21, #73).
+ *
+ * Drivers see their own events and dispute one within 7 days, with a reason. Safety Managers and Admins open on
+ * the disputed events, and decide each one:
+ * - **Keep event** (`/accept`): the dispute is rejected and the event stays in the score.
+ * - **Remove event** (`/dismiss`, note required): the dispute is upheld, the event leaves the score and the trip
+ *   score is recalculated.
+ * New events can also be marked as reviewed. Filters apply as soon as they change.
+ */
 @Component({
   selector: 'app-events',
-  standalone: true,
-  imports: [DatePipe, FormsModule, PageHeader],
+  imports: [
+    Badge,
+    DatePipe,
+    DecimalPipe,
+    EmptyState,
+    FilterTabs,
+    Icon,
+    PageHeader,
+    Pagination,
+    Panel,
+    Skeleton,
+  ],
   templateUrl: './events.html',
   styleUrl: './events.css',
+  host: { '(document:keydown.escape)': 'closeAction()' },
 })
 export class Events {
   private readonly api = inject(EventsApi);
+  private readonly drivers = inject(DriversApi);
   private readonly auth = inject(Auth);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
@@ -49,42 +99,61 @@ export class Events {
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZE)),
   );
+  protected readonly pageSize = PAGE_SIZE;
 
   protected readonly typeFilter = signal('');
   protected readonly severityFilter = signal('');
-  protected readonly statusFilter = signal('');
+  /** Staff open on the disputes waiting for a decision; drivers see all their events. */
+  protected readonly statusFilter = signal(this.isStaff() ? 'Disputed' : '');
   protected readonly driverIdFilter = signal('');
   protected readonly tripIdFilter = signal('');
   protected readonly fromFilter = signal('');
   protected readonly toFilter = signal('');
+  /** Newest first. */
   protected readonly sortBy = signal<EventSortBy>('occurredAt');
-  protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
+  protected readonly sortDirection = signal<'asc' | 'desc'>('desc');
 
   protected readonly action = signal<EventAction>(null);
   protected readonly selectedEvent = signal<DrivingEventDto | null>(null);
   protected readonly actionError = signal('');
   protected readonly submitting = signal(false);
+  /** The event whose keep / mark-reviewed request is on its way. */
+  protected readonly busyId = signal<number | null>(null);
 
-  protected readonly eventTypes: readonly DrivingEventType[] = [
-    'Speeding',
-    'HarshBraking',
-    'HarshAcceleration',
-    'SharpTurn',
-    'PhoneUse',
-  ];
+  /** Driver names for staff: the event list only carries the driver id. */
+  protected readonly driverNames = signal<ReadonlyMap<number, string>>(new Map());
+  protected readonly driverOptions = computed(() =>
+    [...this.driverNames().entries()].sort((a, b) => a[1].localeCompare(b[1])),
+  );
 
+  protected readonly typeLabels = EVENT_TYPE_LABELS;
+  protected readonly eventTypes = Object.keys(EVENT_TYPE_LABELS) as DrivingEventType[];
   protected readonly severities: readonly Severity[] = ['Low', 'Medium', 'High'];
-
-  protected readonly statuses: readonly ReviewStatus[] = [
-    'New',
-    'Reviewed',
-    'Disputed',
-    'Accepted',
-    'Dismissed',
+  protected readonly statusTabs: readonly FilterTab[] = [
+    { value: 'Disputed', label: 'Disputed' },
+    { value: 'New', label: 'New' },
+    { value: 'Reviewed', label: 'Reviewed' },
+    { value: 'Accepted', label: 'Kept' },
+    { value: 'Dismissed', label: 'Removed' },
+    { value: '', label: 'All' },
   ];
+
+  protected readonly hasFilters = computed(
+    () =>
+      !!this.typeFilter() ||
+      !!this.severityFilter() ||
+      !!this.statusFilter() ||
+      !!this.driverIdFilter() ||
+      !!this.tripIdFilter() ||
+      !!this.fromFilter() ||
+      !!this.toFilter(),
+  );
 
   constructor() {
     this.loadEvents();
+    if (this.isStaff()) {
+      this.loadDriverNames();
+    }
   }
 
   protected loadEvents(): void {
@@ -102,7 +171,7 @@ export class Events {
       driverId: this.isStaff() && this.driverIdFilter() ? Number(this.driverIdFilter()) : undefined,
       tripId: this.tripIdFilter() ? Number(this.tripIdFilter()) : undefined,
       from: this.toIsoString(this.fromFilter()),
-      to: this.toIsoString(this.toFilter()),
+      to: this.toIsoString(this.toFilter(), true),
     };
 
     this.api.getEvents(query).subscribe({
@@ -124,6 +193,28 @@ export class Events {
     this.loadEvents();
   }
 
+  /** Sets one filter and reloads page 1. */
+  protected setFilter(
+    filter: 'type' | 'severity' | 'status' | 'driver' | 'trip' | 'from' | 'to',
+    value: string,
+  ): void {
+    const signals = {
+      type: this.typeFilter,
+      severity: this.severityFilter,
+      status: this.statusFilter,
+      driver: this.driverIdFilter,
+      trip: this.tripIdFilter,
+      from: this.fromFilter,
+      to: this.toFilter,
+    };
+    const next = value.trim();
+    if (signals[filter]() === next) {
+      return;
+    }
+    signals[filter].set(next);
+    this.applyFilters();
+  }
+
   protected clearFilters(): void {
     this.typeFilter.set('');
     this.severityFilter.set('');
@@ -132,8 +223,6 @@ export class Events {
     this.tripIdFilter.set('');
     this.fromFilter.set('');
     this.toFilter.set('');
-    this.sortBy.set('occurredAt');
-    this.sortDirection.set('asc');
     this.page.set(1);
     this.loadEvents();
   }
@@ -147,24 +236,39 @@ export class Events {
     this.loadEvents();
   }
 
-  protected changeSort(value: string): void {
-    if (value !== 'occurredAt' && value !== 'severity') {
-      return;
+  /** A click on a column header: the same column flips the order, another column starts with the most recent / severe. */
+  protected sortOn(column: EventSortBy): void {
+    if (column === this.sortBy()) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortBy.set(column);
+      this.sortDirection.set('desc');
     }
-
-    this.sortBy.set(value);
     this.page.set(1);
     this.loadEvents();
   }
 
-  protected changeDirection(value: string): void {
-    if (value !== 'asc' && value !== 'desc') {
-      return;
+  protected ariaSort(column: EventSortBy): 'ascending' | 'descending' | 'none' {
+    if (column !== this.sortBy()) {
+      return 'none';
     }
+    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
+  }
 
-    this.sortDirection.set(value);
-    this.page.set(1);
-    this.loadEvents();
+  protected driverName(event: DrivingEventDto): string {
+    return this.driverNames().get(event.driverId) ?? `Driver #${event.driverId}`;
+  }
+
+  protected statusTone(status: ReviewStatus): Tone {
+    return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  protected statusLabel(status: ReviewStatus): string {
+    return status === 'Accepted' ? 'Kept' : status === 'Dismissed' ? 'Removed' : status;
+  }
+
+  protected severityTone(severity: Severity): Tone {
+    return SEVERITY_TONES[severity] ?? 'neutral';
   }
 
   protected canDispute(event: DrivingEventDto): boolean {
@@ -177,11 +281,9 @@ export class Events {
     }
 
     const occurredAt = Date.parse(event.occurredAt);
-    const sevenDays = 7 * 24 * 60 * 60 * 1000;
-
     return (
       Number.isFinite(occurredAt) &&
-      Date.now() - occurredAt <= sevenDays &&
+      Date.now() - occurredAt <= DISPUTE_WINDOW_MS &&
       Date.now() >= occurredAt
     );
   }
@@ -204,6 +306,7 @@ export class Events {
     this.actionError.set('');
   }
 
+  /** Opens the note form to remove a disputed event from the score (POST /dismiss). */
   protected openDismiss(event: DrivingEventDto): void {
     if (!this.canReviewDispute(event)) {
       return;
@@ -249,7 +352,9 @@ export class Events {
     request.subscribe({
       next: () => {
         this.toast.success(
-          action === 'dispute' ? 'Your dispute was submitted.' : 'The dispute was dismissed.',
+          action === 'dispute'
+            ? 'Your dispute was sent to the safety managers.'
+            : 'The event was removed from the driver’s score.',
         );
         this.finishAction();
         this.loadEvents();
@@ -268,7 +373,7 @@ export class Events {
 
     const accepted = await this.confirm.ask({
       title: 'Mark event as reviewed?',
-      message: `Event #${event.id} will be marked as reviewed.`,
+      message: `${EVENT_TYPE_LABELS[event.type] ?? event.type} on trip #${event.tripId} is marked as reviewed. It stays in the score, and the driver can still dispute it within 7 days.`,
       confirmLabel: 'Mark reviewed',
     });
 
@@ -276,45 +381,48 @@ export class Events {
       return;
     }
 
+    this.busyId.set(event.id);
     this.api.markReviewed(event.id).subscribe({
       next: () => {
+        this.busyId.set(null);
         this.toast.success('Event marked as reviewed.');
         this.loadEvents();
       },
-      error: (error: unknown) => this.toast.error(apiErrorMessage(error)),
+      error: (error: unknown) => {
+        this.busyId.set(null);
+        this.toast.error(apiErrorMessage(error));
+      },
     });
   }
 
+  /** Keeps a disputed event in the score (POST /accept): the dispute is rejected. */
   protected async acceptDispute(event: DrivingEventDto): Promise<void> {
     if (!this.canReviewDispute(event)) {
       return;
     }
 
     const accepted = await this.confirm.ask({
-      title: 'Accept this dispute?',
-      message: 'The event will remain included in the driver score.',
-      confirmLabel: 'Accept dispute',
+      title: 'Keep this event?',
+      message: `The dispute is rejected and the event stays in ${this.driverName(event)}’s score. The driver is notified.`,
+      confirmLabel: 'Keep event',
     });
 
     if (!accepted) {
       return;
     }
 
+    this.busyId.set(event.id);
     this.api.acceptDispute(event.id).subscribe({
       next: () => {
-        this.toast.success('Dispute accepted.');
+        this.busyId.set(null);
+        this.toast.success('The event was kept in the driver’s score.');
         this.loadEvents();
       },
-      error: (error: unknown) => this.toast.error(apiErrorMessage(error)),
+      error: (error: unknown) => {
+        this.busyId.set(null);
+        this.toast.error(apiErrorMessage(error));
+      },
     });
-  }
-
-  protected statusClass(status: ReviewStatus): string {
-    return `status-${status.toLowerCase()}`;
-  }
-
-  protected trackEvent(_index: number, event: DrivingEventDto): number {
-    return event.id;
   }
 
   private finishAction(): void {
@@ -324,12 +432,22 @@ export class Events {
     this.actionError.set('');
   }
 
-  private toIsoString(value: string): string | undefined {
+  /** Names for the driver filter and the Driver column. Without them the page still works with ids. */
+  private loadDriverNames(): void {
+    this.drivers.list({ pageSize: 100, sortBy: 'name' }).subscribe({
+      next: (result) =>
+        this.driverNames.set(new Map(result.items.map((driver) => [driver.id, driver.fullName]))),
+      error: () => undefined,
+    });
+  }
+
+  /** A yyyy-MM-dd date as an ISO instant: the start of that day, or its end for the "to" bound. */
+  private toIsoString(value: string, endOfDay = false): string | undefined {
     if (!value) {
       return undefined;
     }
 
-    const date = new Date(value);
+    const date = new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
     return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
   }
 }
