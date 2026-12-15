@@ -1,12 +1,6 @@
-
 import { TestBed } from '@angular/core/testing';
-import {
-  provideHttpClient
-} from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting
-} from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { VehiclesApi } from './vehicles';
 import { environment } from '../../environments/environment';
@@ -25,22 +19,19 @@ describe('VehiclesApi', () => {
     model: 'Toyota Hiace',
     type: 'Van',
     year: 2022,
-    photoUrl: null
+    photoUrl: null,
   };
 
   const saveRequest: SaveVehicleDto = {
     plateNumber: 'AB-1234',
     model: 'Toyota Hiace',
     type: 'Van',
-    year: 2022
+    year: 2022,
   };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting()
-      ]
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(VehiclesApi);
@@ -63,28 +54,31 @@ describe('VehiclesApi', () => {
       totalCount: 1,
       totalPages: 1,
       hasNextPage: false,
-      hasPreviousPage: false
+      hasPreviousPage: false,
     };
 
-    service.list({
-      search: ' Toyota ',
-      type: 'Van',
-      sortBy: 'year',
-      sortDirection: 'desc',
-      page: 1,
-      pageSize: 10
-    }).subscribe(result => {
-      expect(result).toEqual(response);
-    });
+    service
+      .list({
+        search: ' Toyota ',
+        type: 'Van',
+        sortBy: 'year',
+        sortDirection: 'desc',
+        page: 1,
+        pageSize: 10,
+      })
+      .subscribe((result) => {
+        expect(result).toEqual(response);
+      });
 
-    const req = httpMock.expectOne(request =>
-      request.url === baseUrl &&
-      request.params.get('search') === 'Toyota' &&
-      request.params.get('type') === 'Van' &&
-      request.params.get('sortBy') === 'year' &&
-      request.params.get('sortDirection') === 'desc' &&
-      request.params.get('page') === '1' &&
-      request.params.get('pageSize') === '10'
+    const req = httpMock.expectOne(
+      (request) =>
+        request.url === baseUrl &&
+        request.params.get('search') === 'Toyota' &&
+        request.params.get('type') === 'Van' &&
+        request.params.get('sortBy') === 'year' &&
+        request.params.get('sortDirection') === 'desc' &&
+        request.params.get('page') === '1' &&
+        request.params.get('pageSize') === '10',
     );
 
     expect(req.request.method).toBe('GET');
@@ -92,7 +86,7 @@ describe('VehiclesApi', () => {
   });
 
   it('should get a vehicle by id', () => {
-    service.getById(1).subscribe(result => {
+    service.getById(1).subscribe((result) => {
       expect(result).toEqual(vehicle);
     });
 
@@ -103,7 +97,7 @@ describe('VehiclesApi', () => {
   });
 
   it('should create a vehicle', () => {
-    service.create(saveRequest).subscribe(result => {
+    service.create(saveRequest).subscribe((result) => {
       expect(result).toEqual(vehicle);
     });
 
@@ -116,7 +110,7 @@ describe('VehiclesApi', () => {
   });
 
   it('should update a vehicle', () => {
-    service.update(1, saveRequest).subscribe(result => {
+    service.update(1, saveRequest).subscribe((result) => {
       expect(result).toEqual(vehicle);
     });
 
@@ -129,9 +123,9 @@ describe('VehiclesApi', () => {
   });
 
   it('should delete a vehicle', () => {
- service.delete(1).subscribe(result => {
-  expect(result).toBeNull();
-});
+    service.delete(1).subscribe((result) => {
+      expect(result).toBeNull();
+    });
     const req = httpMock.expectOne(`${baseUrl}/1`);
 
     expect(req.request.method).toBe('DELETE');
@@ -140,10 +134,10 @@ describe('VehiclesApi', () => {
 
   it('should upload a vehicle photo', () => {
     const file = new File(['photo content'], 'vehicle.jpg', {
-      type: 'image/jpeg'
+      type: 'image/jpeg',
     });
 
-    service.uploadPhoto(1, file).subscribe(result => {
+    service.uploadPhoto(1, file).subscribe((result) => {
       expect(result).toEqual(vehicle);
     });
 

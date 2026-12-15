@@ -1,18 +1,13 @@
-
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { PagedResult } from '../models/api.models';
-import {
-  VehicleDto,
-  VehicleQuery,
-  SaveVehicleDto
-} from '../models/vehicle.models';
+import { VehicleDto, VehicleQuery, SaveVehicleDto } from '../models/vehicle.models';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class VehiclesApi {
   private readonly http = inject(HttpClient);
@@ -59,9 +54,6 @@ export class VehiclesApi {
     const formData = new FormData();
     formData.append('file', file);
 
-    return this.http.post<VehicleDto>(
-      `${this.baseUrl}/${id}/photo`,
-      formData
-    );
+    return this.http.post<VehicleDto>(`${this.baseUrl}/${id}/photo`, formData);
   }
 }

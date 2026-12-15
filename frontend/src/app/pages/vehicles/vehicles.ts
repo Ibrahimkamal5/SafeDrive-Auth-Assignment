@@ -1,4 +1,3 @@
-
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -36,7 +35,17 @@ const TYPE_TABS: readonly FilterTab[] = [
 
 @Component({
   selector: 'app-vehicles',
-  imports: [FormsModule, EmptyState, FilterTabs, Icon, PageHeader, Pagination, Panel, SearchBox, Skeleton],
+  imports: [
+    FormsModule,
+    EmptyState,
+    FilterTabs,
+    Icon,
+    PageHeader,
+    Pagination,
+    Panel,
+    SearchBox,
+    Skeleton,
+  ],
   templateUrl: './vehicles.html',
   styleUrl: './vehicles.css',
 })
@@ -60,7 +69,7 @@ export class Vehicles {
   });
 
   protected readonly sortBy = computed<SortBy>(() =>
-    this.sort() === 'plateNumber' || this.sort() === 'year' ? this.sort() as SortBy : 'model',
+    this.sort() === 'plateNumber' || this.sort() === 'year' ? (this.sort() as SortBy) : 'model',
   );
 
   protected readonly sortDirection = computed<'asc' | 'desc'>(() =>
@@ -186,7 +195,11 @@ export class Vehicles {
     const inputElement = event.target as HTMLInputElement;
     const file = inputElement.files?.[0] ?? null;
 
-    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024)) {
+    if (
+      file &&
+      (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+        file.size > 2 * 1024 * 1024)
+    ) {
       this.actionError.set('Choose a JPG, PNG or WEBP image no larger than 2 MB.');
       this.selectedFile.set(null);
       inputElement.value = '';
@@ -218,51 +231,54 @@ export class Vehicles {
     const id = this.editingId();
     const request$ = id === null ? this.api.create(request) : this.api.update(id, request);
 
-    request$.pipe(
-      switchMap((vehicle) =>
-        this.selectedFile() ? this.api.uploadPhoto(vehicle.id, this.selectedFile()!) : of(vehicle),
-      ),
-      catchError((error: unknown) => {
-        this.actionError.set(apiErrorMessage(error));
-        return of(null);
-      }),
-    ).subscribe((vehicle) => {
-      this.saving.set(false);
-      if (vehicle) {
-        this.editorOpen.set(false);
-        this.reloads.update((value) => value + 1);
-      }
-    });
+    request$
+      .pipe(
+        switchMap((vehicle) =>
+          this.selectedFile()
+            ? this.api.uploadPhoto(vehicle.id, this.selectedFile()!)
+            : of(vehicle),
+        ),
+        catchError((error: unknown) => {
+          this.actionError.set(apiErrorMessage(error));
+          return of(null);
+        }),
+      )
+      .subscribe((vehicle) => {
+        this.saving.set(false);
+        if (vehicle) {
+          this.editorOpen.set(false);
+          this.reloads.update((value) => value + 1);
+        }
+      });
   }
 
-
-protected deleteVehicle(vehicle: VehicleDto): void {
-  if (!window.confirm(`Delete vehicle ${vehicle.plateNumber}?`)) return;
-
-  this.actionError.set('');
-
-  this.api.delete(vehicle.id).pipe(
-    catchError((error: unknown) => {
-      const status = (error as { status?: number })?.status;
-
-      if (status === 409) {
-        this.actionError.set(
-          'Cannot delete this vehicle because it has trips.'
-        );
-      } else {
-        this.actionError.set(apiErrorMessage(error));
-      }
-
-      return of(null);
-    }),
-  ).subscribe((response) => {
-    if (response === null) return;
+  protected deleteVehicle(vehicle: VehicleDto): void {
+    if (!window.confirm(`Delete vehicle ${vehicle.plateNumber}?`)) return;
 
     this.actionError.set('');
-    this.reloads.update((value) => value + 1);
-  });
-}
 
+    this.api
+      .delete(vehicle.id)
+      .pipe(
+        catchError((error: unknown) => {
+          const status = (error as { status?: number })?.status;
+
+          if (status === 409) {
+            this.actionError.set('Cannot delete this vehicle because it has trips.');
+          } else {
+            this.actionError.set(apiErrorMessage(error));
+          }
+
+          return of(null);
+        }),
+      )
+      .subscribe((response) => {
+        if (response === null) return;
+
+        this.actionError.set('');
+        this.reloads.update((value) => value + 1);
+      });
+  }
 
   private navigate(params: Record<string, string | null>, replaceUrl = false): void {
     void this.router.navigate([], {

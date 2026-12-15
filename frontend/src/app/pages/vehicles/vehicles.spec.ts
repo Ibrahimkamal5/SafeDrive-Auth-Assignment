@@ -1,4 +1,3 @@
-
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -49,13 +48,10 @@ describe('Vehicles page', () => {
   const element = () => harness.routeNativeElement as HTMLElement;
   const rows = () => Array.from(element().querySelectorAll('tbody tr'));
 
-  const pending = (): TestRequest =>
-    http.expectOne((request) => request.url === '/api/vehicles');
+  const pending = (): TestRequest => http.expectOne((request) => request.url === '/api/vehicles');
 
   const params = (req: TestRequest) =>
-    Object.fromEntries(
-      req.request.params.keys().map((key) => [key, req.request.params.get(key)]),
-    );
+    Object.fromEntries(req.request.params.keys().map((key) => [key, req.request.params.get(key)]));
 
   async function open(url: string): Promise<TestRequest> {
     await harness.navigateByUrl(url);
@@ -79,10 +75,7 @@ describe('Vehicles page', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter(
-          [{ path: 'vehicles', component: Vehicles }],
-          withComponentInputBinding(),
-        ),
+        provideRouter([{ path: 'vehicles', component: Vehicles }], withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -143,15 +136,13 @@ describe('Vehicles page', () => {
     expect(rows()[1].textContent).toContain('TR-5678');
     expect(rows()[1].textContent).toContain('Volvo FH');
 
-    expect(
-      element().querySelector('img.vehicle-photo')?.getAttribute('src'),
-    ).toBe('/uploads/vehicles/truck.jpg');
+    expect(element().querySelector('img.vehicle-photo')?.getAttribute('src')).toBe(
+      '/uploads/vehicles/truck.jpg',
+    );
   });
 
   it('reads search, type, sorting and page from the URL', async () => {
-    const req = await open(
-      '/vehicles?search=toyota&type=Van&sort=year&dir=desc&page=2',
-    );
+    const req = await open('/vehicles?search=toyota&type=Van&sort=year&dir=desc&page=2');
 
     expect(params(req)).toEqual({
       search: 'toyota',
@@ -166,9 +157,7 @@ describe('Vehicles page', () => {
   });
 
   it('falls back to defaults for invalid URL values', async () => {
-    const req = await open(
-      '/vehicles?type=Bus&sort=invalid&dir=up&page=-3',
-    );
+    const req = await open('/vehicles?type=Bus&sort=invalid&dir=up&page=-3');
 
     expect(params(req)).toEqual({
       sortBy: 'model',
@@ -181,10 +170,7 @@ describe('Vehicles page', () => {
   });
 
   it('filters by vehicle type and resets to page 1', async () => {
-    await answer(
-      await open('/vehicles?page=3'),
-      page([vehicle(1)], { page: 3, totalPages: 3 }),
-    );
+    await answer(await open('/vehicles?page=3'), page([vehicle(1)], { page: 3, totalPages: 3 }));
 
     const truckTab = Array.from(
       element().querySelectorAll<HTMLButtonElement>('app-filter-tabs button'),
@@ -203,13 +189,11 @@ describe('Vehicles page', () => {
     await answer(await open('/vehicles'), page([vehicle(1)]));
 
     const header = (name: string) =>
-      Array.from(
-        element().querySelectorAll<HTMLButtonElement>('th button.sort'),
-      ).find((button) => button.textContent?.includes(name))!;
+      Array.from(element().querySelectorAll<HTMLButtonElement>('th button.sort')).find((button) =>
+        button.textContent?.includes(name),
+      )!;
 
-    expect(header('Model').closest('th')?.getAttribute('aria-sort')).toBe(
-      'ascending',
-    );
+    expect(header('Model').closest('th')?.getAttribute('aria-sort')).toBe('ascending');
 
     let req = await clickAndCatch(header('Model'));
 
@@ -226,15 +210,11 @@ describe('Vehicles page', () => {
 
     await answer(req, page([vehicle(1)]));
 
-    expect(header('Year').closest('th')?.getAttribute('aria-sort')).toBe(
-      'ascending',
-    );
+    expect(header('Year').closest('th')?.getAttribute('aria-sort')).toBe('ascending');
   });
 
   it('moves between pages and keeps the selected type', async () => {
-    const vehicles = Array.from({ length: 10 }, (_, index) =>
-      vehicle(index + 1),
-    );
+    const vehicles = Array.from({ length: 10 }, (_, index) => vehicle(index + 1));
 
     await answer(
       await open('/vehicles?type=Van'),
@@ -246,9 +226,7 @@ describe('Vehicles page', () => {
     );
 
     const req = await clickAndCatch(
-      element().querySelector<HTMLButtonElement>(
-        'button[aria-label="Page 2"]',
-      )!,
+      element().querySelector<HTMLButtonElement>('button[aria-label="Page 2"]')!,
     );
 
     expect(router.url).toBe('/vehicles?type=Van&page=2');
@@ -259,21 +237,14 @@ describe('Vehicles page', () => {
   });
 
   it('searches by plate number or model and resets to page 1', async () => {
-    await answer(
-      await open('/vehicles?page=2'),
-      page([vehicle(1)], { page: 2, totalPages: 2 }),
-    );
+    await answer(await open('/vehicles?page=2'), page([vehicle(1)], { page: 2, totalPages: 2 }));
 
-    const input = element().querySelector<HTMLInputElement>(
-      'app-search-box input',
-    )!;
+    const input = element().querySelector<HTMLInputElement>('app-search-box input')!;
 
     input.value = ' Toyota ';
     input.dispatchEvent(new Event('input'));
 
-    element()
-      .querySelector('app-search-box form')!
-      .dispatchEvent(new Event('submit'));
+    element().querySelector('app-search-box form')!.dispatchEvent(new Event('submit'));
 
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -296,22 +267,19 @@ describe('Vehicles page', () => {
   });
 
   it('shows when no vehicle matches and clears the filters', async () => {
-    await answer(
-      await open('/vehicles?search=unknown&type=Car'),
-      page([]),
-    );
+    await answer(await open('/vehicles?search=unknown&type=Car'), page([]));
 
     expect(element().textContent).toContain('No vehicles match');
 
-    const clear = Array.from(
-      element().querySelectorAll<HTMLButtonElement>('button'),
-    ).find((button) => button.textContent?.includes('Clear filters'))!;
+    const clear = Array.from(element().querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.includes('Clear filters'),
+    )!;
 
     const req = await clickAndCatch(clear);
 
     expect(router.url).toBe('/vehicles');
-expect(params(req)['search']).toBeUndefined();
-expect(params(req)['type']).toBeUndefined();
+    expect(params(req)['search']).toBeUndefined();
+    expect(params(req)['type']).toBeUndefined();
 
     await answer(req, page([vehicle(1)]));
     expect(rows()).toHaveLength(1);
@@ -329,13 +297,11 @@ expect(params(req)['type']).toBeUndefined();
     harness.detectChanges();
 
     expect(element().textContent).toContain('Vehicles could not be loaded');
-    expect(element().textContent).toContain(
-      'The database is not reachable.',
-    );
+    expect(element().textContent).toContain('The database is not reachable.');
 
-    const retry = Array.from(
-      element().querySelectorAll<HTMLButtonElement>('button'),
-    ).find((button) => button.textContent?.includes('Try again'))!;
+    const retry = Array.from(element().querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.includes('Try again'),
+    )!;
 
     const again = await clickAndCatch(retry);
     await answer(again, page([vehicle(1)]));
@@ -346,9 +312,9 @@ expect(params(req)['type']).toBeUndefined();
   it('opens the create vehicle form', async () => {
     await answer(await open('/vehicles'), page([]));
 
-    const addButton = Array.from(
-      element().querySelectorAll<HTMLButtonElement>('button'),
-    ).find((button) => button.textContent?.includes('Add vehicle'))!;
+    const addButton = Array.from(element().querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.includes('Add vehicle'),
+    )!;
 
     addButton.click();
     harness.detectChanges();
@@ -359,50 +325,44 @@ expect(params(req)['type']).toBeUndefined();
     expect(element().querySelector('#model')).not.toBeNull();
   });
 
-it('opens the edit form with the selected vehicle data', async () => {
-  await answer(
-    await open('/vehicles'),
-    page([
-      vehicle(5, {
-        plateNumber: 'XY-5555',
-        model: 'Mercedes Sprinter',
-        type: 'Van',
-        year: 2023,
-      }),
-    ]),
-  );
+  it('opens the edit form with the selected vehicle data', async () => {
+    await answer(
+      await open('/vehicles'),
+      page([
+        vehicle(5, {
+          plateNumber: 'XY-5555',
+          model: 'Mercedes Sprinter',
+          type: 'Van',
+          year: 2023,
+        }),
+      ]),
+    );
 
-  const editButton = Array.from(
-    rows()[0].querySelectorAll<HTMLButtonElement>('button'),
-  ).find((button) => button.textContent?.trim() === 'Edit')!;
+    const editButton = Array.from(rows()[0].querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Edit',
+    )!;
 
-  editButton.click();
+    editButton.click();
 
-  harness.detectChanges();
-  await harness.fixture.whenStable();
-  harness.detectChanges();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
-  expect(element().textContent).toContain('Edit vehicle');
+    expect(element().textContent).toContain('Edit vehicle');
 
-  expect(
-    element().querySelector<HTMLInputElement>('#plateNumber')?.value,
-  ).toBe('XY-5555');
+    expect(element().querySelector<HTMLInputElement>('#plateNumber')?.value).toBe('XY-5555');
 
-  expect(
-    element().querySelector<HTMLInputElement>('#model')?.value,
-  ).toBe('Mercedes Sprinter');
+    expect(element().querySelector<HTMLInputElement>('#model')?.value).toBe('Mercedes Sprinter');
 
-  expect(
-    element().querySelector<HTMLInputElement>('#year')?.value,
-  ).toBe('2023');
-});
+    expect(element().querySelector<HTMLInputElement>('#year')?.value).toBe('2023');
+  });
 
   it('rejects an invalid photo file', async () => {
     await answer(await open('/vehicles'), page([]));
 
-    const addButton = Array.from(
-      element().querySelectorAll<HTMLButtonElement>('button'),
-    ).find((button) => button.textContent?.includes('Add vehicle'))!;
+    const addButton = Array.from(element().querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.includes('Add vehicle'),
+    )!;
 
     addButton.click();
     harness.detectChanges();
@@ -420,8 +380,6 @@ it('opens the edit form with the selected vehicle data', async () => {
     fileInput.dispatchEvent(new Event('change'));
     harness.detectChanges();
 
-    expect(element().textContent).toContain(
-      'Choose a JPG, PNG or WEBP image no larger than 2 MB.',
-    );
+    expect(element().textContent).toContain('Choose a JPG, PNG or WEBP image no larger than 2 MB.');
   });
 });

@@ -1,8 +1,4 @@
-
-<app-page-header
-  title="Vehicles"
-  subtitle="Manage the vehicles registered in SafeDrive."
-/>
+<app-page-header title="Vehicles" subtitle="Manage the vehicles registered in SafeDrive." />
 
 <app-panel title="All vehicles" subtitle="Search, filter and manage your fleet" [flush]="true">
   <div panel-actions class="header-actions">
@@ -46,20 +42,29 @@
               <th scope="col" [attr.aria-sort]="ariaSort('plateNumber')">
                 <button type="button" class="sort" (click)="sortOn('plateNumber')">
                   Plate number
-                  <app-icon [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'" [size]="12" />
+                  <app-icon
+                    [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
+                    [size]="12"
+                  />
                 </button>
               </th>
               <th scope="col" [attr.aria-sort]="ariaSort('model')">
                 <button type="button" class="sort" (click)="sortOn('model')">
                   Model
-                  <app-icon [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'" [size]="12" />
+                  <app-icon
+                    [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
+                    [size]="12"
+                  />
                 </button>
               </th>
               <th scope="col">Type</th>
               <th scope="col" [attr.aria-sort]="ariaSort('year')">
                 <button type="button" class="sort" (click)="sortOn('year')">
                   Year
-                  <app-icon [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'" [size]="12" />
+                  <app-icon
+                    [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
+                    [size]="12"
+                  />
                 </button>
               </th>
               <th scope="col" class="text-end">Actions</th>
@@ -80,10 +85,18 @@
                 <td>{{ vehicle.type }}</td>
                 <td>{{ vehicle.year }}</td>
                 <td class="text-end text-nowrap">
-                  <button type="button" class="btn btn-soft-primary btn-sm me-1" (click)="openEdit(vehicle)">
+                  <button
+                    type="button"
+                    class="btn btn-soft-primary btn-sm me-1"
+                    (click)="openEdit(vehicle)"
+                  >
                     Edit
                   </button>
-                  <button type="button" class="btn btn-soft-danger btn-sm" (click)="deleteVehicle(vehicle)">
+                  <button
+                    type="button"
+                    class="btn btn-soft-danger btn-sm"
+                    (click)="deleteVehicle(vehicle)"
+                  >
                     Delete
                   </button>
                 </td>
@@ -93,15 +106,31 @@
         </table>
       </div>
     } @else if (hasFilters()) {
-      <app-empty-state icon="search" title="No vehicles match" message="Try another plate number, model or type.">
-        <button type="button" class="btn btn-soft-primary btn-sm" (click)="clearFilters()">Clear filters</button>
+      <app-empty-state
+        icon="search"
+        title="No vehicles match"
+        message="Try another plate number, model or type."
+      >
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="clearFilters()">
+          Clear filters
+        </button>
       </app-empty-state>
     } @else if (page.totalCount > 0) {
-      <app-empty-state icon="vehicles" title="This page is empty" message="There are no vehicles on this page.">
-        <button type="button" class="btn btn-soft-primary btn-sm" (click)="onPageChange(1)">First page</button>
+      <app-empty-state
+        icon="vehicles"
+        title="This page is empty"
+        message="There are no vehicles on this page."
+      >
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="onPageChange(1)">
+          First page
+        </button>
       </app-empty-state>
     } @else {
-      <app-empty-state icon="vehicles" title="No vehicles yet" message="Add a vehicle to get started." />
+      <app-empty-state
+        icon="vehicles"
+        title="No vehicles yet"
+        message="Add a vehicle to get started."
+      />
     }
   } @else {
     <div class="p-3"><app-skeleton [rows]="6" /></div>
@@ -122,7 +151,13 @@
 
 @if (editorOpen()) {
   <div class="modal-backdrop-custom" (click)="closeEditor()">
-    <section class="vehicle-modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-form-title" (click)="$event.stopPropagation()">
+    <section
+      class="vehicle-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="vehicle-form-title"
+      (click)="$event.stopPropagation()"
+    >
       <div class="modal-heading">
         <h2 id="vehicle-form-title">{{ editingId() === null ? 'Add vehicle' : 'Edit vehicle' }}</h2>
         <button type="button" class="btn-close" aria-label="Close" (click)="closeEditor()"></button>
@@ -131,12 +166,26 @@
       <form (ngSubmit)="save()">
         <div class="mb-3">
           <label class="form-label" for="plateNumber">Plate number</label>
-          <input id="plateNumber" class="form-control" name="plateNumber" [(ngModel)]="form.plateNumber" required maxlength="30" />
+          <input
+            id="plateNumber"
+            class="form-control"
+            name="plateNumber"
+            [(ngModel)]="form.plateNumber"
+            required
+            maxlength="30"
+          />
         </div>
 
         <div class="mb-3">
           <label class="form-label" for="model">Model</label>
-          <input id="model" class="form-control" name="model" [(ngModel)]="form.model" required maxlength="100" />
+          <input
+            id="model"
+            class="form-control"
+            name="model"
+            [(ngModel)]="form.model"
+            required
+            maxlength="100"
+          />
         </div>
 
         <div class="row">
@@ -150,13 +199,28 @@
           </div>
           <div class="col-sm-6 mb-3">
             <label class="form-label" for="year">Year</label>
-            <input id="year" class="form-control" type="number" name="year" [(ngModel)]="form.year" min="1980" max="2100" required />
+            <input
+              id="year"
+              class="form-control"
+              type="number"
+              name="year"
+              [(ngModel)]="form.year"
+              min="1980"
+              max="2100"
+              required
+            />
           </div>
         </div>
 
         <div class="mb-3">
           <label class="form-label" for="photo">Vehicle photo (optional, max 2 MB)</label>
-          <input id="photo" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileChange($event)" />
+          <input
+            id="photo"
+            class="form-control"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            (change)="onFileChange($event)"
+          />
         </div>
 
         @if (actionError()) {
@@ -164,7 +228,9 @@
         }
 
         <div class="modal-actions">
-          <button type="button" class="btn btn-light" [disabled]="saving()" (click)="closeEditor()">Cancel</button>
+          <button type="button" class="btn btn-light" [disabled]="saving()" (click)="closeEditor()">
+            Cancel
+          </button>
           <button type="submit" class="btn btn-primary" [disabled]="saving()">
             {{ saving() ? 'Saving...' : editingId() === null ? 'Create vehicle' : 'Save changes' }}
           </button>
