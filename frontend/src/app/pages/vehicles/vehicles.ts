@@ -51,6 +51,7 @@ const TYPE_TABS: readonly FilterTab[] = [
   ],
   templateUrl: './vehicles.html',
   styleUrl: './vehicles.css',
+  host: { '(document:keydown.escape)': 'closeEditor()' },
 })
 export class Vehicles {
   private readonly api = inject(VehiclesApi);

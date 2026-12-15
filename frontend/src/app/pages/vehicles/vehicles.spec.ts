@@ -516,4 +516,15 @@ describe('Vehicles page', () => {
     );
     await answer(pending(), page([vehicle(91, { plateNumber: 'SD-9002' })]));
   });
+
+  it('closes the form with Escape', async () => {
+    await answer(await open('/vehicles'), page([]));
+    button(element(), 'Add vehicle').click();
+    harness.detectChanges();
+    expect(element().querySelector('[role="dialog"]')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    harness.detectChanges();
+    expect(element().querySelector('[role="dialog"]')).toBeNull();
+  });
 });
