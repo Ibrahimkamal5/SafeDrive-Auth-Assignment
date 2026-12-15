@@ -132,12 +132,12 @@ export const routes: Routes = [
         data: { roles: ACCESS.admin },
         loadChildren: () => import('./pages/users/users.routes').then((m) => m.USERS_ROUTES),
       },
-      {
-        path: 'vehicles',
-        title: 'Vehicles · SafeDrive',
-        data: { roles: ACCESS.admin, heading: 'Vehicles', ticket: 'FR-07' },
-        loadComponent: comingSoon,
-      },
+   {
+  path: 'vehicles',
+  data: { roles: ACCESS.admin },
+  loadChildren: () =>
+    import('./pages/vehicles/vehicles.routes').then((m) => m.VEHICLES_ROUTES),
+},
       {
         path: 'jobs',
         title: 'Background jobs · SafeDrive',
