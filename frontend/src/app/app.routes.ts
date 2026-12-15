@@ -75,7 +75,7 @@ export const routes: Routes = [
         path: 'events',
         title: 'Events · SafeDrive',
         data: { heading: 'Driving events', ticket: 'FR-20, FR-21' },
-        loadComponent: comingSoon,
+        loadComponent: () => import('./pages/events/events').then((m) => m.Events),
       },
       {
         path: 'coaching',
