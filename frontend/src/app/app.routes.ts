@@ -134,9 +134,9 @@ export const routes: Routes = [
       },
       {
         path: 'vehicles',
-        title: 'Vehicles · SafeDrive',
-        data: { roles: ACCESS.admin, heading: 'Vehicles', ticket: 'FR-07' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.admin },
+        loadChildren: () =>
+          import('./pages/vehicles/vehicles.routes').then((m) => m.VEHICLES_ROUTES),
       },
       {
         path: 'jobs',
