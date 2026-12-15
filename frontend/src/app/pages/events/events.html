@@ -314,7 +314,7 @@
         }
       }
 
-      <form (submit)="$event.preventDefault(); submitAction(actionText.value)">
+      <form novalidate (submit)="$event.preventDefault(); submitAction(actionText.value)">
         <label class="form-label" for="actionText">
           {{ action() === 'dispute' ? 'Your reason' : 'Decision note' }}
         </label>
