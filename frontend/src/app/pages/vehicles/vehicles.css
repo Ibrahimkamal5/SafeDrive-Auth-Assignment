@@ -29,8 +29,20 @@
   cursor: pointer;
 }
 
-.sort:hover {
+.sort:hover,
+.sort.active {
   color: var(--sd-text);
+}
+
+/* The arrow shows on the sorted column only (on hover for the others). */
+.sort .sort-icon {
+  opacity: 0;
+  transition: opacity var(--sd-duration) var(--sd-ease);
+}
+
+.sort.active .sort-icon,
+.sort:hover .sort-icon {
+  opacity: 1;
 }
 
 .vehicle-photo,

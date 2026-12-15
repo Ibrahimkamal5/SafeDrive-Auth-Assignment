@@ -22,7 +22,7 @@
     />
   </div>
 
-  @if (actionError()) {
+  @if (actionError() && !editorOpen()) {
     <div class="alert alert-danger mx-3" role="alert">{{ actionError() }}</div>
   }
 
@@ -40,30 +40,48 @@
             <tr>
               <th scope="col">Photo</th>
               <th scope="col" [attr.aria-sort]="ariaSort('plateNumber')">
-                <button type="button" class="sort" (click)="sortOn('plateNumber')">
+                <button
+                  type="button"
+                  class="sort"
+                  [class.active]="sortBy() === 'plateNumber'"
+                  (click)="sortOn('plateNumber')"
+                >
                   Plate number
                   <app-icon
                     [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
                     [size]="12"
+                    class="sort-icon"
                   />
                 </button>
               </th>
               <th scope="col" [attr.aria-sort]="ariaSort('model')">
-                <button type="button" class="sort" (click)="sortOn('model')">
+                <button
+                  type="button"
+                  class="sort"
+                  [class.active]="sortBy() === 'model'"
+                  (click)="sortOn('model')"
+                >
                   Model
                   <app-icon
                     [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
                     [size]="12"
+                    class="sort-icon"
                   />
                 </button>
               </th>
               <th scope="col">Type</th>
               <th scope="col" [attr.aria-sort]="ariaSort('year')">
-                <button type="button" class="sort" (click)="sortOn('year')">
+                <button
+                  type="button"
+                  class="sort"
+                  [class.active]="sortBy() === 'year'"
+                  (click)="sortOn('year')"
+                >
                   Year
                   <app-icon
                     [name]="sortDirection() === 'desc' ? 'arrow-down' : 'arrow-up'"
                     [size]="12"
+                    class="sort-icon"
                   />
                 </button>
               </th>
@@ -74,8 +92,8 @@
             @for (vehicle of page.items; track vehicle.id) {
               <tr>
                 <td>
-                  @if (vehicle.photoUrl) {
-                    <img class="vehicle-photo" [src]="vehicle.photoUrl" [alt]="vehicle.model" />
+                  @if (photoSrc(vehicle); as src) {
+                    <img class="vehicle-photo" [src]="src" [alt]="vehicle.model" />
                   } @else {
                     <span class="photo-placeholder"><app-icon name="vehicles" [size]="19" /></span>
                   }
@@ -150,7 +168,7 @@
 </app-panel>
 
 @if (editorOpen()) {
-  <div class="modal-backdrop-custom" (click)="closeEditor()">
+  <div class="modal-backdrop-custom" (click)="closeEditor()" (keydown.escape)="closeEditor()">
     <section
       class="vehicle-modal"
       role="dialog"

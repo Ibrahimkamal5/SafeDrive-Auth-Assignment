@@ -10,6 +10,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { PagedResult } from '../../models/api.models';
 import { VehicleDto } from '../../models/vehicle.models';
+import { ConfirmService } from '../../services/confirm';
+import { ToastService } from '../../services/toast';
 import { Vehicles } from './vehicles';
 
 function vehicle(id: number, overrides: Partial<VehicleDto> = {}): VehicleDto {
@@ -381,5 +383,137 @@ describe('Vehicles page', () => {
     harness.detectChanges();
 
     expect(element().textContent).toContain('Choose a JPG, PNG or WEBP image no larger than 2 MB.');
+  });
+
+  function button(scope: Element, text: string): HTMLButtonElement {
+    return Array.from(scope.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent?.trim() === text,
+    )!;
+  }
+
+  it('deletes a vehicle after confirming, then reloads the list', async () => {
+    const success = vi.spyOn(TestBed.inject(ToastService), 'success');
+    const confirm = TestBed.inject(ConfirmService);
+    await answer(await open('/vehicles'), page([vehicle(7, { plateNumber: 'SD-7777' })]));
+
+    button(rows()[0], 'Delete').click();
+    await harness.fixture.whenStable();
+    expect(confirm.pending()?.title).toBe('Delete SD-7777?');
+    confirm.answer(true);
+    await harness.fixture.whenStable();
+
+    const req = http.expectOne('/api/vehicles/7');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(success).toHaveBeenCalledWith('SD-7777 was deleted.');
+    await answer(pending(), page([]));
+    expect(element().textContent).toContain('No vehicles yet');
+  });
+
+  it('does not delete when the confirmation is cancelled', async () => {
+    const confirm = TestBed.inject(ConfirmService);
+    await answer(await open('/vehicles'), page([vehicle(7)]));
+
+    button(rows()[0], 'Delete').click();
+    await harness.fixture.whenStable();
+    confirm.answer(false);
+    await harness.fixture.whenStable();
+
+    http.expectNone('/api/vehicles/7');
+  });
+
+  it('explains why a vehicle with trips cannot be deleted', async () => {
+    const confirm = TestBed.inject(ConfirmService);
+    await answer(await open('/vehicles'), page([vehicle(7, { plateNumber: 'SD-7777' })]));
+
+    button(rows()[0], 'Delete').click();
+    await harness.fixture.whenStable();
+    confirm.answer(true);
+    await harness.fixture.whenStable();
+    http
+      .expectOne('/api/vehicles/7')
+      .flush({ title: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(element().querySelector('.alert-danger')?.textContent).toContain(
+      'SD-7777 cannot be deleted because it has trips.',
+    );
+  });
+
+  it('creates a vehicle, closes the form and reloads the list', async () => {
+    const success = vi.spyOn(TestBed.inject(ToastService), 'success');
+    await answer(await open('/vehicles'), page([]));
+    button(element(), 'Add vehicle').click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    const type = (id: string, value: string) => {
+      const field = element().querySelector<HTMLInputElement>(`#${id}`)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    type('plateNumber', ' SD-9001 ');
+    type('model', 'Kia K2700');
+    type('year', '2024');
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    button(element(), 'Create vehicle').click();
+    const req = http.expectOne((r) => r.url === '/api/vehicles' && r.method === 'POST');
+    expect(req.request.body).toEqual({
+      plateNumber: 'SD-9001',
+      model: 'Kia K2700',
+      type: 'Van',
+      year: 2024,
+    });
+    req.flush(vehicle(90, { plateNumber: 'SD-9001' }), { status: 201, statusText: 'Created' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(success).toHaveBeenCalledWith('SD-9001 was added.');
+    expect(element().querySelector('[role="dialog"]')).toBeNull();
+    await answer(pending(), page([vehicle(90, { plateNumber: 'SD-9001' })]));
+  });
+
+  it('keeps the form in edit mode when the vehicle is saved but the photo upload fails', async () => {
+    await answer(await open('/vehicles'), page([]));
+    button(element(), 'Add vehicle').click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    const plate = element().querySelector<HTMLInputElement>('#plateNumber')!;
+    plate.value = 'SD-9002';
+    plate.dispatchEvent(new Event('input'));
+    const model = element().querySelector<HTMLInputElement>('#model')!;
+    model.value = 'Kia K2700';
+    model.dispatchEvent(new Event('input'));
+    const photo = element().querySelector<HTMLInputElement>('#photo')!;
+    Object.defineProperty(photo, 'files', {
+      value: [new File(['x'], 'van.png', { type: 'image/png' })],
+      configurable: true,
+    });
+    photo.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    button(element(), 'Create vehicle').click();
+    http
+      .expectOne((r) => r.url === '/api/vehicles' && r.method === 'POST')
+      .flush(vehicle(91, { plateNumber: 'SD-9002' }), { status: 201, statusText: 'Created' });
+    http
+      .expectOne('/api/vehicles/91/photo')
+      .flush({ title: 'Too large' }, { status: 400, statusText: 'Bad Request' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(element().textContent).toContain('Edit vehicle');
+    expect(element().querySelector('[role="dialog"] .alert-danger')?.textContent).toContain(
+      'The vehicle was saved, but the photo could not be uploaded',
+    );
+    await answer(pending(), page([vehicle(91, { plateNumber: 'SD-9002' })]));
   });
 });

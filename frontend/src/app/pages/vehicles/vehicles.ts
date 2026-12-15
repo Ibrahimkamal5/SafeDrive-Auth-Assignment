@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -12,9 +12,12 @@ import { Pagination } from '../../components/ui/pagination/pagination';
 import { Panel } from '../../components/ui/panel/panel';
 import { SearchBox } from '../../components/ui/search-box/search-box';
 import { Skeleton } from '../../components/ui/skeleton/skeleton';
-import { apiErrorMessage } from '../../helpers/api-error';
+import { environment } from '../../../environments/environment';
+import { apiErrorMessage, apiUrl } from '../../helpers/api-error';
 import { PagedResult } from '../../models/api.models';
 import { SaveVehicleDto, VehicleDto, VehicleQuery, VehicleType } from '../../models/vehicle.models';
+import { ConfirmService } from '../../services/confirm';
+import { ToastService } from '../../services/toast';
 import { VehiclesApi } from '../../services/vehicles';
 
 const PAGE_SIZE = 10;
@@ -53,6 +56,8 @@ export class Vehicles {
   private readonly api = inject(VehiclesApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
 
   readonly search = input<string>();
   readonly type = input<string>();
@@ -109,9 +114,15 @@ export class Vehicles {
     { initialValue: { status: 'loading' } as LoadState },
   );
 
-  protected readonly result = computed(() => {
-    const state = this.state();
-    return state.status === 'ready' ? state.result : null;
+  /** The last page received: kept on screen (dimmed) while the next one loads, so the table does not flicker. */
+  protected readonly result = linkedSignal<LoadState, PagedResult<VehicleDto> | null>({
+    source: this.state,
+    computation: (state, previous) => {
+      if (state.status === 'ready') {
+        return state.result;
+      }
+      return state.status === 'loading' ? (previous?.value ?? null) : null;
+    },
   });
 
   protected readonly loading = computed(() => this.state().status === 'loading');
@@ -127,6 +138,11 @@ export class Vehicles {
   protected readonly selectedFile = signal<File | null>(null);
 
   protected form: SaveVehicleDto = this.emptyForm();
+
+  /** Photo paths from the API are relative ("/uploads/..."); the API base URL makes them work outside the dev proxy. */
+  protected photoSrc(vehicle: VehicleDto): string | null {
+    return apiUrl(environment.apiBaseUrl, vehicle.photoUrl);
+  }
 
   private emptyForm(): SaveVehicleDto {
     return { plateNumber: '', model: '', type: 'Van', year: new Date().getFullYear() };
@@ -188,7 +204,10 @@ export class Vehicles {
   }
 
   protected closeEditor(): void {
-    if (!this.saving()) this.editorOpen.set(false);
+    if (!this.saving()) {
+      this.editorOpen.set(false);
+      this.actionError.set('');
+    }
   }
 
   protected onFileChange(event: Event): void {
@@ -231,53 +250,66 @@ export class Vehicles {
     const id = this.editingId();
     const request$ = id === null ? this.api.create(request) : this.api.update(id, request);
 
-    request$
-      .pipe(
-        switchMap((vehicle) =>
-          this.selectedFile()
-            ? this.api.uploadPhoto(vehicle.id, this.selectedFile()!)
-            : of(vehicle),
-        ),
-        catchError((error: unknown) => {
-          this.actionError.set(apiErrorMessage(error));
-          return of(null);
-        }),
-      )
-      .subscribe((vehicle) => {
-        this.saving.set(false);
-        if (vehicle) {
-          this.editorOpen.set(false);
-          this.reloads.update((value) => value + 1);
+    request$.subscribe({
+      next: (vehicle) => {
+        const file = this.selectedFile();
+        if (!file) {
+          this.finishSave(vehicle, id === null ? 'added' : 'updated');
+          return;
         }
-      });
+        this.api.uploadPhoto(vehicle.id, file).subscribe({
+          next: (withPhoto) => this.finishSave(withPhoto, id === null ? 'added' : 'updated'),
+          error: (error: unknown) => {
+            // The vehicle itself is saved: keep the form open in edit mode, so trying again only re-sends
+            // the photo instead of creating the vehicle a second time.
+            this.saving.set(false);
+            this.editingId.set(vehicle.id);
+            this.reloads.update((value) => value + 1);
+            this.actionError.set(
+              `The vehicle was saved, but the photo could not be uploaded: ${apiErrorMessage(error)}`,
+            );
+          },
+        });
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.actionError.set(apiErrorMessage(error));
+      },
+    });
   }
 
-  protected deleteVehicle(vehicle: VehicleDto): void {
-    if (!window.confirm(`Delete vehicle ${vehicle.plateNumber}?`)) return;
+  protected async deleteVehicle(vehicle: VehicleDto): Promise<void> {
+    const confirmed = await this.confirm.ask({
+      title: `Delete ${vehicle.plateNumber}?`,
+      message: 'The vehicle is removed from the fleet. This cannot be undone.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     this.actionError.set('');
-
-    this.api
-      .delete(vehicle.id)
-      .pipe(
-        catchError((error: unknown) => {
-          const status = (error as { status?: number })?.status;
-
-          if (status === 409) {
-            this.actionError.set('Cannot delete this vehicle because it has trips.');
-          } else {
-            this.actionError.set(apiErrorMessage(error));
-          }
-
-          return of(null);
-        }),
-      )
-      .subscribe((response) => {
-        if (response === null) return;
-
-        this.actionError.set('');
+    // DELETE answers 204 No Content, so success is the "next" callback (with a null body), not a value check.
+    this.api.delete(vehicle.id).subscribe({
+      next: () => {
+        this.toast.success(`${vehicle.plateNumber} was deleted.`);
         this.reloads.update((value) => value + 1);
-      });
+      },
+      error: (error: unknown) => {
+        const status = (error as { status?: number })?.status;
+        this.actionError.set(
+          status === 409
+            ? `${vehicle.plateNumber} cannot be deleted because it has trips. Trips keep their vehicle for history and reports.`
+            : apiErrorMessage(error),
+        );
+      },
+    });
+  }
+
+  private finishSave(vehicle: VehicleDto, action: 'added' | 'updated'): void {
+    this.saving.set(false);
+    this.editorOpen.set(false);
+    this.toast.success(`${vehicle.plateNumber} was ${action}.`);
+    this.reloads.update((value) => value + 1);
   }
 
   private navigate(params: Record<string, string | null>, replaceUrl = false): void {
