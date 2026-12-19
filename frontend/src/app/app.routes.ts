@@ -81,7 +81,7 @@ export const routes: Routes = [
         path: 'coaching',
         title: 'Coaching · SafeDrive',
         data: { heading: 'Coaching sessions', ticket: 'FR-22, FR-23' },
-        loadComponent: comingSoon,
+        loadComponent: () => import('./pages/coaching/coaching').then((m) => m.Coaching),
       },
 
       // Driver
