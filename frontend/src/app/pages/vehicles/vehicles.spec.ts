@@ -479,6 +479,67 @@ describe('Vehicles page', () => {
     await answer(pending(), page([vehicle(90, { plateNumber: 'SD-9001' })]));
   });
 
+  it('hides the field messages until a field is left', async () => {
+    await answer(await open('/vehicles'), page([]));
+    button(element(), 'Add vehicle').click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    expect(element().querySelectorAll('.invalid-feedback').length).toBe(0);
+
+    element().querySelector<HTMLInputElement>('#plateNumber')!.dispatchEvent(new Event('blur'));
+    harness.detectChanges();
+
+    expect(element().querySelector('#plateNumber-error')?.textContent).toContain(
+      'Plate number is required.',
+    );
+    expect(element().querySelector('#plateNumber')!.classList).toContain('is-invalid');
+    expect(element().querySelector('#model-error')).toBeNull();
+  });
+
+  it('shows every field message and sends no request when an empty form is saved', async () => {
+    await answer(await open('/vehicles'), page([]));
+    button(element(), 'Add vehicle').click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    button(element(), 'Create vehicle').click();
+    harness.detectChanges();
+
+    expect(element().querySelector('#plateNumber-error')?.textContent).toContain(
+      'Plate number is required.',
+    );
+    expect(element().querySelector('#model-error')?.textContent).toContain('Model is required.');
+    expect(element().querySelector('#year-error')).toBeNull();
+    http.expectNone((r) => r.url === '/api/vehicles' && r.method === 'POST');
+  });
+
+  it('rejects a year outside 1980 to 2100 without calling the API', async () => {
+    await answer(await open('/vehicles'), page([]));
+    button(element(), 'Add vehicle').click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    const type = (id: string, value: string) => {
+      const field = element().querySelector<HTMLInputElement>(`#${id}`)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    type('plateNumber', 'SD-9003');
+    type('model', 'Kia K2700');
+    type('year', '1975');
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    button(element(), 'Create vehicle').click();
+    harness.detectChanges();
+
+    expect(element().querySelector('#year-error')?.textContent).toContain(
+      'Enter a year between 1980 and 2100.',
+    );
+    http.expectNone((r) => r.url === '/api/vehicles' && r.method === 'POST');
+  });
+
   it('keeps the form in edit mode when the vehicle is saved but the photo upload fails', async () => {
     await answer(await open('/vehicles'), page([]));
     button(element(), 'Add vehicle').click();

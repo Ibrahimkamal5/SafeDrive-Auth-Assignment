@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { Badge } from '../../components/ui/badge/badge';
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
@@ -64,7 +64,7 @@ type HistoryStatus = Exclude<CoachingSessionStatus, 'Scheduled'>;
   styleUrl: './coaching.css',
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
-export class Coaching {
+export class Coaching implements OnInit {
   private readonly api = inject(CoachingApi);
   private readonly driversApi = inject(DriversApi);
   private readonly eventsApi = inject(EventsApi);
@@ -125,7 +125,8 @@ export class Coaching {
   protected readonly submitting = signal(false);
   protected readonly busyId = signal<number | null>(null);
 
-  constructor() {
+  /** Loads the page data once Angular has created the component. */
+  ngOnInit(): void {
     this.loadSessions();
 
     if (this.isStaff()) {

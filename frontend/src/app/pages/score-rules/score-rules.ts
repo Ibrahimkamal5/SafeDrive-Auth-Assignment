@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { Badge } from '../../components/ui/badge/badge';
@@ -30,7 +30,7 @@ import { EmptyState } from '../../components/ui/empty-state/empty-state';
   styleUrl: './score-rules.css',
   host: { '(document:keydown.escape)': 'cancelEdit()' },
 })
-export class ScoreRules {
+export class ScoreRules implements OnInit {
   private readonly api = inject(ScoreRulesApi);
   private readonly auth = inject(Auth);
   private readonly toast = inject(ToastService);
@@ -60,7 +60,8 @@ export class ScoreRules {
   draftPenaltyPoints = 0;
   draftIsActive = true;
 
-  constructor() {
+  /** Loads the page data once Angular has created the component. */
+  ngOnInit(): void {
     this.load();
   }
 

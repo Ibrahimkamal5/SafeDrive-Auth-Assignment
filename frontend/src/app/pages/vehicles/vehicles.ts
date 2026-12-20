@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm, NgModel } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -230,8 +230,21 @@ export class Vehicles {
     this.selectedFile.set(file);
   }
 
-  protected save(): void {
+  /**
+   * True when a field's error message should show: the field is invalid and the user has left it, or tried to save.
+   * Checking touched keeps the messages hidden while the form is still untouched.
+   */
+  protected showError(field: NgModel, form: NgForm): boolean {
+    return !!field.invalid && (!!field.touched || form.submitted);
+  }
+
+  /** Saves the vehicle. An invalid form shows every field's message instead of calling the API. */
+  protected save(vehicleForm?: NgForm): void {
     if (this.saving()) return;
+    if (vehicleForm?.invalid) {
+      vehicleForm.control.markAllAsTouched();
+      return;
+    }
 
     const request: SaveVehicleDto = {
       plateNumber: this.form.plateNumber.trim(),
