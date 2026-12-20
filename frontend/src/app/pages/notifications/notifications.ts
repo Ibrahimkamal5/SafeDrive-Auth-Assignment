@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
@@ -21,6 +21,10 @@ type LoadState = 'loading' | 'ready' | 'error';
 
 const PAGE_SIZE = 10;
 
+/**
+ * Displays user notifications and supports reading and managing them.
+ * Implements the notification requirements defined in FR-24.
+ */
 @Component({
   selector: 'app-notifications',
   imports: [DatePipe, EmptyState, FilterTabs, Icon, PageHeader, Pagination, Panel, Skeleton],
@@ -41,9 +45,7 @@ export class Notifications {
   protected readonly errorMessage = signal('');
   protected readonly page = signal(1);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZE)),
-  );
+  protected readonly totalPages = signal(1);
   protected readonly pageSize = PAGE_SIZE;
 
   protected readonly filter = signal<'all' | 'unread'>('all');
@@ -71,8 +73,17 @@ export class Notifications {
       })
       .subscribe({
         next: (result: PagedResult<NotificationItem>) => {
+          if (result.items.length === 0 && this.page() > 1) {
+            const previousPage = Math.min(this.page() - 1, Math.max(1, result.totalPages));
+
+            this.page.set(previousPage);
+            this.loadNotifications();
+            return;
+          }
+
           this.items.set(result.items);
           this.totalCount.set(result.totalCount);
+          this.totalPages.set(Math.max(1, result.totalPages));
           this.page.set(result.page);
           this.state.set('ready');
         },
@@ -204,6 +215,10 @@ export class Notifications {
 
     if (/^\/coaching-sessions(?:\/\d+)?\/?$/.test(link)) {
       return '/coaching';
+    }
+
+    if (/^\/users\/\d+\/?$/.test(link)) {
+      return this.auth.role() === 'Admin' ? '/users?status=locked' : null;
     }
 
     if (/^\/drivers\/\d+\/?$/.test(link)) {

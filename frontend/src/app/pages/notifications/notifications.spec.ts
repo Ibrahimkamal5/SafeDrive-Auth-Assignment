@@ -169,7 +169,7 @@ describe('Notifications', () => {
   it('should change pages and reload notifications', async () => {
     await createComponent();
 
-    component.totalCount.set(20);
+    component.totalPages.set(2);
 
     api.list.mockReturnValue(
       of({
@@ -195,6 +195,90 @@ describe('Notifications', () => {
     component.changePage(5);
 
     expect(api.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('should return to the previous page when the current page becomes empty', async () => {
+    await createComponent();
+
+    const previousPageResult = {
+      ...pageResult,
+      items: [sampleNotification],
+      page: 1,
+      totalCount: 1,
+      totalPages: 1,
+    };
+
+    const emptyPageResult = {
+      ...pageResult,
+      items: [],
+      page: 2,
+      totalCount: 10,
+      totalPages: 1,
+    };
+
+    api.list.mockReturnValueOnce(of(emptyPageResult)).mockReturnValueOnce(of(previousPageResult));
+
+    component.page.set(2);
+    component.filter.set('unread');
+    component.loadNotifications();
+
+    expect(api.list).toHaveBeenNthCalledWith(2, {
+      page: 2,
+      pageSize: 10,
+      unreadOnly: true,
+    });
+
+    expect(api.list).toHaveBeenNthCalledWith(3, {
+      page: 1,
+      pageSize: 10,
+      unreadOnly: true,
+    });
+
+    expect(component.page()).toBe(1);
+    expect(component.items()).toEqual(previousPageResult.items);
+    expect(component.state()).toBe('ready');
+  });
+
+  it('should move to the last available page when the current page becomes empty', async () => {
+    await createComponent();
+
+    const emptyPageResult = {
+      ...pageResult,
+      items: [],
+      page: 5,
+      totalCount: 20,
+      totalPages: 2,
+    };
+
+    const availablePageResult = {
+      ...pageResult,
+      items: [sampleNotification],
+      page: 2,
+      totalCount: 20,
+      totalPages: 2,
+    };
+
+    api.list.mockReturnValueOnce(of(emptyPageResult)).mockReturnValueOnce(of(availablePageResult));
+
+    component.page.set(5);
+    component.filter.set('unread');
+    component.loadNotifications();
+
+    expect(api.list).toHaveBeenNthCalledWith(2, {
+      page: 5,
+      pageSize: 10,
+      unreadOnly: true,
+    });
+
+    expect(api.list).toHaveBeenNthCalledWith(3, {
+      page: 2,
+      pageSize: 10,
+      unreadOnly: true,
+    });
+
+    expect(component.page()).toBe(2);
+    expect(component.items()).toEqual(availablePageResult.items);
+    expect(component.state()).toBe('ready');
   });
 
   it('should show an error state when loading fails', async () => {
@@ -342,6 +426,20 @@ describe('Notifications', () => {
     component.openNotification(notification);
 
     expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should allow admins to open account-locked notifications', async () => {
+    await createComponent('Admin');
+
+    const notification = {
+      ...sampleNotification,
+      link: '/users/42',
+      isRead: true,
+    };
+
+    component.openNotification(notification);
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/users?status=locked');
   });
 
   it('should reject external notification links', async () => {

@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import type { PagedResult } from '../models/api.models';
@@ -16,7 +17,7 @@ export class NotificationsApi {
   private readonly http = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/api/notifications`;
 
-  list(query: NotificationQuery = {}) {
+  list(query: NotificationQuery = {}): Observable<PagedResult<NotificationItem>> {
     let params = new HttpParams();
 
     for (const [key, value] of Object.entries(query)) {
@@ -30,11 +31,11 @@ export class NotificationsApi {
     });
   }
 
-  markRead(id: number) {
+  markRead(id: number): Observable<void> {
     return this.http.post<void>(`${this.endpoint}/${id}/read`, null);
   }
 
-  markAllRead() {
+  markAllRead(): Observable<void> {
     return this.http.post<void>(`${this.endpoint}/read-all`, null);
   }
 }
