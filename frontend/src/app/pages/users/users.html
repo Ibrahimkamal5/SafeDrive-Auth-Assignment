@@ -21,10 +21,11 @@
       (valueChange)="onRoleChange($event)"
     />
     <select
+      #statusSelect
       class="form-select form-select-sm status-filter"
       aria-label="Filter accounts by status"
       [value]="statusFilter()"
-      (change)="onStatusChange($any($event.target).value)"
+      (change)="onStatusChange(statusSelect.value)"
     >
       @for (option of statusOptions; track option.value) {
         <option [value]="option.value" [selected]="option.value === statusFilter()">

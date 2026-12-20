@@ -205,7 +205,8 @@ describe('Events', () => {
     await createComponent('Driver');
 
     component.openDispute(sampleEvent);
-    component.submitAction('This event is incorrect.');
+    component.actionText.setValue('  This event is incorrect.  ');
+    component.submitAction();
 
     expect(api.submitDispute).toHaveBeenCalledWith(sampleEvent.id, {
       reason: 'This event is incorrect.',
@@ -218,10 +219,41 @@ describe('Events', () => {
     await createComponent('Driver');
 
     component.openDispute(sampleEvent);
-    component.submitAction('No');
+    component.actionText.setValue('No');
+    component.submitAction();
+    fixture.detectChanges();
 
     expect(api.submitDispute).not.toHaveBeenCalled();
-    expect(component.actionError()).toContain('5 and 1000');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-error="actionText"]')
+        ?.textContent,
+    ).toContain('between 5 and 1000 characters');
+  });
+
+  it('should ask for a reason when the dispute is sent empty, and clear it when a new dialog opens', async () => {
+    await createComponent('Driver');
+
+    component.openDispute(sampleEvent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-error="actionText"]')).toBeNull();
+
+    element
+      .querySelector<HTMLFormElement>('[role="dialog"] form')!
+      .dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(api.submitDispute).not.toHaveBeenCalled();
+    expect(element.querySelector('[data-error="actionText"]')?.textContent).toContain(
+      'Enter your reason.',
+    );
+
+    component.closeAction();
+    component.openDispute(sampleEvent);
+    fixture.detectChanges();
+
+    expect(component.actionText.value).toBe('');
+    expect(element.querySelector('[data-error="actionText"]')).toBeNull();
   });
 
   it('should clear filters and reload the first page', async () => {
@@ -279,7 +311,8 @@ describe('Events', () => {
     };
 
     component.openDismiss(disputedEvent);
-    component.submitAction('GPS glitch confirmed on this road.');
+    component.actionText.setValue('GPS glitch confirmed on this road.');
+    component.submitAction();
 
     expect(api.dismissDispute).toHaveBeenCalledWith(disputedEvent.id, {
       note: 'GPS glitch confirmed on this road.',

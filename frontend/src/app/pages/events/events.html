@@ -22,9 +22,10 @@
 
     <div class="filters">
       <select
+        #typeSelect
         class="form-select form-select-sm"
         aria-label="Event type"
-        (change)="setFilter('type', $any($event.target).value)"
+        (change)="setFilter('type', typeSelect.value)"
       >
         <option value="" [selected]="!typeFilter()">All types</option>
         @for (type of eventTypes; track type) {
@@ -33,9 +34,10 @@
       </select>
 
       <select
+        #severitySelect
         class="form-select form-select-sm"
         aria-label="Severity"
-        (change)="setFilter('severity', $any($event.target).value)"
+        (change)="setFilter('severity', severitySelect.value)"
       >
         <option value="" [selected]="!severityFilter()">Any severity</option>
         @for (severity of severities; track severity) {
@@ -47,9 +49,10 @@
 
       @if (isStaff()) {
         <select
+          #driverSelect
           class="form-select form-select-sm"
           aria-label="Driver"
-          (change)="setFilter('driver', $any($event.target).value)"
+          (change)="setFilter('driver', driverSelect.value)"
         >
           <option value="" [selected]="!driverIdFilter()">All drivers</option>
           @for (driver of driverOptions(); track driver[0]) {
@@ -61,31 +64,34 @@
       }
 
       <input
+        #tripInput
         class="form-control form-control-sm trip"
         type="number"
         min="1"
         placeholder="Trip #"
         aria-label="Trip number"
         [value]="tripIdFilter()"
-        (change)="setFilter('trip', $any($event.target).value)"
+        (change)="setFilter('trip', tripInput.value)"
       />
 
       <label class="date">
         <span>From</span>
         <input
+          #fromInput
           class="form-control form-control-sm"
           type="date"
           [value]="fromFilter()"
-          (change)="setFilter('from', $any($event.target).value)"
+          (change)="setFilter('from', fromInput.value)"
         />
       </label>
       <label class="date">
         <span>To</span>
         <input
+          #toInput
           class="form-control form-control-sm"
           type="date"
           [value]="toFilter()"
-          (change)="setFilter('to', $any($event.target).value)"
+          (change)="setFilter('to', toInput.value)"
         />
       </label>
 
@@ -314,20 +320,32 @@
         }
       }
 
-      <form novalidate (submit)="$event.preventDefault(); submitAction(actionText.value)">
+      <form novalidate (submit)="$event.preventDefault(); submitAction()">
         <label class="form-label" for="actionText">
           {{ action() === 'dispute' ? 'Your reason' : 'Decision note' }}
         </label>
         <textarea
-          #actionText
           id="actionText"
           class="form-control"
           rows="4"
-          minlength="5"
           maxlength="1000"
-          required
+          [formControl]="actionText"
+          [class.is-invalid]="showActionTextError()"
+          [attr.aria-invalid]="showActionTextError()"
+          aria-describedby="actionText-help"
         ></textarea>
-        <div class="form-text">5 to 1000 characters.</div>
+        @if (showActionTextError()) {
+          <div class="invalid-feedback" data-error="actionText">
+            @if (actionText.hasError('required')) {
+              {{ action() === 'dispute' ? 'Enter your reason.' : 'Enter a decision note.' }}
+            } @else {
+              Enter between 5 and 1000 characters.
+            }
+          </div>
+        }
+        <div id="actionText-help" class="form-text">
+          {{ actionText.value.trim().length }} / 1000 characters (at least 5).
+        </div>
 
         @if (actionError()) {
           <div class="alert alert-danger small mt-3 mb-0" role="alert">{{ actionError() }}</div>

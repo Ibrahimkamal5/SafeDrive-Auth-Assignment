@@ -306,8 +306,16 @@ describe('Coaching', () => {
   it('should load eligible events when a driver is selected', async () => {
     await createComponent('SafetyManager');
 
-    component.onDriverChange('3');
+    component.openCreateForm();
+    fixture.detectChanges();
 
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '[role="dialog"] select',
+    )!;
+    select.value = '3';
+    select.dispatchEvent(new Event('change'));
+
+    expect(component.createForm.controls.driverId.value).toBe('3');
     expect(eventsApi.getEvents).toHaveBeenCalledWith(
       expect.objectContaining({
         driverId: 3,
@@ -319,28 +327,73 @@ describe('Coaching', () => {
     expect(component.availableEvents().map((event: DrivingEventDto) => event.id)).toEqual([12]);
   });
 
-  it('should reject scheduling without a selected driver', async () => {
+  it('should show every field message and send nothing when an empty schedule form is saved', async () => {
     await createComponent('Admin');
+    component.openCreateForm();
+    fixture.detectChanges();
 
-    component.createSession();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-error]')).toBeNull();
+
+    element
+      .querySelector<HTMLFormElement>('[role="dialog"] form')!
+      .dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
 
     expect(api.create).not.toHaveBeenCalled();
-    expect(component.createError()).toContain('select a driver');
+    expect(element.querySelector('[data-error="driverId"]')?.textContent).toContain(
+      'Select a driver.',
+    );
+    expect(element.querySelector('[data-error="scheduledAt"]')?.textContent).toContain(
+      'Choose a date and time.',
+    );
+    expect(element.querySelector('[data-error="topic"]')?.textContent).toContain(
+      'Topic is required.',
+    );
   });
 
-  it('should reject scheduling without a selected event', async () => {
+  it('should reject a past date, a blank topic and no selected event', async () => {
     await createComponent('Admin');
 
-    component.createDriverId.set('3');
-    component.createScheduledAt.set(
-      new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+    const form = component.createForm;
+    form.controls.driverId.setValue('3');
+    form.controls.scheduledAt.setValue(
+      new Date(Date.now() - 60 * 60 * 1000).toISOString().slice(0, 16),
     );
-    component.createTopic.set('Safe driving practices');
+    form.controls.topic.setValue('    ');
 
     component.createSession();
 
     expect(api.create).not.toHaveBeenCalled();
-    expect(component.createError()).toContain('at least one');
+    expect(form.controls.scheduledAt.hasError('futureDateTime')).toBe(true);
+    expect(form.controls.topic.hasError('trimmedLength')).toBe(true);
+    expect(form.controls.eventIds.hasError('atLeastOne')).toBe(true);
+    expect(form.controls.eventIds.touched).toBe(true);
+  });
+
+  it('should show the events message when the selected driver has no ticked event', async () => {
+    await createComponent('Admin');
+    component.openCreateForm();
+    component.createForm.controls.driverId.setValue('3');
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    element
+      .querySelector<HTMLFormElement>('[role="dialog"] form')!
+      .dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('[data-error="eventIds"]')?.textContent).toContain(
+      'Select at least one driving event.',
+    );
+
+    const box = element.querySelector<HTMLInputElement>('.event-option input[type="checkbox"]')!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(component.createForm.controls.eventIds.value).toEqual([12]);
+    expect(element.querySelector('[data-error="eventIds"]')).toBeNull();
   });
 
   it('should create a coaching session with the selected event', async () => {
@@ -349,10 +402,12 @@ describe('Coaching', () => {
     const scheduledAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
 
     component.showCreateForm.set(true);
-    component.createDriverId.set('3');
-    component.createScheduledAt.set(scheduledAt);
-    component.createTopic.set('Safe driving practices');
-    component.selectedEventIds.set([12]);
+    component.createForm.setValue({
+      driverId: '3',
+      scheduledAt,
+      topic: '  Safe driving practices  ',
+      eventIds: [12],
+    });
 
     component.createSession();
 
@@ -366,6 +421,12 @@ describe('Coaching', () => {
 
     expect(toast.success).toHaveBeenCalled();
     expect(component.showCreateForm()).toBe(false);
+    expect(component.createForm.getRawValue()).toEqual({
+      driverId: '',
+      scheduledAt: '',
+      topic: '',
+      eventIds: [],
+    });
   });
 
   it('should allow staff to reschedule a scheduled session', async () => {
@@ -378,7 +439,8 @@ describe('Coaching', () => {
 
     const newDate = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString().slice(0, 16);
 
-    component.actionValue.set(newDate);
+    expect(component.actionForm.controls.notes.disabled).toBe(true);
+    component.actionForm.controls.scheduledAt.setValue(newDate);
     component.submitAction();
 
     expect(api.reschedule).toHaveBeenCalledWith(
@@ -398,7 +460,8 @@ describe('Coaching', () => {
     component.openComplete(session);
     expect(component.action()).toBe('complete');
 
-    component.actionValue.set('Driver demonstrated improvement.');
+    expect(component.actionForm.controls.scheduledAt.disabled).toBe(true);
+    component.actionForm.controls.notes.setValue('Driver demonstrated improvement.');
     component.submitAction();
 
     expect(api.complete).toHaveBeenCalledWith(session.id, {
@@ -413,11 +476,31 @@ describe('Coaching', () => {
     const session = createSession(new Date(Date.now() - 60 * 60 * 1000).toISOString());
 
     component.openComplete(session);
-    component.actionValue.set('No');
+    component.actionForm.controls.notes.setValue('No');
     component.submitAction();
+    fixture.detectChanges();
 
     expect(api.complete).not.toHaveBeenCalled();
-    expect(component.actionError()).toContain('3 and 2000');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-error="notes"]')?.textContent,
+    ).toContain('between 3 and 2000 characters');
+  });
+
+  it('should reject rescheduling to a time that has passed', async () => {
+    await createComponent('SafetyManager');
+
+    component.openReschedule(createSession());
+    component.actionForm.controls.scheduledAt.setValue(
+      new Date(Date.now() - 60 * 60 * 1000).toISOString().slice(0, 16),
+    );
+    component.submitAction();
+    fixture.detectChanges();
+
+    expect(api.reschedule).not.toHaveBeenCalled();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-error="rescheduleAt"]')
+        ?.textContent,
+    ).toContain('Choose a future date and time.');
   });
 
   it('should allow staff to mark a past scheduled session as missed', async () => {
@@ -439,6 +522,22 @@ describe('Coaching', () => {
     await component.markMissed(createSession(new Date(Date.now() - 60 * 60 * 1000).toISOString()));
 
     expect(api.markMissed).not.toHaveBeenCalled();
+  });
+
+  it('should open the schedule form empty, without messages from an earlier visit', async () => {
+    await createComponent('Admin');
+    component.openCreateForm();
+    component.createForm.controls.topic.setValue('ab');
+    component.createForm.controls.topic.markAsTouched();
+    component.closeCreateForm();
+    // A field that loses focus while the form closes is marked touched after the reset.
+    component.createForm.controls.topic.markAsTouched();
+
+    component.openCreateForm();
+    fixture.detectChanges();
+
+    expect(component.createForm.controls.topic.touched).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-error]')).toBeNull();
   });
 
   it('should close the schedule form with Escape', async () => {
