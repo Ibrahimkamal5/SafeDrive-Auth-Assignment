@@ -1,0 +1,365 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { signal } from '@angular/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { of, throwError } from 'rxjs';
+
+import { Notifications } from './notifications';
+import { Auth } from '../../services/auth';
+import { NotificationsApi } from '../../services/notifications';
+import { ShellData } from '../../services/shell-data';
+import { ToastService } from '../../services/toast';
+import type { NotificationItem } from '../../models/shell.models';
+
+const sampleNotification: NotificationItem = {
+  id: 12,
+  title: 'Speeding event detected',
+  message: 'A speeding event was detected during your trip.',
+  link: '/events/12',
+  isRead: false,
+  createdAt: new Date().toISOString(),
+};
+
+const readNotification: NotificationItem = {
+  ...sampleNotification,
+  id: 13,
+  title: 'Coaching session scheduled',
+  link: '/coaching-sessions',
+  isRead: true,
+};
+
+const pageResult = {
+  items: [sampleNotification, readNotification],
+  page: 1,
+  pageSize: 10,
+  totalCount: 2,
+  totalPages: 1,
+  hasNextPage: false,
+  hasPreviousPage: false,
+};
+
+describe('Notifications', () => {
+  let fixture: ComponentFixture<Notifications>;
+  let component: any;
+
+  let api: {
+    list: ReturnType<typeof vi.fn<NotificationsApi['list']>>;
+    markRead: ReturnType<typeof vi.fn<NotificationsApi['markRead']>>;
+    markAllRead: ReturnType<typeof vi.fn<NotificationsApi['markAllRead']>>;
+  };
+
+  let shell: {
+    loadUnread: ReturnType<typeof vi.fn<ShellData['loadUnread']>>;
+  };
+
+  let toast: {
+    success: ReturnType<typeof vi.fn<ToastService['success']>>;
+    error: ReturnType<typeof vi.fn<ToastService['error']>>;
+  };
+
+  let router: {
+    navigateByUrl: ReturnType<typeof vi.fn<Router['navigateByUrl']>>;
+  };
+
+  let currentRole: ReturnType<typeof signal<string | null>>;
+
+  async function createComponent(role = 'Driver'): Promise<void> {
+    currentRole = signal<string | null>(role);
+
+    api = {
+      list: vi.fn<NotificationsApi['list']>(),
+      markRead: vi.fn<NotificationsApi['markRead']>(),
+      markAllRead: vi.fn<NotificationsApi['markAllRead']>(),
+    };
+
+    shell = {
+      loadUnread: vi.fn<ShellData['loadUnread']>(),
+    };
+
+    toast = {
+      success: vi.fn<ToastService['success']>(),
+      error: vi.fn<ToastService['error']>(),
+    };
+
+    router = {
+      navigateByUrl: vi.fn<Router['navigateByUrl']>().mockResolvedValue(true),
+    };
+
+    api.list.mockReturnValue(of(pageResult));
+    api.markRead.mockReturnValue(of(void 0));
+    api.markAllRead.mockReturnValue(of(void 0));
+
+    await TestBed.configureTestingModule({
+      imports: [Notifications],
+      providers: [
+        { provide: NotificationsApi, useValue: api },
+        { provide: ShellData, useValue: shell },
+        {
+          provide: Auth,
+          useValue: { role: currentRole },
+        },
+        { provide: Router, useValue: router },
+        { provide: ToastService, useValue: toast },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Notifications);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('should create the notifications page', async () => {
+    await createComponent();
+
+    expect(component).toBeTruthy();
+  });
+
+  it('should load notifications when the page opens', async () => {
+    await createComponent();
+
+    expect(api.list).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 10,
+      unreadOnly: undefined,
+    });
+
+    expect(component.items()).toEqual(pageResult.items);
+    expect(component.state()).toBe('ready');
+    expect(component.totalCount()).toBe(2);
+  });
+
+  it('should show notification titles and messages', async () => {
+    await createComponent();
+
+    expect(fixture.nativeElement.textContent).toContain('Speeding event detected');
+    expect(fixture.nativeElement.textContent).toContain(
+      'A speeding event was detected during your trip.',
+    );
+  });
+
+  it('should filter unread notifications', async () => {
+    await createComponent();
+
+    component.setFilter('unread');
+
+    expect(component.filter()).toBe('unread');
+    expect(component.page()).toBe(1);
+    expect(api.list).toHaveBeenLastCalledWith({
+      page: 1,
+      pageSize: 10,
+      unreadOnly: true,
+    });
+  });
+
+  it('should ignore an unsupported filter value', async () => {
+    await createComponent();
+
+    component.setFilter('invalid');
+
+    expect(component.filter()).toBe('all');
+    expect(api.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('should change pages and reload notifications', async () => {
+    await createComponent();
+
+    component.totalCount.set(20);
+
+    api.list.mockReturnValue(
+      of({
+        ...pageResult,
+        page: 2,
+        totalCount: 20,
+        totalPages: 2,
+      }),
+    );
+
+    component.changePage(2);
+
+    expect(api.list).toHaveBeenLastCalledWith({
+      page: 2,
+      pageSize: 10,
+      unreadOnly: undefined,
+    });
+  });
+
+  it('should not request an invalid page', async () => {
+    await createComponent();
+
+    component.changePage(5);
+
+    expect(api.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show an error state when loading fails', async () => {
+    await createComponent();
+
+    api.list.mockReturnValue(throwError(() => ({ error: { detail: 'Request failed' } })));
+
+    component.loadNotifications();
+    fixture.detectChanges();
+
+    expect(component.state()).toBe('error');
+    expect(component.errorMessage()).toBe('Something went wrong. Please try again.');
+  });
+
+  it('should mark an unread notification as read', async () => {
+    await createComponent();
+
+    component.markRead(sampleNotification);
+
+    expect(api.markRead).toHaveBeenCalledWith(sampleNotification.id);
+    expect(shell.loadUnread).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('Notification marked as read.');
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('should not mark an already-read notification as read', async () => {
+    await createComponent();
+
+    component.markRead(readNotification);
+
+    expect(api.markRead).not.toHaveBeenCalled();
+  });
+
+  it('should show an error when marking a notification fails', async () => {
+    await createComponent();
+
+    api.markRead.mockReturnValue(throwError(() => ({ error: { detail: 'Request failed' } })));
+
+    component.markRead(sampleNotification);
+
+    expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again.');
+    expect(component.submittingId()).toBeNull();
+  });
+
+  it('should mark all notifications as read', async () => {
+    await createComponent();
+
+    component.markAllRead();
+
+    expect(api.markAllRead).toHaveBeenCalled();
+    expect(shell.loadUnread).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('All notifications marked as read.');
+    expect(component.page()).toBe(1);
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('should not mark all when there are no notifications', async () => {
+    await createComponent();
+
+    component.totalCount.set(0);
+    component.markAllRead();
+
+    expect(api.markAllRead).not.toHaveBeenCalled();
+  });
+
+  it('should show an error when marking all notifications fails', async () => {
+    await createComponent();
+
+    api.markAllRead.mockReturnValue(throwError(() => ({ error: { detail: 'Request failed' } })));
+
+    component.markAllRead();
+
+    expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again.');
+    expect(component.markingAll()).toBe(false);
+  });
+
+  it('should open an event notification using the events page', async () => {
+    await createComponent();
+
+    component.openNotification(sampleNotification);
+
+    expect(api.markRead).toHaveBeenCalledWith(sampleNotification.id);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/events');
+  });
+
+  it('should open a coaching notification using the coaching page', async () => {
+    await createComponent();
+
+    const notification = {
+      ...sampleNotification,
+      link: '/coaching-sessions/25',
+      isRead: true,
+    };
+
+    component.openNotification(notification);
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/coaching');
+    expect(api.markRead).not.toHaveBeenCalled();
+  });
+
+  it('should allow staff to open driver notifications', async () => {
+    await createComponent('SafetyManager');
+
+    const notification = {
+      ...sampleNotification,
+      link: '/drivers/3',
+      isRead: true,
+    };
+
+    component.openNotification(notification);
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/drivers/3');
+  });
+
+  it('should not allow drivers to open staff-only driver links', async () => {
+    await createComponent('Driver');
+
+    const notification = {
+      ...sampleNotification,
+      link: '/drivers/3',
+      isRead: true,
+    };
+
+    component.openNotification(notification);
+
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should reject external notification links', async () => {
+    await createComponent();
+
+    const notification = {
+      ...sampleNotification,
+      link: 'https://example.com',
+      isRead: true,
+    };
+
+    component.openNotification(notification);
+
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should reject protocol-relative notification links', async () => {
+    await createComponent();
+
+    const notification = {
+      ...sampleNotification,
+      link: '//example.com/path',
+      isRead: true,
+    };
+
+    component.openNotification(notification);
+
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should mark an unread notification as read when its link is unsupported', async () => {
+    await createComponent();
+
+    const notification = {
+      ...sampleNotification,
+      link: '/unknown/path',
+    };
+
+    component.openNotification(notification);
+
+    expect(api.markRead).toHaveBeenCalledWith(notification.id);
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+});

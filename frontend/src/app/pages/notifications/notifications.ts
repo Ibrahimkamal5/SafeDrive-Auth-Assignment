@@ -1,0 +1,213 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+
+import { EmptyState } from '../../components/ui/empty-state/empty-state';
+import { FilterTab, FilterTabs } from '../../components/ui/filter-tabs/filter-tabs';
+import { Icon } from '../../components/ui/icon/icon';
+import { PageHeader } from '../../components/ui/page-header/page-header';
+import { Pagination } from '../../components/ui/pagination/pagination';
+import { Panel } from '../../components/ui/panel/panel';
+import { Skeleton } from '../../components/ui/skeleton/skeleton';
+import { apiErrorMessage } from '../../helpers/api-error';
+import type { PagedResult } from '../../models/api.models';
+import type { NotificationItem } from '../../models/shell.models';
+import { Auth } from '../../services/auth';
+import { NotificationsApi } from '../../services/notifications';
+import { ShellData } from '../../services/shell-data';
+import { ToastService } from '../../services/toast';
+
+type LoadState = 'loading' | 'ready' | 'error';
+
+const PAGE_SIZE = 10;
+
+@Component({
+  selector: 'app-notifications',
+  imports: [DatePipe, EmptyState, FilterTabs, Icon, PageHeader, Pagination, Panel, Skeleton],
+  templateUrl: './notifications.html',
+  styleUrl: './notifications.css',
+})
+export class Notifications {
+  private readonly api = inject(NotificationsApi);
+  private readonly shell = inject(ShellData);
+  private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  protected readonly items = signal<NotificationItem[]>([]);
+  protected readonly state = signal<LoadState>('loading');
+  protected readonly errorMessage = signal('');
+  protected readonly page = signal(1);
+  protected readonly totalCount = signal(0);
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZE)),
+  );
+  protected readonly pageSize = PAGE_SIZE;
+
+  protected readonly filter = signal<'all' | 'unread'>('all');
+  protected readonly submittingId = signal<number | null>(null);
+  protected readonly markingAll = signal(false);
+
+  protected readonly unreadOnPage = computed(
+    () => this.items().filter((item) => !item.isRead).length,
+  );
+
+  protected readonly filterTabs: readonly FilterTab[] = [
+    { value: 'all', label: 'All notifications' },
+    { value: 'unread', label: 'Unread' },
+  ];
+
+  constructor() {
+    this.loadNotifications();
+  }
+
+  protected loadNotifications(): void {
+    this.state.set('loading');
+    this.errorMessage.set('');
+
+    this.api
+      .list({
+        page: this.page(),
+        pageSize: PAGE_SIZE,
+        unreadOnly: this.filter() === 'unread' ? true : undefined,
+      })
+      .subscribe({
+        next: (result: PagedResult<NotificationItem>) => {
+          this.items.set(result.items);
+          this.totalCount.set(result.totalCount);
+          this.page.set(result.page);
+          this.state.set('ready');
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error));
+          this.state.set('error');
+        },
+      });
+  }
+
+  protected setFilter(value: string): void {
+    if (value !== 'all' && value !== 'unread') {
+      return;
+    }
+
+    if (this.filter() === value) {
+      return;
+    }
+
+    this.filter.set(value);
+    this.page.set(1);
+    this.loadNotifications();
+  }
+
+  protected changePage(nextPage: number): void {
+    if (nextPage < 1 || nextPage > this.totalPages()) {
+      return;
+    }
+
+    this.page.set(nextPage);
+    this.loadNotifications();
+  }
+
+  protected markRead(item: NotificationItem): void {
+    if (item.isRead || this.submittingId() !== null || this.markingAll()) {
+      return;
+    }
+
+    this.submittingId.set(item.id);
+
+    this.api.markRead(item.id).subscribe({
+      next: () => {
+        this.submittingId.set(null);
+        this.toast.success('Notification marked as read.');
+        this.shell.loadUnread();
+        this.loadNotifications();
+      },
+      error: (error: unknown) => {
+        this.submittingId.set(null);
+        this.toast.error(apiErrorMessage(error));
+      },
+    });
+  }
+
+  protected markAllRead(): void {
+    if (this.totalCount() === 0 || this.markingAll() || this.submittingId() !== null) {
+      return;
+    }
+
+    this.markingAll.set(true);
+
+    this.api.markAllRead().subscribe({
+      next: () => {
+        this.markingAll.set(false);
+        this.toast.success('All notifications marked as read.');
+        this.shell.loadUnread();
+        this.page.set(1);
+        this.loadNotifications();
+      },
+      error: (error: unknown) => {
+        this.markingAll.set(false);
+        this.toast.error(apiErrorMessage(error));
+      },
+    });
+  }
+
+  /**
+   * Only known internal API link patterns are accepted.
+   * Unknown paths and external URLs are deliberately not passed to the router.
+   */
+  protected openNotification(item: NotificationItem): void {
+    const destination = this.safeDestination(item.link);
+
+    if (!destination) {
+      if (!item.isRead) {
+        this.markRead(item);
+      }
+      return;
+    }
+
+    if (item.isRead) {
+      void this.router.navigateByUrl(destination);
+      return;
+    }
+
+    if (this.submittingId() !== null || this.markingAll()) {
+      return;
+    }
+
+    this.submittingId.set(item.id);
+
+    this.api.markRead(item.id).subscribe({
+      next: () => {
+        this.submittingId.set(null);
+        this.shell.loadUnread();
+        this.loadNotifications();
+        void this.router.navigateByUrl(destination);
+      },
+      error: (error: unknown) => {
+        this.submittingId.set(null);
+        this.toast.error(apiErrorMessage(error));
+      },
+    });
+  }
+
+  private safeDestination(link: string | null): string | null {
+    if (!link || !link.startsWith('/') || link.startsWith('//')) {
+      return null;
+    }
+
+    if (/^\/events\/\d+\/?$/.test(link)) {
+      return '/events';
+    }
+
+    if (/^\/coaching-sessions(?:\/\d+)?\/?$/.test(link)) {
+      return '/coaching';
+    }
+
+    if (/^\/drivers\/\d+\/?$/.test(link)) {
+      const role = this.auth.role();
+      return role === 'Admin' || role === 'SafetyManager' ? link : null;
+    }
+
+    return null;
+  }
+}
