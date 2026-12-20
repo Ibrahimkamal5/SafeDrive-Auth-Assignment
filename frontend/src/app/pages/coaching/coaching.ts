@@ -1,8 +1,9 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 
 import { Badge } from '../../components/ui/badge/badge';
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
+import { type FilterTab, FilterTabs } from '../../components/ui/filter-tabs/filter-tabs';
 import { Icon } from '../../components/ui/icon/icon';
 import { PageHeader } from '../../components/ui/page-header/page-header';
 import { Pagination } from '../../components/ui/pagination/pagination';
@@ -17,8 +18,10 @@ import type {
   CoachingSessionStatus,
 } from '../../models/coaching.models';
 import type { DrivingEventDto } from '../../models/driving-event.models';
+import { EVENT_TYPE_LABELS } from '../../models/live-event.models';
 import { Auth } from '../../services/auth';
 import { CoachingApi } from '../../services/coaching';
+import { ConfirmService } from '../../services/confirm';
 import { DriversApi } from '../../services/drivers';
 import { EventsApi } from '../../services/events';
 import { ToastService } from '../../services/toast';
@@ -27,13 +30,39 @@ type LoadState = 'loading' | 'ready' | 'error';
 type SessionAction = 'reschedule' | 'complete' | null;
 
 const PAGE_SIZE = 10;
+/** Scheduled sessions are few at a time, so they are loaded in one request, soonest first. */
+const SCHEDULED_LIMIT = 100;
 
+type HistoryStatus = Exclude<CoachingSessionStatus, 'Scheduled'>;
+
+/**
+ * Coaching sessions (FR-22, FR-23, #74).
+ *
+ * Two lists, each loaded by its own request so that paging never hides one behind the other:
+ * - **Scheduled**: every session that is still scheduled, soonest first. A session whose time has passed
+ *   waits for staff to record the outcome: complete it with notes, or mark it as missed.
+ * - **History**: completed or missed sessions, most recent first, one page at a time.
+ *
+ * Drivers see only their own sessions (the API filters them). Staff schedule a session for a driver with
+ * the events to discuss, reschedule it, and can narrow both lists to one driver.
+ */
 @Component({
   selector: 'app-coaching',
-  imports: [Badge, DatePipe, EmptyState, Icon, PageHeader, Pagination, Panel, Skeleton],
+  imports: [
+    Badge,
+    DatePipe,
+    EmptyState,
+    FilterTabs,
+    Icon,
+    NgTemplateOutlet,
+    PageHeader,
+    Pagination,
+    Panel,
+    Skeleton,
+  ],
   templateUrl: './coaching.html',
   styleUrl: './coaching.css',
-  host: { '(document:keydown.escape)': 'closeAction()' },
+  host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class Coaching {
   private readonly api = inject(CoachingApi);
@@ -41,6 +70,7 @@ export class Coaching {
   private readonly eventsApi = inject(EventsApi);
   private readonly auth = inject(Auth);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly role = this.auth.role;
   protected readonly isStaff = computed(
@@ -48,7 +78,10 @@ export class Coaching {
   );
   protected readonly isDriver = computed(() => this.role() === 'Driver');
 
-  protected readonly sessions = signal<CoachingSessionDto[]>([]);
+  /** Sessions that are still scheduled (soonest first), including those whose time has passed. */
+  protected readonly scheduled = signal<CoachingSessionDto[]>([]);
+  /** One page of completed or missed sessions (most recent first). */
+  protected readonly history = signal<CoachingSessionDto[]>([]);
   protected readonly state = signal<LoadState>('loading');
   protected readonly errorMessage = signal('');
   protected readonly page = signal(1);
@@ -58,20 +91,24 @@ export class Coaching {
     Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZE)),
   );
 
+  protected readonly historyStatus = signal<HistoryStatus>('Completed');
+  protected readonly historyTabs: readonly FilterTab[] = [
+    { value: 'Completed', label: 'Completed' },
+    { value: 'Missed', label: 'Missed' },
+  ];
+  /** Staff only: show the sessions of one driver ('' = all drivers). */
+  protected readonly driverFilter = signal('');
+
   protected readonly drivers = signal<DriverDto[]>([]);
   protected readonly availableEvents = signal<DrivingEventDto[]>([]);
   protected readonly selectedEventIds = signal<number[]>([]);
 
-  protected readonly upcomingSessions = computed(() =>
-    this.sessions().filter(
-      (session) => session.status === 'Scheduled' && Date.parse(session.scheduledAt) >= Date.now(),
-    ),
+  /** Scheduled sessions whose time has passed: staff still have to record the outcome. */
+  protected readonly needsOutcome = computed(() =>
+    this.scheduled().filter((session) => this.isPast(session)),
   );
-
-  protected readonly pastSessions = computed(() =>
-    this.sessions().filter(
-      (session) => session.status !== 'Scheduled' || Date.parse(session.scheduledAt) < Date.now(),
-    ),
+  protected readonly upcoming = computed(() =>
+    this.scheduled().filter((session) => !this.isPast(session)),
   );
 
   protected readonly showCreateForm = signal(false);
@@ -96,29 +133,73 @@ export class Coaching {
     }
   }
 
+  /** Loads both lists: every scheduled session and the current page of the history. */
   protected loadSessions(): void {
     this.state.set('loading');
     this.errorMessage.set('');
+    const driverId =
+      this.isStaff() && this.driverFilter() ? Number(this.driverFilter()) : undefined;
 
-    const query: CoachingSessionQuery = {
-      page: this.page(),
-      pageSize: PAGE_SIZE,
+    const scheduledQuery: CoachingSessionQuery = {
+      page: 1,
+      pageSize: SCHEDULED_LIMIT,
+      status: 'Scheduled',
+      driverId,
       sortBy: 'scheduledAt',
       sortDirection: 'asc',
     };
+    const historyQuery: CoachingSessionQuery = {
+      page: this.page(),
+      pageSize: PAGE_SIZE,
+      status: this.historyStatus(),
+      driverId,
+      sortBy: 'scheduledAt',
+      sortDirection: 'desc',
+    };
 
-    this.api.list(query).subscribe({
+    let pending = 2;
+    const loaded = () => {
+      pending -= 1;
+      if (pending === 0 && this.state() === 'loading') {
+        this.state.set('ready');
+      }
+    };
+    const failed = (error: unknown) => {
+      this.errorMessage.set(apiErrorMessage(error));
+      this.state.set('error');
+    };
+
+    this.api.list(scheduledQuery).subscribe({
       next: (result: PagedResult<CoachingSessionDto>) => {
-        this.sessions.set(result.items);
+        this.scheduled.set(result.items);
+        loaded();
+      },
+      error: failed,
+    });
+    this.api.list(historyQuery).subscribe({
+      next: (result: PagedResult<CoachingSessionDto>) => {
+        this.history.set(result.items);
         this.totalCount.set(result.totalCount);
         this.page.set(result.page);
-        this.state.set('ready');
+        loaded();
       },
-      error: (error: unknown) => {
-        this.errorMessage.set(apiErrorMessage(error));
-        this.state.set('error');
-      },
+      error: failed,
     });
+  }
+
+  protected setHistoryStatus(value: string): void {
+    if (value !== 'Completed' && value !== 'Missed') {
+      return;
+    }
+    this.historyStatus.set(value);
+    this.page.set(1);
+    this.loadSessions();
+  }
+
+  protected setDriverFilter(value: string): void {
+    this.driverFilter.set(value);
+    this.page.set(1);
+    this.loadSessions();
   }
 
   protected changePage(nextPage: number): void {
@@ -226,7 +307,7 @@ export class Coaching {
     this.api.create({ driverId, scheduledAt, topic, eventIds }).subscribe({
       next: () => {
         this.creating.set(false);
-        this.toast.success('Coaching session scheduled successfully.');
+        this.toast.success('Coaching session scheduled. The driver has been notified.');
         this.closeCreateForm();
         this.page.set(1);
         this.loadSessions();
@@ -270,6 +351,15 @@ export class Coaching {
     this.action.set('complete');
     this.actionValue.set('');
     this.actionError.set('');
+  }
+
+  /** Escape closes the open dialog: an action first, then the schedule form. */
+  protected onEscape(): void {
+    if (this.action()) {
+      this.closeAction();
+    } else if (this.showCreateForm()) {
+      this.closeCreateForm();
+    }
   }
 
   protected closeAction(): void {
@@ -338,8 +428,18 @@ export class Coaching {
     });
   }
 
-  protected markMissed(session: CoachingSessionDto): void {
+  protected async markMissed(session: CoachingSessionDto): Promise<void> {
     if (!this.canFinish(session) || this.busyId() !== null) {
+      return;
+    }
+
+    const confirmed = await this.confirm.ask({
+      title: 'Mark this session as missed?',
+      message: `${session.driverName} did not attend "${session.topic}". A missed session cannot be completed afterwards.`,
+      confirmLabel: 'Mark missed',
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -358,16 +458,20 @@ export class Coaching {
     });
   }
 
-  protected statusLabel(status: CoachingSessionStatus): string {
-    return status === 'Scheduled' ? 'Scheduled' : status === 'Completed' ? 'Completed' : 'Missed';
-  }
-
   protected isPast(session: CoachingSessionDto): boolean {
     return Date.parse(session.scheduledAt) < Date.now();
   }
 
-  protected eventLabel(event: DrivingEventDto): string {
-    return `${event.type} � ${event.severity} � ${new Date(event.occurredAt).toLocaleString()}`;
+  /** "HarshBraking" -> "Harsh braking". */
+  protected typeLabel(type: string): string {
+    return EVENT_TYPE_LABELS[type as keyof typeof EVENT_TYPE_LABELS] ?? type;
+  }
+
+  /** The earliest value the date inputs accept: the current minute, in local time. */
+  protected minDateTime(): string {
+    const now = new Date();
+    now.setSeconds(0, 0);
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
 
   private toIsoString(value: string): string | undefined {

@@ -83,6 +83,9 @@ export const routes: Routes = [
         data: { heading: 'Coaching sessions', ticket: 'FR-22, FR-23' },
         loadComponent: () => import('./pages/coaching/coaching').then((m) => m.Coaching),
       },
+      // Notification links from the API use /coaching-sessions and /coaching-sessions/{id}.
+      { path: 'coaching-sessions', redirectTo: 'coaching', pathMatch: 'full' },
+      { path: 'coaching-sessions/:id', redirectTo: 'coaching' },
 
       // Driver
       {

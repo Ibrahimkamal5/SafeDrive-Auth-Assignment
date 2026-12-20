@@ -8,6 +8,7 @@ import { Auth } from '../../services/auth';
 import { CoachingApi } from '../../services/coaching';
 import { DriversApi } from '../../services/drivers';
 import { EventsApi } from '../../services/events';
+import { ConfirmService } from '../../services/confirm';
 import { ToastService } from '../../services/toast';
 import type { CoachingSessionDto } from '../../models/coaching.models';
 import type { DrivingEventDto } from '../../models/driving-event.models';
@@ -82,6 +83,8 @@ describe('Coaching', () => {
     error: ReturnType<typeof vi.fn<ToastService['error']>>;
   };
 
+  let confirm: { ask: ReturnType<typeof vi.fn<ConfirmService['ask']>> };
+
   let currentRole: ReturnType<typeof signal<string | null>>;
 
   const pageResult = {
@@ -117,6 +120,8 @@ describe('Coaching', () => {
       success: vi.fn<ToastService['success']>(),
       error: vi.fn<ToastService['error']>(),
     };
+
+    confirm = { ask: vi.fn<ConfirmService['ask']>().mockResolvedValue(true) };
 
     api.list.mockReturnValue(of(pageResult));
     api.create.mockReturnValue(of(createSession()));
@@ -172,6 +177,7 @@ describe('Coaching', () => {
           },
         },
         { provide: ToastService, useValue: toast },
+        { provide: ConfirmService, useValue: confirm },
       ],
     }).compileComponents();
 
@@ -194,21 +200,74 @@ describe('Coaching', () => {
     await createComponent('Driver');
 
     expect(api.list).toHaveBeenCalled();
-    expect(component.sessions()).toEqual(pageResult.items);
+    expect(api.list).toHaveBeenCalledTimes(2);
+    expect(component.scheduled()).toEqual(pageResult.items);
+    expect(component.history()).toEqual(pageResult.items);
     expect(component.state()).toBe('ready');
   });
 
-  it('should request the first page with the configured page size', async () => {
+  it('should load every scheduled session soonest first and one page of history most recent first', async () => {
     await createComponent('Driver');
 
     expect(api.list).toHaveBeenCalledWith(
       expect.objectContaining({
+        status: 'Scheduled',
         page: 1,
-        pageSize: 10,
         sortBy: 'scheduledAt',
         sortDirection: 'asc',
       }),
     );
+    expect(api.list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'Completed',
+        page: 1,
+        pageSize: 10,
+        sortBy: 'scheduledAt',
+        sortDirection: 'desc',
+      }),
+    );
+  });
+
+  it('should list overdue scheduled sessions as awaiting an outcome', async () => {
+    const overdue = {
+      ...createSession(new Date(Date.now() - 60 * 60 * 1000).toISOString()),
+      id: 7,
+    };
+    await createComponent('SafetyManager');
+
+    component.scheduled.set([overdue, createSession()]);
+
+    expect(component.needsOutcome().map((s: CoachingSessionDto) => s.id)).toEqual([7]);
+    expect(component.upcoming().map((s: CoachingSessionDto) => s.id)).toEqual([4]);
+  });
+
+  it('should load missed sessions from the first page when the history tab changes', async () => {
+    await createComponent('SafetyManager');
+    component.page.set(3);
+    api.list.mockClear();
+
+    component.setHistoryStatus('Missed');
+
+    expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'Missed', page: 1 }));
+  });
+
+  it('should filter both lists by driver for staff', async () => {
+    await createComponent('Admin');
+    api.list.mockClear();
+
+    component.setDriverFilter('3');
+
+    expect(api.list).toHaveBeenCalledTimes(2);
+    for (const call of api.list.mock.calls) {
+      expect(call[0]).toEqual(expect.objectContaining({ driverId: 3 }));
+    }
+  });
+
+  it('should show readable event types on the session cards', async () => {
+    await createComponent('Driver');
+
+    expect(component.typeLabel('HarshBraking')).toBe('Harsh braking');
+    expect(fixture.nativeElement.querySelector('.event-chips')?.textContent).toContain('Speeding');
   });
 
   it('should show the schedule button to staff', async () => {
@@ -366,10 +425,29 @@ describe('Coaching', () => {
 
     const session = createSession(new Date(Date.now() - 60 * 60 * 1000).toISOString());
 
-    component.markMissed(session);
+    await component.markMissed(session);
 
+    expect(confirm.ask).toHaveBeenCalledWith(expect.objectContaining({ tone: 'danger' }));
     expect(api.markMissed).toHaveBeenCalledWith(session.id);
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('should keep the session scheduled when marking it as missed is cancelled', async () => {
+    await createComponent('SafetyManager');
+    confirm.ask.mockResolvedValue(false);
+
+    await component.markMissed(createSession(new Date(Date.now() - 60 * 60 * 1000).toISOString()));
+
+    expect(api.markMissed).not.toHaveBeenCalled();
+  });
+
+  it('should close the schedule form with Escape', async () => {
+    await createComponent('SafetyManager');
+    component.openCreateForm();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(component.showCreateForm()).toBe(false);
   });
 
   it('should not allow a driver to mark a session as missed', async () => {
@@ -377,7 +455,7 @@ describe('Coaching', () => {
 
     const session = createSession(new Date(Date.now() - 60 * 60 * 1000).toISOString());
 
-    component.markMissed(session);
+    await component.markMissed(session);
 
     expect(api.markMissed).not.toHaveBeenCalled();
   });
