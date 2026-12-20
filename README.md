@@ -129,6 +129,6 @@ Table descriptions and the reference SQL scripts: [`database/README.md`](databas
 | ![Drivers](docs/screenshots/09-drivers.png) **Drivers:** search, risk filter, sorting and paging, riskiest first (FR-09) | ![Users](docs/screenshots/10-users.png) **Users:** create accounts, change roles, deactivate and unlock (FR-01, FR-06) |
 | ![My profile](docs/screenshots/11-profile.png) **My profile:** name, phone and photo for every role; drivers also see their licence (FR-05) | ![Background jobs](docs/screenshots/12-jobs.png) **Background jobs:** run a job now and open the Hangfire dashboard (Admin) |
 | ![Vehicles](docs/screenshots/13-vehicles.png) **Vehicles:** search, type filter, sorting, add, edit, delete and photo (FR-07) | ![Events and disputes](docs/screenshots/14-events.png) **Events & disputes:** drivers dispute within 7 days; staff keep or remove the event (FR-20, FR-21) |
-| ![Score rules](docs/screenshots/15-score-rules.png) **Score rules:** penalty points per event type and their cost by severity; Admins edit them (FR-08) | |
+| ![Score rules](docs/screenshots/15-score-rules.png) **Score rules:** penalty points per event type and their cost by severity; Admins edit them (FR-08) | ![Coaching sessions](docs/screenshots/16-coaching.png) **Coaching sessions:** schedule, reschedule, complete or mark missed; drivers see their sessions and notes (FR-22, FR-23) |
 
 Each feature owner adds screenshots of their pages to `docs/screenshots/` as the screens are finished.

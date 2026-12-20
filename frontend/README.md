@@ -167,6 +167,24 @@ severity (Low ×1, Medium ×2, High ×3), whether the rule is active and when it
 - A change applies to scores calculated from then on (every trip starts at 100); scores already calculated keep
   their value. An inactive rule costs nothing.
 
+## Coaching sessions (FR-22, FR-23, #74)
+
+`/coaching` serves every role through `CoachingApi` (`services/coaching.ts`), on top of `/api/coaching-sessions`.
+The page has two lists, each loaded by its own request:
+
+| List | Content |
+| --- | --- |
+| Scheduled | Every session that is still scheduled, soonest first. Sessions whose time has passed come first, marked **Awaiting outcome** |
+| History | Completed or Missed (tabs), most recent first, 10 per page, with the session notes |
+
+- **Safety Managers and Admins** schedule a session for a driver: date and time in the future, a topic (3 to 200
+  characters) and at least one of the driver's events that has not been removed. The driver is notified. A scheduled
+  session can be **rescheduled** to a future time (the driver is notified again). After its time, staff
+  **complete** it with notes (3 to 2000 characters, visible to the driver) or **mark it missed** after confirming.
+  The nightly `mark-missed-sessions` job marks sessions that are still scheduled 24 hours later as missed.
+- Staff can show the sessions of one driver with the Driver filter.
+- **Drivers** see only their own sessions, the events to discuss and the notes; they have no actions.
+
 ## Users (FR-01, FR-02, FR-06, #65)
 
 `/users` (Admin only) lists every account from `GET /api/users` through `UsersApi` (`services/users.ts`): avatar,
