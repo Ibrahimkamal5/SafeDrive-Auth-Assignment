@@ -1,9 +1,5 @@
-
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { LoginResponse } from '../../models/auth.models';
@@ -57,10 +53,12 @@ describe('ScoreRules', () => {
 
     const auth = TestBed.inject(Auth);
 
-    auth.login({
-      email: 'test@safedrive.local',
-      password: 'x',
-    }).subscribe();
+    auth
+      .login({
+        email: 'test@safedrive.local',
+        password: 'x',
+      })
+      .subscribe();
 
     http.expectOne('/api/auth/login').flush(loginResponse(role));
 

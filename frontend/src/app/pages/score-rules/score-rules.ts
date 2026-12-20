@@ -1,4 +1,3 @@
-
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -86,20 +85,22 @@ export class ScoreRules {
 
     this.saving.set(true);
 
-    this.api.update(rule.id, {
-      penaltyPoints: this.draftPenaltyPoints,
-      isActive: this.draftIsActive,
-    }).subscribe({
-      next: () => {
-        this.toast.success('Score rule updated.');
-        this.selectedRule.set(null);
-        this.saving.set(false);
-        this.load();
-      },
-      error: (error) => {
-        this.toast.error(apiErrorMessage(error));
-        this.saving.set(false);
-      },
-    });
+    this.api
+      .update(rule.id, {
+        penaltyPoints: this.draftPenaltyPoints,
+        isActive: this.draftIsActive,
+      })
+      .subscribe({
+        next: () => {
+          this.toast.success('Score rule updated.');
+          this.selectedRule.set(null);
+          this.saving.set(false);
+          this.load();
+        },
+        error: (error) => {
+          this.toast.error(apiErrorMessage(error));
+          this.saving.set(false);
+        },
+      });
   }
 }

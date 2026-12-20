@@ -1,20 +1,12 @@
-
-<app-page-header
-  title="Score Rules"
-  subtitle="Manage penalty points assigned to driving events."
-/>
+<app-page-header title="Score Rules" subtitle="Manage penalty points assigned to driving events." />
 
 <app-panel title="Scoring rules" subtitle="The penalty points applied to each event type.">
   @if (loading()) {
-    <div class="loading-state">
-      Loading score rules...
-    </div>
+    <div class="loading-state">Loading score rules...</div>
   } @else if (loadError()) {
     <div class="error-state">
       <p>{{ loadError() }}</p>
-      <button class="btn btn-primary" type="button" (click)="load()">
-        Try again
-      </button>
+      <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
     </div>
   } @else if (rules().length === 0) {
     <app-empty-state
@@ -79,12 +71,7 @@
 
 @if (selectedRule(); as rule) {
   <div class="editor-backdrop">
-    <section
-      class="editor-dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="editor-title"
-    >
+    <section class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
       <h2 id="editor-title">Edit score rule</h2>
 
       <p class="editor-event">{{ rule.eventType }}</p>
@@ -117,9 +104,7 @@
             [(ngModel)]="draftIsActive"
           />
 
-          <label class="form-check-label" for="isActive">
-            Rule is active
-          </label>
+          <label class="form-check-label" for="isActive"> Rule is active </label>
         </div>
 
         <div class="editor-actions">
@@ -132,11 +117,7 @@
             Cancel
           </button>
 
-          <button
-            class="btn btn-primary"
-            type="submit"
-            [disabled]="saving()"
-          >
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">
             {{ saving() ? 'Saving...' : 'Save changes' }}
           </button>
         </div>
