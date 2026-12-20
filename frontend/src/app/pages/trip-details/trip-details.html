@@ -1,0 +1,188 @@
+@let s = state();
+
+@if (s.status === 'loading') {
+  <app-page-header title="Trip" subtitle="Loading…" />
+  <app-panel><app-skeleton [rows]="6" /></app-panel>
+} @else if (s.status === 'notFound') {
+  <app-page-header title="Trip not found" />
+  <app-panel>
+    <app-empty-state
+      icon="trips"
+      title="This trip does not exist"
+      [message]="
+        isDriver()
+          ? 'It may belong to another driver. You can only open your own trips.'
+          : 'Check the trip number and try again.'
+      "
+    >
+      <a class="btn btn-soft-primary btn-sm" routerLink="/trips">Back to trips</a>
+    </app-empty-state>
+  </app-panel>
+} @else if (s.status === 'error') {
+  <app-page-header title="Trip" />
+  <app-panel>
+    <app-empty-state icon="alert" title="The trip could not be loaded" [message]="s.message">
+      <button type="button" class="btn btn-primary btn-sm" (click)="retry()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  </app-panel>
+} @else {
+  @let trip = s.trip;
+  <app-page-header
+    [title]="'Trip #' + trip.id"
+    [subtitle]="
+      trip.driverName + ' · ' + trip.plateNumber + ' · ' + (trip.startedAt | date: 'd MMM y, HH:mm')
+    "
+  >
+    <a class="btn btn-outline-secondary btn-sm" routerLink="/trips">
+      <app-icon name="chevron-left" [size]="14" /> All trips
+    </a>
+  </app-page-header>
+
+  <div class="facts" animate.enter="sd-enter-rise">
+    <div class="fact">
+      <span class="fact-label">Score</span>
+      <span class="fact-value"><app-score-pill [score]="trip.score" /></span>
+      <span class="fact-hint">
+        @if (trip.status === 'InProgress') {
+          Given when the trip ends
+        } @else {
+          100 minus the penalty of each event
+        }
+      </span>
+    </div>
+    <div class="fact">
+      <span class="fact-label">Status</span>
+      <span class="fact-value">
+        <app-badge
+          [tone]="trip.status === 'InProgress' ? 'info' : 'neutral'"
+          [dot]="trip.status === 'InProgress'"
+        >
+          {{ statusLabels[trip.status] }}
+        </app-badge>
+      </span>
+      <span class="fact-hint">
+        @if (trip.endedAt) {
+          Ended {{ trip.endedAt | date: 'HH:mm' }}
+        } @else {
+          Still on the road
+        }
+      </span>
+    </div>
+    <div class="fact">
+      <span class="fact-label">Distance</span>
+      <span class="fact-value">
+        @if (trip.distanceKm !== null) {
+          {{ trip.distanceKm | number: '1.0-2' }} km
+        } @else {
+          —
+        }
+      </span>
+    </div>
+    <div class="fact">
+      <span class="fact-label">Duration</span>
+      <span class="fact-value">{{ duration() }}</span>
+    </div>
+    <div class="fact">
+      <span class="fact-label">Events</span>
+      <span class="fact-value">{{ trip.events.length }}</span>
+      @if (countedEvents() !== trip.events.length) {
+        <span class="fact-hint">{{ countedEvents() }} count in the score</span>
+      }
+    </div>
+  </div>
+
+  @if (trip.events.length) {
+    <div class="details-layout">
+      <app-panel title="Route" subtitle="Events in the order they happened" [flush]="true">
+        <app-trip-map
+          class="map"
+          [events]="trip.events"
+          [selectedId]="selectedId()"
+          (selected)="select($event)"
+        />
+      </app-panel>
+
+      <app-panel
+        title="Driving events"
+        [subtitle]="'Oldest first · ' + trip.events.length + ' in total'"
+        [flush]="true"
+      >
+        <div class="table-responsive">
+          <table class="table sd-table mb-0">
+            <caption class="visually-hidden">
+              Driving events of trip
+              {{
+                trip.id
+              }}, oldest first
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Event</th>
+                <th scope="col">Severity</th>
+                <th scope="col" class="text-end">Speed</th>
+                <th scope="col">Review</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (event of trip.events; track event.id) {
+                <tr
+                  [class.selected]="selectedId() === event.id"
+                  [class.removed]="event.reviewStatus === 'Dismissed'"
+                >
+                  <td class="text-nowrap">{{ event.occurredAt | date: 'HH:mm:ss' }}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="event-button"
+                      [attr.aria-pressed]="selectedId() === event.id"
+                      (click)="select(event.id)"
+                    >
+                      <app-icon name="pin" [size]="14" /> {{ typeLabels[event.type] }}
+                    </button>
+                  </td>
+                  <td>
+                    <app-badge [tone]="severityTones[event.severity]">{{
+                      event.severity
+                    }}</app-badge>
+                  </td>
+                  <td class="text-end text-nowrap">{{ event.speedKmh | number: '1.0-1' }} km/h</td>
+                  <td>
+                    <app-badge [tone]="reviewTones[event.reviewStatus]">
+                      {{ reviewLabels[event.reviewStatus] }}
+                    </app-badge>
+                    @if (event.reviewedByName) {
+                      <span class="reviewer">by {{ event.reviewedByName }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p panel-footer class="footnote">
+          Removed events no longer count in the score.
+          @if (isDriver()) {
+            To dispute an event, open <a routerLink="/events">Events &amp; disputes</a>.
+          } @else {
+            Disputes are decided on <a routerLink="/events">Events &amp; disputes</a>.
+          }
+        </p>
+      </app-panel>
+    </div>
+  } @else {
+    <app-panel title="Driving events">
+      <app-empty-state
+        icon="check"
+        title="No driving events"
+        [message]="
+          trip.status === 'InProgress'
+            ? 'Nothing has been recorded on this trip yet.'
+            : 'A clean trip: nothing was recorded.'
+        "
+      />
+    </app-panel>
+  }
+}
