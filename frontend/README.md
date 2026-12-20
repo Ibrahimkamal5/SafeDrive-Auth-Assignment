@@ -154,6 +154,19 @@ sortable Plate number, Model and Year columns, and server-side paging (10 per pa
 - Changes show a toast and reload the current page of the list; API messages such as a used plate number are shown
   in the form.
 
+## Score rules (FR-08, #68)
+
+`/score-rules` (Admin, Safety Manager) lists the penalty rule of every event type from `GET /api/score-rules` through
+`ScoreRulesApi` (`services/score-rules.ts`): the event type, its penalty points, what one event costs at each
+severity (Low ×1, Medium ×2, High ×3), whether the rule is active and when it was last changed.
+
+- **Admins** edit a rule (`PUT /api/score-rules/{id}`): penalty points from 0 to 100 and Active on or off. The form
+  shows the cost per severity as the points change; invalid values and API errors stay in the form. Escape or the
+  backdrop closes it.
+- **Safety Managers** see the same table without the Edit button.
+- A change applies to scores calculated from then on (every trip starts at 100); scores already calculated keep
+  their value. An inactive rule costs nothing.
+
 ## Users (FR-01, FR-02, FR-06, #65)
 
 `/users` (Admin only) lists every account from `GET /api/users` through `UsersApi` (`services/users.ts`): avatar,
