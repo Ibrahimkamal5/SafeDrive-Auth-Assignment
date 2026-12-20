@@ -34,6 +34,8 @@ export class Notifications {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
+  protected readonly unreadCount = this.shell.unreadCount;
+
   protected readonly items = signal<NotificationItem[]>([]);
   protected readonly state = signal<LoadState>('loading');
   protected readonly errorMessage = signal('');
@@ -47,10 +49,6 @@ export class Notifications {
   protected readonly filter = signal<'all' | 'unread'>('all');
   protected readonly submittingId = signal<number | null>(null);
   protected readonly markingAll = signal(false);
-
-  protected readonly unreadOnPage = computed(
-    () => this.items().filter((item) => !item.isRead).length,
-  );
 
   protected readonly filterTabs: readonly FilterTab[] = [
     { value: 'all', label: 'All notifications' },
@@ -130,7 +128,12 @@ export class Notifications {
   }
 
   protected markAllRead(): void {
-    if (this.totalCount() === 0 || this.markingAll() || this.submittingId() !== null) {
+    if (
+      this.unreadCount() === null ||
+      this.unreadCount() === 0 ||
+      this.markingAll() ||
+      this.submittingId() !== null
+    ) {
       return;
     }
 

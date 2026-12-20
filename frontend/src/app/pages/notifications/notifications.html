@@ -5,7 +5,9 @@
   <button
     type="button"
     class="btn btn-outline-primary"
-    [disabled]="totalCount() === 0 || markingAll() || unreadOnPage() === 0"
+    [disabled]="
+      unreadCount() === null || unreadCount() === 0 || markingAll() || submittingId() !== null
+    "
     (click)="markAllRead()"
   >
     @if (markingAll()) {

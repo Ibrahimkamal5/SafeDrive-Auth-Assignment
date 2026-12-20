@@ -49,6 +49,7 @@ describe('Notifications', () => {
   };
 
   let shell: {
+    unreadCount: ReturnType<typeof signal<number | null>>;
     loadUnread: ReturnType<typeof vi.fn<ShellData['loadUnread']>>;
   };
 
@@ -73,6 +74,7 @@ describe('Notifications', () => {
     };
 
     shell = {
+      unreadCount: signal<number | null>(1),
       loadUnread: vi.fn<ShellData['loadUnread']>(),
     };
 
@@ -249,13 +251,34 @@ describe('Notifications', () => {
     expect(api.list).toHaveBeenCalledTimes(2);
   });
 
-  it('should not mark all when there are no notifications', async () => {
+  it('should not mark all when there are no unread notifications', async () => {
     await createComponent();
 
-    component.totalCount.set(0);
+    shell.unreadCount.set(0);
     component.markAllRead();
 
     expect(api.markAllRead).not.toHaveBeenCalled();
+  });
+
+  it('should not mark all when the unread count is not loaded', async () => {
+    await createComponent();
+
+    shell.unreadCount.set(null);
+    component.markAllRead();
+
+    expect(api.markAllRead).not.toHaveBeenCalled();
+  });
+
+  it('should mark all when unread notifications exist outside the current page', async () => {
+    await createComponent();
+
+    component.items.set([readNotification]);
+    shell.unreadCount.set(3);
+
+    component.markAllRead();
+
+    expect(api.markAllRead).toHaveBeenCalledTimes(1);
+    expect(shell.loadUnread).toHaveBeenCalled();
   });
 
   it('should show an error when marking all notifications fails', async () => {
