@@ -1,63 +1,72 @@
-<app-page-header title="Score Rules" subtitle="Manage penalty points assigned to driving events." />
+<app-page-header
+  title="Score rules"
+  [subtitle]="
+    isAdmin()
+      ? 'Penalty points for each event type. Changes apply to scores calculated from now on.'
+      : 'Penalty points for each event type. Only Admins can change them.'
+  "
+/>
 
-<app-panel title="Scoring rules" subtitle="The penalty points applied to each event type.">
-  @if (loading()) {
-    <div class="loading-state">Loading score rules...</div>
-  } @else if (loadError()) {
-    <div class="error-state">
-      <p>{{ loadError() }}</p>
-      <button class="btn btn-primary" type="button" (click)="load()">Try again</button>
-    </div>
+<app-panel
+  title="Scoring rules"
+  subtitle="A trip starts at 100. Each event takes its points ×1 at Low, ×2 at Medium and ×3 at High severity."
+  [flush]="true"
+>
+  @if (loadError()) {
+    <app-empty-state icon="alert" title="Score rules could not be loaded" [message]="loadError()">
+      <button class="btn btn-primary btn-sm" type="button" (click)="load()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  } @else if (loading() && rules().length === 0) {
+    <div class="p-3"><app-skeleton [rows]="5" /></div>
   } @else if (rules().length === 0) {
     <app-empty-state
-      icon="inbox"
+      icon="rules"
       title="No score rules found"
-      message="There are no scoring rules available."
+      message="The rules are created with the database seed."
     />
   } @else {
-    <div class="table-responsive">
-      <table class="table sd-table">
+    <div class="table-responsive" [class.is-loading]="loading()">
+      <table class="table sd-table mb-0">
         <thead>
           <tr>
-            <th>Event type</th>
-            <th>Penalty points</th>
-            <th>Status</th>
-            <th>Last updated</th>
+            <th scope="col">Event type</th>
+            <th scope="col">Penalty points</th>
+            <th scope="col">Per event by severity</th>
+            <th scope="col">Status</th>
+            <th scope="col">Last updated</th>
             @if (isAdmin()) {
-              <th>Actions</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
             }
           </tr>
         </thead>
 
         <tbody>
           @for (rule of rules(); track rule.id) {
-            <tr>
-              <td>{{ rule.eventType }}</td>
-
+            <tr [class.inactive]="!rule.isActive">
+              <td class="event-type">{{ label(rule.eventType) }}</td>
               <td>
-                <strong>{{ rule.penaltyPoints }}</strong>
+                <strong class="points">{{ rule.penaltyPoints }}</strong>
               </td>
-
+              <td class="by-severity">
+                {{ rule.isActive ? severityPoints(rule.penaltyPoints) : 'Not counted' }}
+              </td>
               <td>
-                <span
-                  class="status-badge"
-                  [class.active]="rule.isActive"
-                  [class.inactive]="!rule.isActive"
-                >
+                <app-badge [tone]="rule.isActive ? 'success' : 'neutral'">
                   {{ rule.isActive ? 'Active' : 'Inactive' }}
-                </span>
+                </app-badge>
               </td>
-
-              <td>{{ rule.updatedAt | date: 'medium' }}</td>
-
+              <td class="text-nowrap">{{ rule.updatedAt | date: 'medium' }}</td>
               @if (isAdmin()) {
-                <td>
+                <td class="text-end">
                   <button
-                    class="btn btn-outline-primary btn-sm"
+                    class="btn btn-soft-primary btn-sm"
                     type="button"
+                    [attr.aria-label]="'Edit the ' + label(rule.eventType) + ' rule'"
                     (click)="openEditor(rule)"
                   >
-                    Edit
+                    <app-icon name="edit" [size]="14" /> Edit
                   </button>
                 </td>
               }
@@ -70,16 +79,23 @@
 </app-panel>
 
 @if (selectedRule(); as rule) {
-  <div class="editor-backdrop">
-    <section class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
-      <h2 id="editor-title">Edit score rule</h2>
+  <div class="editor-backdrop" (click)="cancelEdit()">
+    <section
+      class="editor-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editor-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="editor-title">Edit the {{ label(rule.eventType) }} rule</h2>
+      <p class="editor-note">
+        The new points apply to scores calculated from now on. Trip scores already calculated keep
+        their value.
+      </p>
 
-      <p class="editor-event">{{ rule.eventType }}</p>
-
-      <form (ngSubmit)="save()">
-        <div class="form-group">
-          <label for="penaltyPoints">Penalty points</label>
-
+      <form novalidate (ngSubmit)="save()">
+        <div class="mb-3">
+          <label class="form-label" for="penaltyPoints">Penalty points</label>
           <input
             id="penaltyPoints"
             class="form-control"
@@ -90,35 +106,45 @@
             max="100"
             step="1"
             required
+            aria-describedby="pointsHelp"
           />
-
-          <small>Enter a value between 0 and 100.</small>
+          <div id="pointsHelp" class="form-text">
+            0 to 100. Per event: {{ severityPoints(draftPenaltyPoints) }}.
+          </div>
         </div>
 
-        <div class="form-check">
+        <div class="form-check form-switch">
           <input
             id="isActive"
             class="form-check-input"
             type="checkbox"
+            role="switch"
             name="isActive"
             [(ngModel)]="draftIsActive"
           />
-
-          <label class="form-check-label" for="isActive"> Rule is active </label>
+          <label class="form-check-label" for="isActive">
+            Active: events of this type reduce the score
+          </label>
         </div>
+
+        @if (editError()) {
+          <div class="alert alert-danger small mt-3 mb-0" role="alert">{{ editError() }}</div>
+        }
 
         <div class="editor-actions">
           <button
-            class="btn btn-secondary"
+            class="btn btn-outline-secondary"
             type="button"
             (click)="cancelEdit()"
             [disabled]="saving()"
           >
             Cancel
           </button>
-
           <button class="btn btn-primary" type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving...' : 'Save changes' }}
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            Save changes
           </button>
         </div>
       </form>
