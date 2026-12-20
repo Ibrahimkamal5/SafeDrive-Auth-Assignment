@@ -122,7 +122,7 @@ export const routes: Routes = [
         path: 'score-rules',
         title: 'Score rules · SafeDrive',
         data: { roles: ACCESS.staff, heading: 'Score rules', ticket: 'FR-08' },
-        loadComponent: comingSoon,
+        loadComponent: () => import('./pages/score-rules/score-rules').then((m) => m.ScoreRules),
       },
 
       // Admin only
