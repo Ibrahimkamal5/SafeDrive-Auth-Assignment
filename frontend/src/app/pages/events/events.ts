@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { Badge } from '../../components/ui/badge/badge';
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
@@ -78,7 +78,7 @@ const SEVERITY_TONES: Record<Severity, Tone> = {
   styleUrl: './events.css',
   host: { '(document:keydown.escape)': 'closeAction()' },
 })
-export class Events {
+export class Events implements OnInit {
   private readonly api = inject(EventsApi);
   private readonly drivers = inject(DriversApi);
   private readonly auth = inject(Auth);
@@ -149,7 +149,8 @@ export class Events {
       !!this.toFilter(),
   );
 
-  constructor() {
+  /** Loads the page data once Angular has created the component. */
+  ngOnInit(): void {
     this.loadEvents();
     if (this.isStaff()) {
       this.loadDriverNames();

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Badge } from '../../components/ui/badge/badge';
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
 import { Icon } from '../../components/ui/icon/icon';
@@ -30,7 +30,7 @@ import { ToastService } from '../../services/toast';
   templateUrl: './jobs.html',
   styleUrl: './jobs.css',
 })
-export class Jobs {
+export class Jobs implements OnInit {
   private readonly api = inject(JobsApi);
   private readonly auth = inject(Auth);
   private readonly confirm = inject(ConfirmService);
@@ -46,7 +46,8 @@ export class Jobs {
   /** The dashboard home, signed in with the Admin's token. */
   protected readonly dashboardUrl = computed(() => hangfireUrl(this.auth.token()));
 
-  constructor() {
+  /** Loads the page data once Angular has created the component. */
+  ngOnInit(): void {
     this.load();
   }
 
