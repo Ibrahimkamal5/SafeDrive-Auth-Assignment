@@ -30,16 +30,7 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-coaching',
-  imports: [
-    Badge,
-    DatePipe,
-    EmptyState,
-    Icon,
-    PageHeader,
-    Pagination,
-    Panel,
-    Skeleton,
-  ],
+  imports: [Badge, DatePipe, EmptyState, Icon, PageHeader, Pagination, Panel, Skeleton],
   templateUrl: './coaching.html',
   styleUrl: './coaching.css',
   host: { '(document:keydown.escape)': 'closeAction()' },
@@ -73,17 +64,13 @@ export class Coaching {
 
   protected readonly upcomingSessions = computed(() =>
     this.sessions().filter(
-      (session) =>
-        session.status === 'Scheduled' &&
-        Date.parse(session.scheduledAt) >= Date.now(),
+      (session) => session.status === 'Scheduled' && Date.parse(session.scheduledAt) >= Date.now(),
     ),
   );
 
   protected readonly pastSessions = computed(() =>
     this.sessions().filter(
-      (session) =>
-        session.status !== 'Scheduled' ||
-        Date.parse(session.scheduledAt) < Date.now(),
+      (session) => session.status !== 'Scheduled' || Date.parse(session.scheduledAt) < Date.now(),
     ),
   );
 
@@ -179,25 +166,26 @@ export class Coaching {
       return;
     }
 
-    this.eventsApi.getEvents({
-      driverId,
-      page: 1,
-      pageSize: 100,
-      sortBy: 'occurredAt',
-      sortDirection: 'desc',
-    }).subscribe({
-      next: (result) => {
-        this.availableEvents.set(
-          result.items.filter(
-            (event) =>
-              event.driverId === driverId && event.reviewStatus !== 'Dismissed',
-          ),
-        );
-      },
-      error: (error: unknown) => {
-        this.createError.set(apiErrorMessage(error));
-      },
-    });
+    this.eventsApi
+      .getEvents({
+        driverId,
+        page: 1,
+        pageSize: 100,
+        sortBy: 'occurredAt',
+        sortDirection: 'desc',
+      })
+      .subscribe({
+        next: (result) => {
+          this.availableEvents.set(
+            result.items.filter(
+              (event) => event.driverId === driverId && event.reviewStatus !== 'Dismissed',
+            ),
+          );
+        },
+        error: (error: unknown) => {
+          this.createError.set(apiErrorMessage(error));
+        },
+      });
   }
 
   protected toggleEvent(eventId: number, checked: boolean): void {
@@ -371,11 +359,7 @@ export class Coaching {
   }
 
   protected statusLabel(status: CoachingSessionStatus): string {
-    return status === 'Scheduled'
-      ? 'Scheduled'
-      : status === 'Completed'
-        ? 'Completed'
-        : 'Missed';
+    return status === 'Scheduled' ? 'Scheduled' : status === 'Completed' ? 'Completed' : 'Missed';
   }
 
   protected isPast(session: CoachingSessionDto): boolean {
@@ -383,7 +367,7 @@ export class Coaching {
   }
 
   protected eventLabel(event: DrivingEventDto): string {
-    return `${event.type} · ${event.severity} · ${new Date(event.occurredAt).toLocaleString()}`;
+    return `${event.type} ï¿½ ${event.severity} ï¿½ ${new Date(event.occurredAt).toLocaleString()}`;
   }
 
   private toIsoString(value: string): string | undefined {

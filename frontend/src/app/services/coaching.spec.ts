@@ -19,14 +19,16 @@ describe('CoachingApi', () => {
   afterEach(() => http.verify());
 
   it('gets sessions with filters and pagination', () => {
-    TestBed.inject(CoachingApi).list({
-      page: 2,
-      pageSize: 10,
-      driverId: 7,
-      status: 'Scheduled',
-      sortBy: 'scheduledAt',
-      sortDirection: 'asc',
-    }).subscribe();
+    TestBed.inject(CoachingApi)
+      .list({
+        page: 2,
+        pageSize: 10,
+        driverId: 7,
+        status: 'Scheduled',
+        sortBy: 'scheduledAt',
+        sortDirection: 'asc',
+      })
+      .subscribe();
 
     const req = http.expectOne((r) => r.url === endpoint);
     expect(req.request.method).toBe('GET');
@@ -35,8 +37,13 @@ describe('CoachingApi', () => {
     expect(req.request.params.get('status')).toBe('Scheduled');
     expect(req.request.params.get('sortBy')).toBe('scheduledAt');
     req.flush({
-      items: [], page: 2, pageSize: 10, totalCount: 0,
-      totalPages: 0, hasNextPage: false, hasPreviousPage: false,
+      items: [],
+      page: 2,
+      pageSize: 10,
+      totalCount: 0,
+      totalPages: 0,
+      hasNextPage: false,
+      hasPreviousPage: false,
     });
   });
 

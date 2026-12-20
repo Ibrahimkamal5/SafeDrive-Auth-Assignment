@@ -1,7 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
-import type { CoachingSessionPage, CoachingSessionQuery, CoachingSessionDto, CreateCoachingSessionRequest, RescheduleCoachingSessionRequest, CompleteCoachingSessionRequest } from '../models/coaching.models';
+import type {
+  CoachingSessionPage,
+  CoachingSessionQuery,
+  CoachingSessionDto,
+  CreateCoachingSessionRequest,
+  RescheduleCoachingSessionRequest,
+  CompleteCoachingSessionRequest,
+} from '../models/coaching.models';
 
 @Injectable({ providedIn: 'root' })
 export class CoachingApi {

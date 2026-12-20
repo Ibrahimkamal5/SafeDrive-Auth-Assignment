@@ -1,8 +1,5 @@
 @'
-<app-page-header
-  title="Coaching sessions"
-  subtitle="Schedule and manage driver coaching sessions."
->
+<app-page-header title="Coaching sessions" subtitle="Schedule and manage driver coaching sessions.">
   @if (isStaff()) {
     <button class="btn btn-primary" type="button" (click)="openCreateForm()">
       <app-icon name="plus" />
@@ -81,7 +78,7 @@
                 />
                 <span>
                   <strong>{{ event.type }} · {{ event.severity }}</strong>
-                  <small>{{ event.occurredAt | date:'medium' }} · Trip #{{ event.tripId }}</small>
+                  <small>{{ event.occurredAt | date: 'medium' }} · Trip #{{ event.tripId }}</small>
                 </span>
               </label>
             }
@@ -139,7 +136,10 @@
               <div class="session-main">
                 <div>
                   <h3>{{ session.topic }}</h3>
-                  <p>{{ session.scheduledAt | date:'fullDate' }} · {{ session.scheduledAt | date:'shortTime' }}</p>
+                  <p>
+                    {{ session.scheduledAt | date: 'fullDate' }} ·
+                    {{ session.scheduledAt | date: 'shortTime' }}
+                  </p>
                   <p>Manager: {{ session.managerName }}</p>
                 </div>
                 <app-badge tone="info">Scheduled</app-badge>
@@ -178,7 +178,7 @@
               <div class="session-main">
                 <div>
                   <h3>{{ session.topic }}</h3>
-                  <p>{{ session.scheduledAt | date:'medium' }}</p>
+                  <p>{{ session.scheduledAt | date: 'medium' }}</p>
                   <p>Manager: {{ session.managerName }}</p>
                 </div>
                 @if (session.status === 'Completed') {
@@ -223,7 +223,7 @@
               <div class="session-main">
                 <div>
                   <h3>{{ session.topic }}</h3>
-                  <p>{{ session.scheduledAt | date:'medium' }}</p>
+                  <p>{{ session.scheduledAt | date: 'medium' }}</p>
                   <p>Driver: {{ session.driverName }} · Manager: {{ session.managerName }}</p>
                 </div>
 
@@ -336,7 +336,12 @@
 
       <div class="form-actions">
         <button class="btn btn-ghost" type="button" (click)="closeAction()">Cancel</button>
-        <button class="btn btn-primary" type="button" [disabled]="submitting()" (click)="submitAction()">
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="submitting()"
+          (click)="submitAction()"
+        >
           {{ submitting() ? 'Saving...' : 'Save' }}
         </button>
       </div>
