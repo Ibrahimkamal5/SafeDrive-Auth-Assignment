@@ -95,3 +95,19 @@
   background: var(--sd-primary-soft);
   color: var(--sd-primary);
 }
+
+.driver-name {
+  white-space: nowrap;
+}
+
+/* On a phone a long name wraps, so the score stays on screen. */
+@media (max-width: 767.98px) {
+  .driver-name {
+    white-space: normal;
+  }
+
+  .sd-table th:first-child,
+  .sd-table td:first-child {
+    padding-left: 0.75rem;
+  }
+}

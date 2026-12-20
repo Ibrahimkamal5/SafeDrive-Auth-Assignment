@@ -117,7 +117,7 @@
               @if (isStaff()) {
                 <th scope="col">Driver</th>
               }
-              <th scope="col">Vehicle</th>
+              <th scope="col" class="d-none d-md-table-cell">Vehicle</th>
               <th scope="col" [attr.aria-sort]="ariaSort('startedAt')">
                 <button type="button" class="sort" (click)="sortOn('startedAt')">
                   Started
@@ -128,8 +128,12 @@
                   />
                 </button>
               </th>
-              <th scope="col">Duration</th>
-              <th scope="col" class="text-end" [attr.aria-sort]="ariaSort('distanceKm')">
+              <th scope="col" class="d-none d-md-table-cell">Duration</th>
+              <th
+                scope="col"
+                class="text-end d-none d-md-table-cell"
+                [attr.aria-sort]="ariaSort('distanceKm')"
+              >
                 <button type="button" class="sort" (click)="sortOn('distanceKm')">
                   Distance
                   <app-icon
@@ -139,7 +143,7 @@
                   />
                 </button>
               </th>
-              <th scope="col" class="text-end">Events</th>
+              <th scope="col" class="text-end d-none d-md-table-cell">Events</th>
               <th scope="col" [attr.aria-sort]="ariaSort('score')">
                 <button type="button" class="sort" (click)="sortOn('score')">
                   Score
@@ -150,8 +154,10 @@
                   />
                 </button>
               </th>
-              <th scope="col">Status</th>
-              <th scope="col"><span class="visually-hidden">Details</span></th>
+              <th scope="col" class="d-none d-md-table-cell">Status</th>
+              <th scope="col" class="d-none d-md-table-cell">
+                <span class="visually-hidden">Details</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -159,23 +165,36 @@
               <tr>
                 <td>
                   <a class="trip-link" [routerLink]="['/trips', trip.id]">#{{ trip.id }}</a>
+                  @if (trip.status === 'InProgress') {
+                    <!-- Phones hide the Status column, so a trip in progress is marked here. -->
+                    <div class="d-md-none mt-1">
+                      <app-badge tone="info" [dot]="true">{{
+                        statusLabels[trip.status]
+                      }}</app-badge>
+                    </div>
+                  }
                 </td>
                 @if (isStaff()) {
-                  <td class="text-nowrap">{{ trip.driverName }}</td>
+                  <td class="driver-name">{{ trip.driverName }}</td>
                 }
-                <td class="text-nowrap">{{ trip.plateNumber }}</td>
-                <td class="text-nowrap">{{ trip.startedAt | date: 'd MMM y, HH:mm' }}</td>
-                <td class="text-nowrap">{{ duration(trip) }}</td>
-                <td class="text-end text-nowrap">
+                <td class="text-nowrap d-none d-md-table-cell">{{ trip.plateNumber }}</td>
+                <td class="text-nowrap">
+                  <span class="d-none d-md-inline">{{
+                    trip.startedAt | date: 'd MMM y, HH:mm'
+                  }}</span>
+                  <span class="d-md-none">{{ trip.startedAt | date: 'd MMM, HH:mm' }}</span>
+                </td>
+                <td class="text-nowrap d-none d-md-table-cell">{{ duration(trip) }}</td>
+                <td class="text-end text-nowrap d-none d-md-table-cell">
                   @if (trip.distanceKm !== null) {
                     {{ trip.distanceKm | number: '1.0-2' }} km
                   } @else {
                     —
                   }
                 </td>
-                <td class="text-end">{{ trip.eventCount }}</td>
+                <td class="text-end d-none d-md-table-cell">{{ trip.eventCount }}</td>
                 <td><app-score-pill [score]="trip.score" /></td>
-                <td>
+                <td class="d-none d-md-table-cell">
                   <app-badge
                     [tone]="trip.status === 'InProgress' ? 'info' : 'neutral'"
                     [dot]="trip.status === 'InProgress'"
@@ -183,7 +202,7 @@
                     {{ statusLabels[trip.status] }}
                   </app-badge>
                 </td>
-                <td class="text-end">
+                <td class="text-end d-none d-md-table-cell">
                   <a
                     class="open"
                     [routerLink]="['/trips', trip.id]"

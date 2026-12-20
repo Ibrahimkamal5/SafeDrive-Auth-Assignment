@@ -49,6 +49,18 @@
   height: 420px;
 }
 
+/* On a phone the map takes less of the screen, so the event list is in reach. */
+@media (max-width: 575.98px) {
+  .map {
+    height: 300px;
+  }
+
+  .sd-table th:first-child,
+  .sd-table td:first-child {
+    padding-left: 0.75rem;
+  }
+}
+
 .event-button {
   display: inline-flex;
   align-items: center;

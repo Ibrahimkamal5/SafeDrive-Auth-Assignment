@@ -122,7 +122,7 @@
                 <th scope="col">Time</th>
                 <th scope="col">Event</th>
                 <th scope="col">Severity</th>
-                <th scope="col" class="text-end">Speed</th>
+                <th scope="col" class="text-end d-none d-md-table-cell">Speed</th>
                 <th scope="col">Review</th>
               </tr>
             </thead>
@@ -132,7 +132,12 @@
                   [class.selected]="selectedId() === event.id"
                   [class.removed]="event.reviewStatus === 'Dismissed'"
                 >
-                  <td class="text-nowrap">{{ event.occurredAt | date: 'HH:mm:ss' }}</td>
+                  <td class="text-nowrap">
+                    <span class="d-none d-md-inline">{{
+                      event.occurredAt | date: 'HH:mm:ss'
+                    }}</span>
+                    <span class="d-md-none">{{ event.occurredAt | date: 'HH:mm' }}</span>
+                  </td>
                   <td>
                     <button
                       type="button"
@@ -148,7 +153,9 @@
                       event.severity
                     }}</app-badge>
                   </td>
-                  <td class="text-end text-nowrap">{{ event.speedKmh | number: '1.0-1' }} km/h</td>
+                  <td class="text-end text-nowrap d-none d-md-table-cell">
+                    {{ event.speedKmh | number: '1.0-1' }} km/h
+                  </td>
                   <td>
                     <app-badge [tone]="reviewTones[event.reviewStatus]">
                       {{ reviewLabels[event.reviewStatus] }}
