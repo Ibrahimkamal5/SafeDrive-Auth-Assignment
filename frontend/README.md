@@ -82,7 +82,7 @@ cannot open. The API checks the same roles on every request; the guards only dec
 
 | Who                   | Pages                                                                                            | Home after login |
 | --------------------- | ------------------------------------------------------------------------------------------------ | ---------------- |
-| Every role            | `/profile`, `/notifications`, `/trips`, `/trips/:id`, `/events`, `/coaching`, `/change-password` |                  |
+| Every role            | `/profile`, `/notifications`, `/trips`, `/trips/:id`, `/events`, `/coaching`, `/leaderboard`, `/change-password` |                  |
 | Driver                | `/scorecard`, `/my-trip`                                                                         | `/scorecard`     |
 | Admin, Safety Manager | `/dashboard`, `/monitoring`, `/drivers`, `/drivers/:id`, `/score-rules`                          | `/dashboard`     |
 | Admin                 | `/users`, `/users/new`, `/vehicles`, `/jobs`, `/audit-log`                                       | `/dashboard`     |
@@ -296,6 +296,20 @@ decisions and coaching session changes, newest first, with server-side paging.
 - **Filters**: user (or System), action and a date range. The view lives in the URL
   (`/audit-log?action=RoleChanged&from=2026-12-01&to=2026-12-21`); the dates are whole UTC days, and an end date
   before the start date is refused without calling the API.
+
+## Leaderboard and badges (brief §10.1, #114)
+
+`/leaderboard` (every role) loads `GET /api/leaderboard` and `GET /api/badges` through `LeaderboardApi`
+(`services/leaderboard.ts`).
+
+- **Podium**: the top three, with the winner in the middle; the cards rise in one after another and the gold medal
+  shines. Everyone below is listed in a table with their score and the badges they hold.
+- **Drivers** see the top 10, a "Your rank" card with their rank, score and badges, and their own row under the
+  table when they are below the top 10. Other drivers' risk levels are not sent by the API.
+- **Staff** see the full ranking with risk levels; each name opens the driver's scorecard.
+- **Badges**: the three badges and how to earn them. `<app-badge-shelf>` (`components/reporting/badge-shelf`) shows
+  a driver's earned badges grouped with a count; it is on the leaderboard for drivers and on every scorecard
+  (`/scorecard` and `/drivers/:id`). If the badges cannot be loaded the shelf stays empty, so the scorecard still works.
 
 ## UI kit (#79)
 
