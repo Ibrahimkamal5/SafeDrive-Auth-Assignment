@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
@@ -31,7 +31,7 @@ const PAGE_SIZE = 10;
   templateUrl: './notifications.html',
   styleUrl: './notifications.css',
 })
-export class Notifications {
+export class Notifications implements OnInit {
   private readonly api = inject(NotificationsApi);
   private readonly shell = inject(ShellData);
   private readonly auth = inject(Auth);
@@ -57,7 +57,8 @@ export class Notifications {
     { value: 'unread', label: 'Unread' },
   ];
 
-  constructor() {
+  /** Loads the first page once Angular has created the component. */
+  ngOnInit(): void {
     this.loadNotifications();
   }
 
