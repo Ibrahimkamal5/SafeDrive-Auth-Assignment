@@ -78,6 +78,7 @@ export const ROLE_NAV: Readonly<Record<Role, readonly NavSection[]>> = {
         link('Events & disputes', '/events', 'events'),
         link('Coaching sessions', '/coaching', 'coaching'),
         link('Scorecards & reports', '/drivers', 'scorecard'),
+        link('Leaderboard', '/leaderboard', 'trophy'),
       ],
     },
   ],
@@ -96,6 +97,7 @@ export const ROLE_NAV: Readonly<Record<Role, readonly NavSection[]>> = {
         link('Events & disputes', '/events', 'events'),
         link('Coaching sessions', '/coaching', 'coaching'),
         link('Drivers', '/drivers', 'drivers'),
+        link('Leaderboard', '/leaderboard', 'trophy'),
       ],
     },
     { label: 'Admin', links: [link('Score rules', '/score-rules', 'rules')] },
@@ -109,6 +111,7 @@ export const ROLE_NAV: Readonly<Record<Role, readonly NavSection[]>> = {
         link('My trips', '/trips', 'trips'),
         link('My events', '/events', 'events'),
         link('Coaching', '/coaching', 'coaching'),
+        link('Leaderboard', '/leaderboard', 'trophy'),
       ],
     },
     {

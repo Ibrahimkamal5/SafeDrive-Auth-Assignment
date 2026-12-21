@@ -14,9 +14,10 @@ public class HighRiskNotificationTests
     private readonly FakeDriverScoreService _scores = new();
     private readonly FakeScheduledJobRepository _repository = new();
     private readonly RecordingNotificationService _notifications = new();
+    private readonly FakeBadgeService _badges = new();
 
     private ScheduledJobService Service() =>
-        new(_scores, _repository, new NullEmailSender(), _notifications, new RecordingAuditLogService());
+        new(_scores, _repository, new NullEmailSender(), _notifications, new RecordingAuditLogService(), _badges);
 
     [Fact]
     public async Task Single_driver_recalculation_notifies_managers_when_the_driver_turns_high()
@@ -82,5 +83,26 @@ public class HighRiskNotificationTests
         Assert.Equal(2, result.NotificationsCreated);
         Assert.Equal(2, result.EmailsSent);
         Assert.Equal("/drivers/2", Assert.Single(_notifications.RoleNotifications).Link);
+    }
+
+    [Fact]
+    public async Task Nightly_job_awards_badges_after_recalculating_and_reports_how_many()
+    {
+        _badges.Result = new SafeDrive.Core.DTOs.Badges.BadgeAwardResult(2, 1, 1);
+
+        var result = await Service().RecalculateScoresAndFlagHighRiskAsync();
+
+        Assert.Equal(1, _badges.Runs);
+        Assert.Equal(4, result.BadgesAwarded);
+    }
+
+    [Fact]
+    public async Task Recalculating_one_driver_after_a_trip_does_not_award_badges()
+    {
+        _scores.Results[7] = new DriverScoreDto(7, 80m, "Low", 1, BecameHighRisk: false);
+
+        await Service().RecalculateDriverAsync(7);
+
+        Assert.Equal(0, _badges.Runs);
     }
 }

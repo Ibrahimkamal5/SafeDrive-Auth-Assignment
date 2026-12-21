@@ -61,6 +61,12 @@ export const routes: Routes = [
           import('./pages/notifications/notifications').then((m) => m.Notifications),
       },
       {
+        // Extra feature (brief §10.1): drivers ranked by their 30-day score, and badges.
+        path: 'leaderboard',
+        title: 'Leaderboard · SafeDrive',
+        loadComponent: () => import('./pages/leaderboard/leaderboard').then((m) => m.Leaderboard),
+      },
+      {
         path: 'trips',
         loadChildren: () => import('./pages/trips/trips.routes').then((m) => m.TRIPS_ROUTES),
       },

@@ -12,6 +12,9 @@ app-gauge {
   color: var(--sd-text-muted);
   margin: 0 0 0.5rem;
 }
+.risk-summary .badges-title {
+  margin-top: 1.25rem;
+}
 .chart-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 425px), 1fr));

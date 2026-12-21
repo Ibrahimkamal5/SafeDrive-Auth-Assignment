@@ -24,6 +24,8 @@ public class AppDbContext : DbContext
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<DriverScoreHistory> DriverScoreHistory => Set<DriverScoreHistory>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();                 // brief §10.1 (extra)
+    public DbSet<Badge> Badges => Set<Badge>();                          // brief §10.1 (extra)
+    public DbSet<DriverBadge> DriverBadges => Set<DriverBadge>();        // brief §10.1 (extra)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

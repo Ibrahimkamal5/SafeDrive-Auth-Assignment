@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { BadgeShelf } from '../../components/reporting/badge-shelf/badge-shelf';
 import { EventBreakdownChart } from '../../components/reporting/event-breakdown-chart/event-breakdown-chart';
 import { ScorecardExport } from '../../components/reporting/scorecard-export/scorecard-export';
 import { WeeklyScoreChart } from '../../components/reporting/weekly-score-chart/weekly-score-chart';
@@ -30,6 +31,7 @@ function parseDriverId(value: string): number | null {
 @Component({
   selector: 'app-scorecard',
   imports: [
+    BadgeShelf,
     ScorecardExport,
     EventBreakdownChart,
     WeeklyScoreChart,

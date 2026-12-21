@@ -61,7 +61,7 @@ public class AuditedChangesTests
         });
         var audit = new RecordingAuditLogService();
         var job = new ScheduledJobService(new FakeDriverScoreService(), repository, new NullEmailSender(),
-            new RecordingNotificationService(), audit);
+            new RecordingNotificationService(), audit, new FakeBadgeService());
 
         var count = await job.MarkOverdueSessionsMissedAsync();
 

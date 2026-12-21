@@ -26,6 +26,8 @@ agreed design that the entities, Fluent API configurations and migrations must m
 | 9 | `Notifications` | In-app notifications with read flag | FR-24 |
 | 10 | `DriverScoreHistory` | One score per driver per day, for the trend charts | FR-18, FR-26, FR-27 |
 | 11 | `AuditLogs` | Who changed what, and when (extra feature; `UserId` null = background job) | Brief §10.1 |
+| 12 | `Badges` | Smooth Driver, Clean Month, Most Improved (seed data) | Brief §10.1 |
+| 13 | `DriverBadges` | Each badge a driver earned and when; the same badge can be earned again later | Brief §10.1 |
 
 ## Conventions
 

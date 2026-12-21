@@ -1,0 +1,223 @@
+<app-page-header
+  title="Leaderboard"
+  subtitle="Drivers ranked by their 30-day score. Badges are awarded every night."
+>
+  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="reload()">
+    <app-icon name="refresh" [size]="16" /> Refresh
+  </button>
+</app-page-header>
+
+@let current = state();
+@if (current.status === 'loading') {
+  <app-panel>
+    <div role="status" aria-label="Loading the leaderboard"><app-skeleton [rows]="7" /></div>
+  </app-panel>
+} @else if (current.status === 'error') {
+  <app-panel>
+    <app-empty-state
+      icon="alert"
+      title="The leaderboard could not be loaded"
+      [message]="current.message"
+    >
+      <button type="button" class="btn btn-primary btn-sm" (click)="reload()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  </app-panel>
+} @else {
+  @let board = current.board;
+
+  @if (isDriver()) {
+    <section class="my-rank" aria-label="Your position">
+      @if (board.me; as me) {
+        <div class="my-rank-main">
+          <span class="my-rank-label">Your rank</span>
+          <span class="my-rank-value">
+            #{{ me.rank }} <small>of {{ board.rankedDrivers }}</small>
+          </span>
+        </div>
+        <div class="my-rank-stat">
+          <span class="my-rank-label">30-day score</span>
+          <app-score-pill [score]="me.score" />
+        </div>
+        <div class="my-rank-stat">
+          <span class="my-rank-label">Badges</span>
+          <span class="my-rank-badges">
+            @for (badge of me.badges; track badge.badgeId) {
+              @let style = look(badge.icon);
+              <span class="mini-badge tone-{{ style.tone }}" [title]="badge.name">
+                <app-icon [name]="style.icon" [size]="14" />
+                @if (badge.count > 1) {
+                  <span>{{ badge.count }}</span>
+                }
+              </span>
+            } @empty {
+              <span class="text-body-secondary small">None yet</span>
+            }
+          </span>
+        </div>
+      } @else {
+        <div class="my-rank-main">
+          <span class="my-rank-label">Your rank</span>
+          <span class="my-rank-none">Not ranked yet: complete a trip to get a 30-day score.</span>
+        </div>
+      }
+    </section>
+  }
+
+  @if (board.entries.length === 0) {
+    <app-panel>
+      <app-empty-state
+        icon="trophy"
+        title="Nobody is ranked yet"
+        message="Drivers appear here once they have a 30-day score."
+      />
+    </app-panel>
+  } @else {
+    @if (podium().length) {
+      <section class="podium" aria-label="Top three drivers">
+        @for (entry of podium(); track entry.driverId) {
+          <article class="podium-place place-{{ medal(entry.rank) }}" [class.is-me]="entry.isMe">
+            <span class="podium-medal" aria-hidden="true"
+              ><app-icon name="trophy" [size]="18"
+            /></span>
+            <app-avatar
+              [name]="entry.fullName"
+              [photoUrl]="entry.photoUrl"
+              [size]="entry.rank === 1 ? 68 : 56"
+            />
+            <h3 class="podium-name">
+              {{ entry.fullName }}
+              @if (entry.isMe) {
+                <span class="you">(you)</span>
+              }
+            </h3>
+            <span class="podium-score">{{ entry.score | number: '1.0-1' }}</span>
+            <span class="podium-badges" [title]="badgeTitle(entry)">
+              @for (badge of entry.badges; track badge.badgeId) {
+                @let style = look(badge.icon);
+                <span class="mini-badge tone-{{ style.tone }}">
+                  <app-icon [name]="style.icon" [size]="13" />
+                  @if (badge.count > 1) {
+                    <span>{{ badge.count }}</span>
+                  }
+                </span>
+              }
+            </span>
+            <span class="podium-step">#{{ entry.rank }}</span>
+          </article>
+        }
+      </section>
+    }
+
+    @if (rest().length || myRowOutsideTop()) {
+      <app-panel
+        [title]="isDriver() ? 'Top 10' : 'Ranking'"
+        [subtitle]="
+          isDriver()
+            ? 'Your own rank is shown above'
+            : board.rankedDrivers + ' drivers with a 30-day score'
+        "
+        [flush]="true"
+      >
+        <div class="table-responsive">
+          <table class="table sd-table mb-0">
+            <caption class="visually-hidden">
+              Drivers ranked by 30-day score
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="rank-col">Rank</th>
+                <th scope="col">Driver</th>
+                <th scope="col">Score</th>
+                @if (!isDriver()) {
+                  <th scope="col">Risk</th>
+                }
+                <th scope="col">Badges</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of rest(); track entry.driverId) {
+                <ng-container *ngTemplateOutlet="row; context: { $implicit: entry }"></ng-container>
+              }
+              @if (myRowOutsideTop(); as me) {
+                <tr class="gap-row" aria-hidden="true">
+                  <td [attr.colspan]="isDriver() ? 4 : 5">⋯</td>
+                </tr>
+                <ng-container *ngTemplateOutlet="row; context: { $implicit: me }"></ng-container>
+              }
+            </tbody>
+          </table>
+        </div>
+      </app-panel>
+    }
+
+    <ng-template #row let-entry>
+      <tr class="rank-row" [class.is-me]="entry.isMe">
+        <td class="rank-col">
+          <span class="rank">#{{ entry.rank }}</span>
+        </td>
+        <td>
+          <span class="driver">
+            <app-avatar [name]="entry.fullName" [photoUrl]="entry.photoUrl" [size]="32" />
+            @if (isDriver()) {
+              <span class="driver-name">
+                {{ entry.fullName }}
+                @if (entry.isMe) {
+                  <span class="you">(you)</span>
+                }
+              </span>
+            } @else {
+              <a class="driver-name" [routerLink]="['/drivers', entry.driverId]">{{
+                entry.fullName
+              }}</a>
+            }
+          </span>
+        </td>
+        <td><app-score-pill [score]="entry.score" /></td>
+        @if (!isDriver()) {
+          <td><app-risk-badge [level]="entry.riskLevel" /></td>
+        }
+        <td>
+          <span class="row-badges" [title]="badgeTitle(entry)">
+            @for (badge of entry.badges; track badge.badgeId) {
+              @let style = look(badge.icon);
+              <span class="mini-badge tone-{{ style.tone }}">
+                <app-icon [name]="style.icon" [size]="13" />
+                @if (badge.count > 1) {
+                  <span>{{ badge.count }}</span>
+                }
+              </span>
+            } @empty {
+              <span class="text-body-secondary">—</span>
+            }
+          </span>
+        </td>
+      </tr>
+    </ng-template>
+  }
+
+  <app-panel
+    title="Badges"
+    subtitle="Awarded automatically by the nightly job; the driver gets a notification"
+  >
+    <ul class="catalog">
+      @for (badge of current.badges; track badge.id) {
+        @let style = look(badge.icon);
+        <li class="catalog-item tone-{{ style.tone }}">
+          <span class="catalog-icon"><app-icon [name]="style.icon" [size]="24" /></span>
+          <span>
+            <span class="catalog-name">{{ badge.name }}</span>
+            <span class="catalog-text">{{ badge.description }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+    @if (isDriver()) {
+      <h3 class="mine-title">Your badges</h3>
+      <app-badge-shelf />
+    }
+  </app-panel>
+
+  <p class="updated">Updated {{ board.generatedAt | date: 'medium' }}</p>
+}

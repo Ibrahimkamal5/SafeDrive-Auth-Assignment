@@ -1,0 +1,29 @@
+@let shelf = state();
+@if (shelf.status === 'loading') {
+  <p class="shelf-note" role="status">Loading badges…</p>
+} @else if (shelf.status === 'ready') {
+  @if (items().length) {
+    <ul class="shelf" aria-label="Badges earned">
+      @for (item of items(); track item.badgeId) {
+        @let style = look(item.icon);
+        <li class="shelf-badge tone-{{ style.tone }}" [title]="item.description">
+          <span class="shelf-icon"><app-icon [name]="style.icon" [size]="20" /></span>
+          <span class="shelf-text">
+            <span class="shelf-name">
+              {{ item.name }}
+              @if (item.count > 1) {
+                <span class="shelf-count">×{{ item.count }}</span>
+              }
+            </span>
+            <span class="shelf-date">Last earned {{ item.lastEarnedAt | date: 'mediumDate' }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="shelf-note">
+      No badges yet. They are awarded every night;
+      <a routerLink="/leaderboard">see how to earn them</a>.
+    </p>
+  }
+}

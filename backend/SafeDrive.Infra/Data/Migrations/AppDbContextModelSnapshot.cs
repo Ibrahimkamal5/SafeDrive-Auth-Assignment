@@ -80,6 +80,60 @@ namespace SafeDrive.Infra.Data.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("SafeDrive.Core.Entities.Badge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Badges", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "A week of driving (at least 3 trips) with no harsh braking.",
+                            Icon = "smooth",
+                            Name = "Smooth Driver"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "A score of 90 or more every day for 30 days.",
+                            Icon = "clean",
+                            Name = "Clean Month"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "The biggest score increase in the fleet over a month.",
+                            Icon = "improved",
+                            Name = "Most Improved"
+                        });
+                });
+
             modelBuilder.Entity("SafeDrive.Core.Entities.CoachingSession", b =>
                 {
                     b.Property<int>("Id")
@@ -130,6 +184,35 @@ namespace SafeDrive.Infra.Data.Migrations
 
                             t.HasCheckConstraint("CK_CoachingSessions_Status", "\"Status\" IN ('Scheduled', 'Completed', 'Missed')");
                         });
+                });
+
+            modelBuilder.Entity("SafeDrive.Core.Entities.DriverBadge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BadgeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DriverId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EarnedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BadgeId", "EarnedAt");
+
+                    b.HasIndex("DriverId", "BadgeId", "EarnedAt")
+                        .IsUnique();
+
+                    b.ToTable("DriverBadges", (string)null);
                 });
 
             modelBuilder.Entity("SafeDrive.Core.Entities.DriverScoreHistory", b =>
@@ -651,6 +734,25 @@ namespace SafeDrive.Infra.Data.Migrations
                     b.Navigation("Manager");
                 });
 
+            modelBuilder.Entity("SafeDrive.Core.Entities.DriverBadge", b =>
+                {
+                    b.HasOne("SafeDrive.Core.Entities.Badge", "Badge")
+                        .WithMany("Awards")
+                        .HasForeignKey("BadgeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SafeDrive.Core.Entities.User", "Driver")
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Badge");
+
+                    b.Navigation("Driver");
+                });
+
             modelBuilder.Entity("SafeDrive.Core.Entities.DriverScoreHistory", b =>
                 {
                     b.HasOne("SafeDrive.Core.Entities.User", "Driver")
@@ -719,6 +821,11 @@ namespace SafeDrive.Infra.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("SafeDrive.Core.Entities.Badge", b =>
+                {
+                    b.Navigation("Awards");
                 });
 
             modelBuilder.Entity("SafeDrive.Core.Entities.Role", b =>

@@ -70,6 +70,8 @@ describe('Scorecard routes and UI (FR-27)', () => {
   }
 
   afterEach(() => {
+    // The badge shelf asks for the driver's badges on its own; these tests are about the scorecard.
+    http.match((r) => r.url.startsWith('/api/badges')).forEach((r) => r.flush([]));
     http.verify();
     localStorage.clear();
   });
@@ -112,6 +114,33 @@ describe('Scorecard routes and UI (FR-27)', () => {
       expect(el().querySelector('a[href="/drivers"]')).not.toBeNull();
     });
   }
+
+  it("shows the driver's badges on the staff scorecard (brief §10.1)", async () => {
+    await setup('Admin');
+    await open('/drivers/42');
+    http.expectOne('/api/scorecard/42').flush(scorecard(42));
+    await stable();
+    http.expectOne('/api/badges/drivers/42').flush([
+      {
+        badgeId: 2,
+        name: 'Clean Month',
+        description: '90+',
+        icon: 'clean',
+        earnedAt: '2026-12-21T23:00:00Z',
+      },
+      {
+        badgeId: 2,
+        name: 'Clean Month',
+        description: '90+',
+        icon: 'clean',
+        earnedAt: '2026-11-10T23:00:00Z',
+      },
+    ]);
+    await stable();
+    const shelf = el().querySelector('app-badge-shelf');
+    expect(shelf?.textContent).toContain('Clean Month');
+    expect(shelf?.textContent).toContain('×2');
+  });
 
   it('shows no data correctly when the current score is null and all event counts are zero', async () => {
     await setup('Driver');

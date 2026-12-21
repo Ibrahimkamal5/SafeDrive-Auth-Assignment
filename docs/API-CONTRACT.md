@@ -442,6 +442,31 @@ changed value is `{ from, to }`. Actions: `RoleChanged`, `UserDeactivated`, `Use
 `DisputeAccepted`, `DisputeDismissed`, `CoachingScheduled`, `CoachingRescheduled`, `CoachingCompleted`,
 `CoachingMissed`. Each row is saved in the same transaction as the change it describes.
 
+### Leaderboard and badges (brief §10.1, extra) — Ashraf
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/leaderboard` | Everyone | `top` (1-100, staff only, default 100) | 200 `LeaderboardDto` | 400 |
+| GET | `/api/badges` | Everyone | | 200 `BadgeDto[]` | |
+| GET | `/api/badges/me` | Driver | | 200 `EarnedBadgeDto[]` | |
+| GET | `/api/badges/drivers/{driverId}` | Staff | | 200 `EarnedBadgeDto[]` | 404 |
+
+`LeaderboardDto`: `{ entries: LeaderboardEntryDto[], me, rankedDrivers, generatedAt }`, where `LeaderboardEntryDto` is
+`{ rank, driverId, fullName, photoUrl, score, riskLevel, isMe, badges: [{ badgeId, name, icon, count }] }`. Active
+drivers with a 30-day score are ranked highest first; equal scores share a rank (1, 2, 2, 4). A driver gets the top
+10 plus their own entry in `me` (null while they have no score) and sees no other driver's `riskLevel`.
+`BadgeDto`: `{ id, name, description, icon }`; `EarnedBadgeDto`: `{ badgeId, name, description, icon, earnedAt }`,
+newest first.
+
+Badges are awarded by the nightly "Recalculate driver scores" job after the scores are saved, and the driver gets a
+notification linking to `/leaderboard`:
+
+| Badge | Rule | At most |
+|---|---|---|
+| Smooth Driver | At least 3 completed trips in the last 7 days and no harsh braking in them (dismissed events do not count) | once a week |
+| Clean Month | A saved score of 90 or more on each of the last 30 days | once every 30 days |
+| Most Improved | The biggest rise of the previous calendar month (last score of the month minus the first); ties go to the higher final score | once a month, on the first nightly run of the month |
+
 ---
 
 ## 3. Planned endpoints 🟡
