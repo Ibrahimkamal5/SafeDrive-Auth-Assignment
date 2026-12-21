@@ -1,0 +1,123 @@
+<app-page-header
+  title="Notifications"
+  subtitle="Stay up to date with activity and important updates."
+>
+  <button
+    type="button"
+    class="btn btn-outline-primary"
+    [disabled]="
+      unreadCount() === null || unreadCount() === 0 || markingAll() || submittingId() !== null
+    "
+    (click)="markAllRead()"
+  >
+    @if (markingAll()) {
+      <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      Marking...
+    } @else {
+      <app-icon name="check" [size]="16" />
+      Mark all as read
+    }
+  </button>
+</app-page-header>
+
+<app-panel title="Your notifications" subtitle="Updates and alerts from SafeDrive.">
+  <div class="notification-tools">
+    <app-filter-tabs
+      label="Filter notifications"
+      [tabs]="filterTabs"
+      [value]="filter()"
+      (valueChange)="setFilter($event)"
+    />
+  </div>
+
+  @if (state() === 'loading') {
+    <div class="notification-loading">
+      <app-skeleton [rows]="5" />
+    </div>
+  } @else if (state() === 'error') {
+    <app-empty-state icon="bell" title="Could not load notifications" [message]="errorMessage()">
+      <button type="button" class="btn btn-primary" (click)="loadNotifications()">Try again</button>
+    </app-empty-state>
+  } @else if (items().length === 0) {
+    <app-empty-state
+      icon="bell"
+      [title]="filter() === 'unread' ? 'You are all caught up' : 'No notifications yet'"
+      [message]="
+        filter() === 'unread'
+          ? 'There are no unread notifications.'
+          : 'New notifications will appear here.'
+      "
+    />
+  } @else {
+    <div class="notification-list">
+      @for (item of items(); track item.id) {
+        <article class="notification-item" [class.unread]="!item.isRead">
+          <div class="notification-indicator" aria-hidden="true">
+            @if (!item.isRead) {
+              <span></span>
+            } @else {
+              <app-icon name="check" [size]="15" />
+            }
+          </div>
+
+          <div class="notification-content">
+            <div class="notification-heading">
+              <h3>{{ item.title }}</h3>
+
+              @if (!item.isRead) {
+                <span class="unread-label">Unread</span>
+              }
+            </div>
+
+            <p>{{ item.message }}</p>
+
+            <time [attr.datetime]="item.createdAt">
+              {{ item.createdAt | date: 'medium' }}
+            </time>
+          </div>
+
+          <div class="notification-actions">
+            @if (item.link) {
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                [disabled]="submittingId() === item.id || markingAll()"
+                (click)="openNotification(item)"
+              >
+                Open
+              </button>
+            }
+
+            @if (!item.isRead) {
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [disabled]="submittingId() === item.id || markingAll()"
+                (click)="markRead(item)"
+              >
+                @if (submittingId() === item.id) {
+                  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                } @else {
+                  Mark as read
+                }
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  @if (state() === 'ready' && items().length > 0) {
+    <ng-container panel-footer>
+      <app-pagination
+        noun="notifications"
+        [page]="page()"
+        [pageSize]="pageSize"
+        [totalCount]="totalCount()"
+        [totalPages]="totalPages()"
+        (pageChange)="changePage($event)"
+      />
+    </ng-container>
+  }
+</app-panel>

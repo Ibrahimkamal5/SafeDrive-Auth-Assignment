@@ -1,0 +1,119 @@
+.notification-tools {
+  padding: 0 1.25rem 1rem;
+  border-bottom: 1px solid var(--sd-border);
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.15rem 1.25rem;
+  border-bottom: 1px solid var(--sd-border);
+  transition: background var(--sd-duration) var(--sd-ease);
+}
+
+.notification-item:last-child {
+  border-bottom: 0;
+}
+
+.notification-item.unread {
+  background: var(--sd-surface-muted);
+}
+
+.notification-indicator {
+  display: grid;
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sd-surface);
+  color: var(--sd-text-muted);
+}
+
+.notification-item.unread .notification-indicator {
+  background: var(--sd-primary);
+  color: white;
+}
+
+.notification-indicator span {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.3rem;
+}
+
+.notification-heading h3 {
+  margin: 0;
+  color: var(--sd-text);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.notification-content p {
+  margin: 0 0 0.45rem;
+  color: var(--sd-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.notification-content time {
+  color: var(--sd-text-muted);
+  font-size: 0.78rem;
+}
+
+.unread-label {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--sd-primary-soft, rgb(37 99 235 / 10%));
+  color: var(--sd-primary);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.notification-loading {
+  padding: 1.25rem;
+}
+
+@media (max-width: 640px) {
+  .notification-item {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .notification-content {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .notification-actions {
+    width: 100%;
+    padding-left: 3rem;
+    justify-content: flex-start;
+  }
+}

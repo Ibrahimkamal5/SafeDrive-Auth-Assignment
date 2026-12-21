@@ -57,7 +57,8 @@ export const routes: Routes = [
         path: 'notifications',
         title: 'Notifications · SafeDrive',
         data: { heading: 'Notifications', ticket: 'FR-24 (#29)' },
-        loadComponent: comingSoon,
+        loadComponent: () =>
+          import('./pages/notifications/notifications').then((m) => m.Notifications),
       },
       {
         path: 'trips',
