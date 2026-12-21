@@ -69,6 +69,7 @@ describe('AppShell', () => {
       'My trips',
       'My events',
       'Coaching',
+      'Leaderboard',
       'Profile',
       'Notifications',
     ]);

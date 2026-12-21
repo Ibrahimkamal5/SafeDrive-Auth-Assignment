@@ -1,0 +1,95 @@
+:host {
+  display: block;
+}
+
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.9rem 0.6rem 0.6rem;
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-surface);
+  animation: sd-pop 260ms var(--sd-ease) backwards;
+  transition:
+    transform var(--sd-duration) var(--sd-ease),
+    box-shadow var(--sd-duration) var(--sd-ease);
+}
+
+.shelf-badge:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sd-shadow);
+}
+
+.shelf-badge:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.shelf-badge:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.shelf-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+}
+
+.tone-info .shelf-icon {
+  background: var(--sd-info-soft);
+  color: var(--sd-info-text);
+}
+
+.tone-success .shelf-icon {
+  background: var(--sd-success-soft);
+  color: var(--sd-success-text);
+}
+
+.tone-warning .shelf-icon {
+  background: var(--sd-warning-soft);
+  color: var(--sd-warning-text);
+}
+
+.tone-primary .shelf-icon {
+  background: var(--sd-primary-soft);
+  color: var(--sd-primary);
+}
+
+.shelf-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.shelf-name {
+  color: var(--sd-text);
+  font-weight: 650;
+}
+
+.shelf-count {
+  margin-left: 0.2rem;
+  color: var(--sd-text-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.shelf-date,
+.shelf-note {
+  color: var(--sd-text-muted);
+  font-size: 0.82rem;
+}
+
+.shelf-note {
+  margin: 0;
+}

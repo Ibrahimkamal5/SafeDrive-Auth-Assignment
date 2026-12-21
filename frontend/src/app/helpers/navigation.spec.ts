@@ -40,6 +40,7 @@ describe('navigation', () => {
       '/trips',
       '/events',
       '/coaching',
+      '/leaderboard',
       '/profile',
       '/notifications',
     ]);
