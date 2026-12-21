@@ -23,6 +23,7 @@ public class AppDbContext : DbContext
     public DbSet<CoachingSession> CoachingSessions => Set<CoachingSession>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<DriverScoreHistory> DriverScoreHistory => Set<DriverScoreHistory>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();                 // brief §10.1 (extra)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
