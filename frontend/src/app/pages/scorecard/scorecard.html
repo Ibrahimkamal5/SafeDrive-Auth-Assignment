@@ -29,7 +29,11 @@
     </app-empty-state>
   </app-panel>
 } @else {
-  <app-panel [title]="page.data.fullName" subtitle="Current score · last 30 days">
+  <app-panel
+    class="sd-enter-rise"
+    [title]="page.data.fullName"
+    subtitle="Current score · last 30 days"
+  >
     <div class="score-summary">
       <app-gauge [value]="page.data.currentScore" label="Current score" />
       <div class="risk-summary">
@@ -41,7 +45,7 @@
       </div>
     </div>
   </app-panel>
-  <section class="chart-grid" aria-label="Driver scorecard charts">
+  <section class="chart-grid sd-stagger" aria-label="Driver scorecard charts">
     <app-panel title="Score per week" subtitle="Last 8 weeks · week starts Sunday (UTC)">
       <app-weekly-score-chart [points]="page.data.weekly" seriesLabel="Driver score" />
     </app-panel>

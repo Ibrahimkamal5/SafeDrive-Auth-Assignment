@@ -168,10 +168,11 @@
 </app-panel>
 
 @if (editorOpen()) {
-  <div class="modal-backdrop-custom" (click)="closeEditor()">
+  <div class="modal-backdrop-custom" animate.enter="sd-enter-fade" (click)="closeEditor()">
     <section
       class="vehicle-modal"
       role="dialog"
+      animate.enter="sd-enter-pop"
       aria-modal="true"
       aria-labelledby="vehicle-form-title"
       (click)="$event.stopPropagation()"

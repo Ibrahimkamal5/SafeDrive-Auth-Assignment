@@ -19,6 +19,7 @@
     d="M20 120 A100 100 0 0 1 220 120"
     [attr.stroke]="'url(#' + gradientId + ')'"
     [style.stroke-dasharray]="filled() + ' ' + arcLength"
+    [style.--sd-gauge-fill]="filled() + 'px'"
   />
   <text x="120" y="104" class="value">{{ display() }}</text>
   <text x="120" y="128" class="caption">{{ label() }}</text>

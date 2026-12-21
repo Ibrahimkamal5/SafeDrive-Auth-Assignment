@@ -7,7 +7,7 @@
     <div class="stat-skeleton" aria-hidden="true"></div>
     <span class="visually-hidden">Loading</span>
   } @else {
-    <div class="stat-value">{{ display() }}</div>
+    <div class="stat-value" animate.enter="sd-enter-rise">{{ display() }}</div>
   }
   @if (hint() || trend()) {
     <div class="stat-hint">
