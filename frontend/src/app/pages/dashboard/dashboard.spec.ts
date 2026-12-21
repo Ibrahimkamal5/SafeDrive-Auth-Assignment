@@ -1,6 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { EventBreakdownChart } from '../../components/reporting/event-breakdown-chart/event-breakdown-chart';
+import { WeeklyScoreChart } from '../../components/reporting/weekly-score-chart/weekly-score-chart';
 import { Dashboard } from './dashboard';
 
 const kpis = { activeDrivers: 17, fleetAverageScore: 83.5, highRiskDrivers: 2, eventsThisWeek: 9 };
@@ -26,6 +29,12 @@ describe('Dashboard (FR-25/26)', () => {
   let fixture: ComponentFixture<Dashboard>;
   let http: HttpTestingController;
   let el: HTMLElement;
+  const weeklyChart = () =>
+    fixture.debugElement.query(By.directive(WeeklyScoreChart))
+      .componentInstance as WeeklyScoreChart;
+  const eventChart = () =>
+    fixture.debugElement.query(By.directive(EventBreakdownChart))
+      .componentInstance as EventBreakdownChart;
   const requestKpis = () => http.expectOne('/api/dashboard/kpis');
   const requestWeekly = () => http.expectOne('/api/dashboard/fleet-score-weekly?weeks=8');
   const requestEvents = () => http.expectOne('/api/dashboard/events-by-type?days=30');
@@ -42,6 +51,8 @@ describe('Dashboard (FR-25/26)', () => {
   }
 
   beforeEach(async () => {
+    // jsdom has no canvas: the tests check the data and options given to Chart.js instead.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     TestBed.configureTestingModule({
       imports: [Dashboard],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -69,16 +80,19 @@ describe('Dashboard (FR-25/26)', () => {
       '9',
     ]);
     expect(el.querySelectorAll('app-weekly-score-chart tbody tr')).toHaveLength(8);
-    // Missing weeks are gaps; an actual zero is still a plotted score.
-    expect(el.querySelectorAll('.score-point')).toHaveLength(6);
-    expect(el.querySelector('.score-line')?.getAttribute('d')?.match(/M/g)).toHaveLength(3);
-    expect(el.querySelectorAll('app-event-breakdown-chart li')).toHaveLength(5);
+    expect(el.querySelectorAll('app-weekly-score-chart canvas[baseChart]')).toHaveLength(1);
+    // Missing weeks are gaps (null, not joined); an actual zero is still a plotted score.
+    const line = weeklyChart().chartData().datasets[0];
+    expect(line.data).toEqual([72, 74, null, 81, 0, 80, null, 83.5]);
+    expect(line.spanGaps).toBe(false);
+    expect(weeklyChart().chartData().labels).toHaveLength(8);
+    expect(weeklyChart().chartOptions()?.scales?.['y']).toMatchObject({ min: 0, max: 100 });
+    expect(el.querySelectorAll('app-event-breakdown-chart tbody tr')).toHaveLength(5);
     expect(el.querySelector('app-event-breakdown-chart')?.textContent).toContain(
       'Harsh acceleration',
     );
-    expect(
-      el.querySelector('app-event-breakdown-chart .bar-fill')?.getAttribute('style'),
-    ).toContain('100%');
+    expect(eventChart().chartData().datasets[0].data).toEqual([12, 4, 0, 1, 0]);
+    expect(eventChart().chartOptions()?.indexAxis).toBe('y');
   });
 
   it('handles zero counts and no scores without inventing values', async () => {
@@ -99,7 +113,12 @@ describe('Dashboard (FR-25/26)', () => {
     ]);
     expect(el.textContent).toContain('No score data for these weeks');
     expect(el.textContent).toContain('No driving events in this period');
-    expect(el.querySelectorAll('.score-point')).toHaveLength(0);
+    expect(
+      weeklyChart()
+        .chartData()
+        .datasets[0].data.every((v) => v === null),
+    ).toBe(true);
+    expect(el.querySelectorAll('app-event-breakdown-chart canvas')).toHaveLength(0);
   });
 
   it('keeps successful sections visible after an API error and refreshes all data', async () => {

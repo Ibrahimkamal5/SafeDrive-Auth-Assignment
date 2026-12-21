@@ -2,32 +2,9 @@
   display: block;
   min-width: 0;
 }
-.chart-scroll {
-  overflow-x: auto;
-}
-svg {
-  display: block;
-  width: 100%;
-  min-width: 470px;
-}
-.gridline {
-  stroke: var(--sd-border);
-  stroke-dasharray: 3 4;
-}
-.axis {
-  fill: var(--sd-text-muted);
-  font-size: 12px;
-}
-.score-line {
-  fill: none;
-  stroke: var(--sd-primary);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-.score-point {
-  fill: var(--sd-primary);
-  stroke: var(--sd-surface);
-  stroke-width: 1.5;
+.chart-box {
+  position: relative;
+  height: 240px;
 }
 .no-data {
   color: var(--sd-text-muted);

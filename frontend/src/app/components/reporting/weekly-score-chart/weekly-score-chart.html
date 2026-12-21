@@ -1,26 +1,15 @@
 @if (!hasData()) {
   <p class="no-data" role="status">No score data for these weeks.</p>
 }
-<div class="chart-scroll">
-  <svg
-    viewBox="0 0 640 214"
+<div class="chart-box">
+  <canvas
+    baseChart
+    type="line"
+    [data]="chartData()"
+    [options]="chartOptions()"
     role="img"
     [attr.aria-label]="seriesLabel() + ' by week, from 0 to 100'"
-  >
-    @for (tick of ticks; track tick) {
-      <line class="gridline" x1="48" x2="616" [attr.y1]="y(tick)" [attr.y2]="y(tick)" />
-      <text class="axis" x="39" [attr.y]="y(tick) + 4" text-anchor="end">{{ tick }}</text>
-    }
-    <path class="score-line" [attr.d]="line()" />
-    @for (point of chartPoints(); track point.weekStart) {
-      <text class="axis" [attr.x]="point.x" y="202" text-anchor="middle">{{ point.label }}</text>
-      @if (point.y !== null) {
-        <circle class="score-point" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
-          <title>{{ point.weekStart }}: {{ formatScore(point.score) }}</title>
-        </circle>
-      }
-    }
-  </svg>
+  ></canvas>
 </div>
 <details class="weekly-values">
   <summary>View weekly values (UTC)</summary>
