@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { Badge } from '../../components/ui/badge/badge';
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
@@ -11,6 +12,7 @@ import { Panel } from '../../components/ui/panel/panel';
 import { Skeleton } from '../../components/ui/skeleton/skeleton';
 import { apiErrorMessage } from '../../helpers/api-error';
 import { Tone } from '../../helpers/format';
+import { trimmedLength } from '../../helpers/validators';
 import type { PagedResult } from '../../models/api.models';
 import type {
   DrivingEventDto,
@@ -59,6 +61,9 @@ const SEVERITY_TONES: Record<Severity, Tone> = {
  * - **Remove event** (`/dismiss`, note required): the dispute is upheld, the event leaves the score and the trip
  *   score is recalculated.
  * New events can also be marked as reviewed. Filters apply as soon as they change.
+ *
+ * The dispute reason and the decision note are one reactive form control, with its validators and its message
+ * under the field.
  */
 @Component({
   selector: 'app-events',
@@ -72,13 +77,14 @@ const SEVERITY_TONES: Record<Severity, Tone> = {
     PageHeader,
     Pagination,
     Panel,
+    ReactiveFormsModule,
     Skeleton,
   ],
   templateUrl: './events.html',
   styleUrl: './events.css',
   host: { '(document:keydown.escape)': 'closeAction()' },
 })
-export class Events {
+export class Events implements OnInit {
   private readonly api = inject(EventsApi);
   private readonly drivers = inject(DriversApi);
   private readonly auth = inject(Auth);
@@ -115,7 +121,13 @@ export class Events {
 
   protected readonly action = signal<EventAction>(null);
   protected readonly selectedEvent = signal<DrivingEventDto | null>(null);
+  /** Error returned by the API for the open dialog (the field's own message shows under it). */
   protected readonly actionError = signal('');
+  /** The dispute reason or the decision note: 5 to 1000 characters, spaces around the text not counted. */
+  protected readonly actionText = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, trimmedLength(5, 1000)],
+  });
   protected readonly submitting = signal(false);
   /** The event whose keep / mark-reviewed request is on its way. */
   protected readonly busyId = signal<number | null>(null);
@@ -149,7 +161,8 @@ export class Events {
       !!this.toFilter(),
   );
 
-  constructor() {
+  /** Loads the page data once Angular has created the component. */
+  ngOnInit(): void {
     this.loadEvents();
     if (this.isStaff()) {
       this.loadDriverNames();
@@ -303,6 +316,7 @@ export class Events {
 
     this.selectedEvent.set(event);
     this.action.set('dispute');
+    this.actionText.reset();
     this.actionError.set('');
   }
 
@@ -314,6 +328,7 @@ export class Events {
 
     this.selectedEvent.set(event);
     this.action.set('dismiss');
+    this.actionText.reset();
     this.actionError.set('');
   }
 
@@ -327,19 +342,25 @@ export class Events {
     this.actionError.set('');
   }
 
-  protected submitAction(value: string): void {
+  /** True when the field's message should show: the text is invalid and the field was left or submitted. */
+  protected showActionTextError(): boolean {
+    return this.actionText.invalid && this.actionText.touched;
+  }
+
+  protected submitAction(): void {
     const event = this.selectedEvent();
     const action = this.action();
-    const text = value.trim();
 
     if (!event || !action || this.submitting()) {
       return;
     }
 
-    if (text.length < 5 || text.length > 1000) {
-      this.actionError.set('Please enter between 5 and 1000 characters.');
+    if (this.actionText.invalid) {
+      this.actionText.markAsTouched();
       return;
     }
+
+    const text = this.actionText.value.trim();
 
     this.submitting.set(true);
     this.actionError.set('');

@@ -1,5 +1,12 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 
 import { Badge } from '../../components/ui/badge/badge';
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
@@ -10,6 +17,7 @@ import { Pagination } from '../../components/ui/pagination/pagination';
 import { Panel } from '../../components/ui/panel/panel';
 import { Skeleton } from '../../components/ui/skeleton/skeleton';
 import { apiErrorMessage } from '../../helpers/api-error';
+import { atLeastOne, futureDateTime, trimmedLength } from '../../helpers/validators';
 import type { PagedResult } from '../../models/api.models';
 import type { DriverDto } from '../../models/driver.models';
 import type {
@@ -45,6 +53,9 @@ type HistoryStatus = Exclude<CoachingSessionStatus, 'Scheduled'>;
  *
  * Drivers see only their own sessions (the API filters them). Staff schedule a session for a driver with
  * the events to discuss, reschedule it, and can narrow both lists to one driver.
+ *
+ * The schedule form and the reschedule / complete dialog are reactive forms: each field has its validators and
+ * shows its message under the field once it is touched or the user tries to save.
  */
 @Component({
   selector: 'app-coaching',
@@ -56,6 +67,7 @@ type HistoryStatus = Exclude<CoachingSessionStatus, 'Scheduled'>;
     Icon,
     NgTemplateOutlet,
     PageHeader,
+    ReactiveFormsModule,
     Pagination,
     Panel,
     Skeleton,
@@ -64,13 +76,14 @@ type HistoryStatus = Exclude<CoachingSessionStatus, 'Scheduled'>;
   styleUrl: './coaching.css',
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
-export class Coaching {
+export class Coaching implements OnInit {
   private readonly api = inject(CoachingApi);
   private readonly driversApi = inject(DriversApi);
   private readonly eventsApi = inject(EventsApi);
   private readonly auth = inject(Auth);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
+  private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly role = this.auth.role;
   protected readonly isStaff = computed(
@@ -101,7 +114,6 @@ export class Coaching {
 
   protected readonly drivers = signal<DriverDto[]>([]);
   protected readonly availableEvents = signal<DrivingEventDto[]>([]);
-  protected readonly selectedEventIds = signal<number[]>([]);
 
   /** Scheduled sessions whose time has passed: staff still have to record the outcome. */
   protected readonly needsOutcome = computed(() =>
@@ -113,19 +125,38 @@ export class Coaching {
 
   protected readonly showCreateForm = signal(false);
   protected readonly creating = signal(false);
+  /** Error returned by the API when scheduling fails (field errors show under each field). */
   protected readonly createError = signal('');
-  protected readonly createDriverId = signal('');
-  protected readonly createScheduledAt = signal('');
-  protected readonly createTopic = signal('');
+  /** The schedule form. eventIds holds the ids of the ticked driving events. */
+  protected readonly createForm = this.fb.group({
+    driverId: ['', Validators.required],
+    scheduledAt: ['', [Validators.required, futureDateTime()]],
+    topic: ['', [Validators.required, trimmedLength(3, 200)]],
+    eventIds: this.fb.control<number[]>([], atLeastOne()),
+  });
+
+  /** Choosing another driver clears the ticked events and loads that driver's events. */
+  private readonly driverChanges = this.createForm.controls.driverId.valueChanges
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => this.onDriverChange());
 
   protected readonly action = signal<SessionAction>(null);
   protected readonly selectedSession = signal<CoachingSessionDto | null>(null);
-  protected readonly actionValue = signal('');
+  /** Error returned by the API for the open dialog (field errors show under each field). */
   protected readonly actionError = signal('');
+  /**
+   * The reschedule / complete dialog. Only the control of the open action is enabled, so the other one is left
+   * out of the validation and of the value.
+   */
+  protected readonly actionForm = this.fb.group({
+    scheduledAt: ['', [Validators.required, futureDateTime()]],
+    notes: ['', [Validators.required, trimmedLength(3, 2000)]],
+  });
   protected readonly submitting = signal(false);
   protected readonly busyId = signal<number | null>(null);
 
-  constructor() {
+  /** Loads the page data once Angular has created the component. */
+  ngOnInit(): void {
     this.loadSessions();
 
     if (this.isStaff()) {
@@ -218,7 +249,10 @@ export class Coaching {
     });
   }
 
+  /** Opens the schedule form empty. Resetting here also clears a field left touched when the form was closed. */
   protected openCreateForm(): void {
+    this.createForm.reset();
+    this.availableEvents.set([]);
     this.showCreateForm.set(true);
     this.createError.set('');
   }
@@ -230,19 +264,16 @@ export class Coaching {
 
     this.showCreateForm.set(false);
     this.createError.set('');
-    this.createDriverId.set('');
-    this.createScheduledAt.set('');
-    this.createTopic.set('');
+    this.createForm.reset();
     this.availableEvents.set([]);
-    this.selectedEventIds.set([]);
   }
 
-  protected onDriverChange(value: string): void {
-    this.createDriverId.set(value);
+  /** The driver changed: clear the ticked events and load the events that driver can discuss. */
+  private onDriverChange(): void {
     this.availableEvents.set([]);
-    this.selectedEventIds.set([]);
+    this.createForm.controls.eventIds.setValue([]);
 
-    const driverId = Number(value);
+    const driverId = Number(this.createForm.controls.driverId.value);
     if (!Number.isInteger(driverId) || driverId <= 0) {
       return;
     }
@@ -269,35 +300,40 @@ export class Coaching {
       });
   }
 
+  protected isEventSelected(eventId: number): boolean {
+    return this.createForm.controls.eventIds.value.includes(eventId);
+  }
+
   protected toggleEvent(eventId: number, checked: boolean): void {
-    this.selectedEventIds.update((ids) =>
+    const control = this.createForm.controls.eventIds;
+    const ids = control.value;
+    control.setValue(
       checked ? [...new Set([...ids, eventId])] : ids.filter((id) => id !== eventId),
     );
+    control.markAsTouched();
+  }
+
+  /** True when a field's message should show: the field is invalid and was touched (or the user tried to save). */
+  protected showError(control: AbstractControl): boolean {
+    return control.invalid && control.touched;
   }
 
   protected createSession(): void {
-    const driverId = Number(this.createDriverId());
-    const scheduledAt = this.toIsoString(this.createScheduledAt());
-    const topic = this.createTopic().trim();
-    const eventIds = this.selectedEventIds();
-
-    if (!Number.isInteger(driverId) || driverId <= 0) {
-      this.createError.set('Please select a driver.');
+    if (this.creating()) {
+      return;
+    }
+    if (this.createForm.invalid) {
+      this.createForm.markAllAsTouched();
       return;
     }
 
-    if (!scheduledAt || Date.parse(scheduledAt) <= Date.now()) {
-      this.createError.set('Please select a future date and time.');
-      return;
-    }
+    const value = this.createForm.getRawValue();
+    const driverId = Number(value.driverId);
+    const scheduledAt = this.toIsoString(value.scheduledAt);
+    const topic = value.topic.trim();
+    const eventIds = value.eventIds;
 
-    if (topic.length < 3 || topic.length > 200) {
-      this.createError.set('Topic must be between 3 and 200 characters.');
-      return;
-    }
-
-    if (eventIds.length === 0) {
-      this.createError.set('Select at least one driving event.');
+    if (!scheduledAt) {
       return;
     }
 
@@ -338,8 +374,7 @@ export class Coaching {
 
     this.selectedSession.set(session);
     this.action.set('reschedule');
-    this.actionValue.set('');
-    this.actionError.set('');
+    this.resetActionForm('scheduledAt');
   }
 
   protected openComplete(session: CoachingSessionDto): void {
@@ -349,8 +384,7 @@ export class Coaching {
 
     this.selectedSession.set(session);
     this.action.set('complete');
-    this.actionValue.set('');
-    this.actionError.set('');
+    this.resetActionForm('notes');
   }
 
   /** Escape closes the open dialog: an action first, then the schedule form. */
@@ -369,8 +403,22 @@ export class Coaching {
 
     this.action.set(null);
     this.selectedSession.set(null);
-    this.actionValue.set('');
+    this.actionForm.reset();
     this.actionError.set('');
+  }
+
+  /** Clears the dialog and enables only the control of the action being opened. */
+  private resetActionForm(field: 'scheduledAt' | 'notes'): void {
+    this.actionForm.reset();
+    this.actionError.set('');
+    const { scheduledAt, notes } = this.actionForm.controls;
+    if (field === 'scheduledAt') {
+      scheduledAt.enable();
+      notes.disable();
+    } else {
+      notes.enable();
+      scheduledAt.disable();
+    }
   }
 
   protected submitAction(): void {
@@ -380,12 +428,14 @@ export class Coaching {
     if (!session || !action || this.submitting()) {
       return;
     }
+    if (this.actionForm.invalid) {
+      this.actionForm.markAllAsTouched();
+      return;
+    }
 
     if (action === 'reschedule') {
-      const scheduledAt = this.toIsoString(this.actionValue());
-
-      if (!scheduledAt || Date.parse(scheduledAt) <= Date.now()) {
-        this.actionError.set('Choose a future date and time.');
+      const scheduledAt = this.toIsoString(this.actionForm.controls.scheduledAt.value);
+      if (!scheduledAt) {
         return;
       }
 
@@ -406,12 +456,7 @@ export class Coaching {
       return;
     }
 
-    const notes = this.actionValue().trim();
-
-    if (notes.length < 3 || notes.length > 2000) {
-      this.actionError.set('Notes must be between 3 and 2000 characters.');
-      return;
-    }
+    const notes = this.actionForm.controls.notes.value.trim();
 
     this.submitting.set(true);
     this.api.complete(session.id, { notes }).subscribe({

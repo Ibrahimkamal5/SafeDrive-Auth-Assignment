@@ -181,7 +181,7 @@
         <button type="button" class="btn-close" aria-label="Close" (click)="closeEditor()"></button>
       </div>
 
-      <form (ngSubmit)="save()">
+      <form #vehicleForm="ngForm" novalidate (ngSubmit)="save(vehicleForm)">
         <div class="mb-3">
           <label class="form-label" for="plateNumber">Plate number</label>
           <input
@@ -189,9 +189,22 @@
             class="form-control"
             name="plateNumber"
             [(ngModel)]="form.plateNumber"
+            #plate="ngModel"
             required
             maxlength="30"
+            [class.is-invalid]="showError(plate, vehicleForm)"
+            [attr.aria-invalid]="showError(plate, vehicleForm)"
+            aria-describedby="plateNumber-error"
           />
+          @if (showError(plate, vehicleForm)) {
+            <div id="plateNumber-error" class="invalid-feedback">
+              @if (plate.hasError('required')) {
+                Plate number is required.
+              } @else if (plate.hasError('maxlength')) {
+                Plate number must be at most 30 characters.
+              }
+            </div>
+          }
         </div>
 
         <div class="mb-3">
@@ -201,9 +214,22 @@
             class="form-control"
             name="model"
             [(ngModel)]="form.model"
+            #model="ngModel"
             required
             maxlength="100"
+            [class.is-invalid]="showError(model, vehicleForm)"
+            [attr.aria-invalid]="showError(model, vehicleForm)"
+            aria-describedby="model-error"
           />
+          @if (showError(model, vehicleForm)) {
+            <div id="model-error" class="invalid-feedback">
+              @if (model.hasError('required')) {
+                Model is required.
+              } @else if (model.hasError('maxlength')) {
+                Model must be at most 100 characters.
+              }
+            </div>
+          }
         </div>
 
         <div class="row">
@@ -223,10 +249,23 @@
               type="number"
               name="year"
               [(ngModel)]="form.year"
+              #year="ngModel"
               min="1980"
               max="2100"
               required
+              [class.is-invalid]="showError(year, vehicleForm)"
+              [attr.aria-invalid]="showError(year, vehicleForm)"
+              aria-describedby="year-error"
             />
+            @if (showError(year, vehicleForm)) {
+              <div id="year-error" class="invalid-feedback">
+                @if (year.hasError('required')) {
+                  Year is required.
+                } @else {
+                  Enter a year between 1980 and 2100.
+                }
+              </div>
+            }
           </div>
         </div>
 

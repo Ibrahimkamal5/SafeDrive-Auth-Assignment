@@ -18,6 +18,43 @@ export function matchFields(field: string, confirmField: string): ValidatorFn {
   };
 }
 
+/**
+ * Control validator for text whose trimmed length must be between min and max, so a value of only spaces does
+ * not pass. Sets { trimmedLength: { min, max, actual } }. An empty value is left to Validators.required.
+ */
+export function trimmedLength(min: number, max: number): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = typeof control.value === 'string' ? control.value : '';
+    if (!value) {
+      return null;
+    }
+    const actual = value.trim().length;
+    return actual >= min && actual <= max ? null : { trimmedLength: { min, max, actual } };
+  };
+}
+
+/**
+ * Control validator for a date and time (a datetime-local value such as "2026-12-21T10:30") that must be in the
+ * future. Sets { futureDateTime: true } for a past or unreadable value. An empty value is left to
+ * Validators.required.
+ */
+export function futureDateTime(now: () => number = Date.now): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value as string | null;
+    if (!value) {
+      return null;
+    }
+    const time = new Date(value).getTime();
+    return Number.isNaN(time) || time <= now() ? { futureDateTime: true } : null;
+  };
+}
+
+/** Control validator for a list that needs at least one item, such as the selected events. Sets { atLeastOne: true }. */
+export function atLeastOne(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null =>
+    Array.isArray(control.value) && control.value.length > 0 ? null : { atLeastOne: true };
+}
+
 /** Accepts only a path inside the app ("/vehicles"), never another site ("//evil.com", "https://..."). */
 export function safeReturnUrl(url: string | null | undefined, fallback = '/'): string {
   if (!url || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/\\')) {

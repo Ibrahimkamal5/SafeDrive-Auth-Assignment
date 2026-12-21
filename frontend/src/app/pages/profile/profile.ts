@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, OnInit, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { Avatar } from '../../components/ui/avatar/avatar';
@@ -42,7 +42,7 @@ type Field = 'fullName' | 'phoneNumber';
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
-export class Profile {
+export class Profile implements OnInit {
   private readonly api = inject(ProfileApi);
   private readonly auth = inject(Auth);
   private readonly confirm = inject(ConfirmService);
@@ -67,7 +67,8 @@ export class Profile {
     phoneNumber: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
   });
 
-  constructor() {
+  /** Loads the page data once Angular has created the component. */
+  ngOnInit(): void {
     this.load();
   }
 

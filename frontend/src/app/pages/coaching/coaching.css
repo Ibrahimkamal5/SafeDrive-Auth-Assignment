@@ -314,3 +314,10 @@ app-panel + app-panel {
     display: none;
   }
 }
+
+/* Message under the events list when no event is ticked (same look as Bootstrap's invalid-feedback). */
+.field-error {
+  margin: 0.5rem 0 0;
+  color: var(--bs-form-invalid-color, var(--sd-danger));
+  font-size: 0.875em;
+}
