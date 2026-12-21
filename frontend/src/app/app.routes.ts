@@ -140,6 +140,13 @@ export const routes: Routes = [
         data: { roles: ACCESS.admin },
         loadComponent: () => import('./pages/jobs/jobs').then((m) => m.Jobs),
       },
+      {
+        // Extra feature (brief §10.1): who changed what, and when.
+        path: 'audit-log',
+        title: 'Audit log · SafeDrive',
+        data: { roles: ACCESS.admin },
+        loadComponent: () => import('./pages/audit-log/audit-log').then((m) => m.AuditLog),
+      },
     ],
   },
   {

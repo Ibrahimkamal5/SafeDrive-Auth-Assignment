@@ -105,6 +105,22 @@ export const ICONS = {
     'M10 7.5h.01',
     'M14.5 7.5h.01',
   ],
+  history: ['M3 12a9 9 0 1 0 2.6-6.4', 'M3 4v4h4', 'M12 7v5l3 2'],
+  trophy: [
+    'M8 21h8',
+    'M12 17v4',
+    'M7 4h10v5a5 5 0 0 1-10 0z',
+    'M7 6H4a3 3 0 0 0 3 4',
+    'M17 6h3a3 3 0 0 1-3 4',
+  ],
+  medal: [
+    'M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',
+    'M9 10.8 6 2h4l2 5',
+    'M15 10.8 18 2h-4l-2 5',
+    'M12 13.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z',
+  ],
+  'trend-up': ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
+  sparkle: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 17v4', 'M17 19h4'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconName = keyof typeof ICONS;

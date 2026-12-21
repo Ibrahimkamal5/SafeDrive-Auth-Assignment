@@ -68,6 +68,7 @@ export const ROLE_NAV: Readonly<Record<Role, readonly NavSection[]>> = {
         link('Vehicles', '/vehicles', 'vehicles'),
         link('Score rules', '/score-rules', 'rules'),
         link('Background jobs', '/jobs', 'jobs'),
+        link('Audit log', '/audit-log', 'history'),
       ],
     },
     {
