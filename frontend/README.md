@@ -85,7 +85,7 @@ cannot open. The API checks the same roles on every request; the guards only dec
 | Every role            | `/profile`, `/notifications`, `/trips`, `/trips/:id`, `/events`, `/coaching`, `/change-password` |                  |
 | Driver                | `/scorecard`, `/my-trip`                                                                         | `/scorecard`     |
 | Admin, Safety Manager | `/dashboard`, `/monitoring`, `/drivers`, `/drivers/:id`, `/score-rules`                          | `/dashboard`     |
-| Admin                 | `/users`, `/users/new`, `/vehicles`, `/jobs`                                                     | `/dashboard`     |
+| Admin                 | `/users`, `/users/new`, `/vehicles`, `/jobs`, `/audit-log`                                       | `/dashboard`     |
 | Anyone                | `/` (system status), `/login` (signed-out users only), `/forbidden`                              |                  |
 
 What `authGuard` does, in order:
@@ -283,6 +283,19 @@ the cron and time zone, the last run with its result, and the next run.
 - **Open Hangfire dashboard** opens `/hangfire` in a new tab. The dashboard cannot send the Authorization header,
   so `hangfireUrl` adds the Admin token as `access_token`; the API keeps it in an HttpOnly cookie limited to
   `/hangfire`. In development `proxy.conf.json` forwards `/hangfire` to the API.
+
+## Audit log (brief §10.1, #113)
+
+`/audit-log` (Admin only) lists every recorded change from `GET /api/audit-logs` through `AuditLogsApi`
+(`services/audit-logs.ts`): role changes, account deactivation and reactivation, score rule changes, dispute
+decisions and coaching session changes, newest first, with server-side paging.
+
+- **Who**: the user's name and role, or **System** for changes a background job made (sessions marked missed).
+- **What changed**: `describeAuditDetails` (`helpers/audit-details.ts`) turns the JSON `details` into readable
+  lines; a `{ from, to }` value is shown as the old value (struck through) → the new one.
+- **Filters**: user (or System), action and a date range. The view lives in the URL
+  (`/audit-log?action=RoleChanged&from=2026-12-01&to=2026-12-21`); the dates are whole UTC days, and an end date
+  before the start date is refused without calling the API.
 
 ## UI kit (#79)
 

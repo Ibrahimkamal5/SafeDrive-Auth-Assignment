@@ -1,0 +1,212 @@
+<app-page-header
+  title="Audit log"
+  subtitle="Who changed what, and when: roles, accounts, score rules, disputes and coaching."
+/>
+
+<app-panel
+  title="Recorded changes"
+  subtitle="Newest first · times in your time zone"
+  [flush]="true"
+>
+  <form class="filters" (submit)="$event.preventDefault()" aria-label="Filter the audit log">
+    <label class="filter">
+      <span>User</span>
+      <select
+        #userSelect
+        class="form-select form-select-sm"
+        [value]="userFilter()"
+        (change)="onUserChange(userSelect.value)"
+      >
+        <option value="" [selected]="!userFilter()">Everyone</option>
+        <option [value]="systemActor" [selected]="userFilter() === systemActor">
+          System (background jobs)
+        </option>
+        @for (actor of actors(); track actor.id) {
+          <option [value]="actor.id" [selected]="userFilter() === '' + actor.id">
+            {{ actor.fullName }} · {{ roleLabels[actor.role] }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <label class="filter">
+      <span>Action</span>
+      <select
+        #actionSelect
+        class="form-select form-select-sm"
+        [value]="actionFilter()"
+        (change)="onActionChange(actionSelect.value)"
+      >
+        <option value="" [selected]="!actionFilter()">Any action</option>
+        @for (item of actions; track item) {
+          <option [value]="item" [selected]="actionFilter() === item">
+            {{ actionInfo[item].label }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <label class="filter">
+      <span>From</span>
+      <input
+        #fromInput
+        type="date"
+        class="form-control form-control-sm"
+        [value]="fromDate()"
+        [max]="toDate() || null"
+        (change)="onFromChange(fromInput.value)"
+      />
+    </label>
+
+    <label class="filter">
+      <span>To</span>
+      <input
+        #toInput
+        type="date"
+        class="form-control form-control-sm"
+        [class.is-invalid]="rangeError()"
+        [min]="fromDate() || null"
+        [value]="toDate()"
+        (change)="onToChange(toInput.value)"
+      />
+    </label>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-soft-primary btn-sm clear" (click)="clearFilters()">
+        <app-icon name="close" [size]="14" /> Clear filters
+      </button>
+    }
+  </form>
+
+  @if (rangeError(); as message) {
+    <p class="range-error" role="alert"><app-icon name="alert" [size]="14" /> {{ message }}</p>
+  }
+
+  @if (error(); as message) {
+    <app-empty-state icon="alert" title="The audit log could not be loaded" [message]="message">
+      <button type="button" class="btn btn-primary btn-sm" (click)="retry()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  } @else if (result(); as page) {
+    @if (rows().length) {
+      <div class="table-responsive" [class.is-loading]="loading()" [attr.aria-busy]="loading()">
+        <table class="table sd-table mb-0">
+          <caption class="visually-hidden">
+            Recorded changes, newest first
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">When</th>
+              <th scope="col">Who</th>
+              <th scope="col">Action</th>
+              <th scope="col">Record</th>
+              <th scope="col">What changed</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr class="log-row">
+                <td class="text-nowrap">
+                  <span class="when">{{ row.timestamp | date: 'mediumDate' }}</span>
+                  <span class="when-time">{{ row.timestamp | date: 'shortTime' }}</span>
+                </td>
+                <td>
+                  @if (row.userName) {
+                    <span class="actor">
+                      <app-avatar [name]="row.userName" [size]="30" />
+                      <span class="actor-text">
+                        <span class="actor-name">{{ row.userName }}</span>
+                        @if (row.userRole) {
+                          <span class="actor-role">{{ roleLabels[row.userRole] }}</span>
+                        }
+                      </span>
+                    </span>
+                  } @else {
+                    <span class="actor system">
+                      <span class="system-icon"><app-icon name="jobs" [size]="16" /></span>
+                      <span class="actor-text">
+                        <span class="actor-name">System</span>
+                        <span class="actor-role">Background job</span>
+                      </span>
+                    </span>
+                  }
+                </td>
+                <td>
+                  <app-badge [tone]="actionInfo[row.action]?.tone ?? 'neutral'" [dot]="true">
+                    {{ actionInfo[row.action]?.label ?? row.action }}
+                  </app-badge>
+                </td>
+                <td class="text-nowrap">
+                  @if (entityInfo[row.entityName]; as entity) {
+                    <a class="record" [routerLink]="entity.path">{{ recordLabel(row) }}</a>
+                  } @else {
+                    {{ recordLabel(row) }}
+                  }
+                </td>
+                <td>
+                  @if (row.lines.length) {
+                    <dl class="details">
+                      @for (line of row.lines; track $index) {
+                        <div class="detail">
+                          <dt>{{ line.label }}</dt>
+                          <dd>
+                            @if (line.from !== undefined) {
+                              <span class="chip old">{{ line.from }}</span>
+                              <app-icon name="arrow-right" [size]="12" />
+                              <span class="chip new">{{ line.to }}</span>
+                            } @else {
+                              {{ line.value }}
+                            }
+                          </dd>
+                        </div>
+                      }
+                    </dl>
+                  } @else {
+                    <span class="text-body-secondary">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (hasFilters()) {
+      <app-empty-state
+        icon="search"
+        title="No changes match"
+        message="Try another user, action or date range."
+      >
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="clearFilters()">
+          Clear filters
+        </button>
+      </app-empty-state>
+    } @else if (page.totalCount > 0) {
+      <app-empty-state icon="history" title="This page is empty" message="The log is shorter now.">
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="onPageChange(1)">
+          Go to the first page
+        </button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state
+        icon="history"
+        title="Nothing recorded yet"
+        message="Role changes, account changes, score rule edits, dispute decisions and coaching changes appear here."
+      />
+    }
+  } @else {
+    <div class="p-3"><app-skeleton [rows]="6" /></div>
+  }
+
+  @if (result(); as page) {
+    <app-pagination
+      panel-footer
+      noun="changes"
+      [page]="page.page"
+      [pageSize]="page.pageSize"
+      [totalCount]="page.totalCount"
+      [totalPages]="page.totalPages"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+</app-panel>

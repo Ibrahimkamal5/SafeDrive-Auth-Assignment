@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SafeDrive.API.Extensions;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.ScoreRules;
 using SafeDrive.Core.Interfaces.Services;
@@ -71,7 +72,7 @@ public sealed class ScoreRulesController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ScoreRuleDto>> Update(int id, UpdateScoreRuleRequest request, CancellationToken cancellationToken)
     {
-        var rule = await _scoreRuleService.UpdateAsync(id, request, cancellationToken);
+        var rule = await _scoreRuleService.UpdateAsync(User.GetUserId(), id, request, cancellationToken);
         return Ok(rule);
     }
 }

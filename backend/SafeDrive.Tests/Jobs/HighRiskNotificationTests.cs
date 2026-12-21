@@ -15,7 +15,8 @@ public class HighRiskNotificationTests
     private readonly FakeScheduledJobRepository _repository = new();
     private readonly RecordingNotificationService _notifications = new();
 
-    private ScheduledJobService Service() => new(_scores, _repository, new NullEmailSender(), _notifications);
+    private ScheduledJobService Service() =>
+        new(_scores, _repository, new NullEmailSender(), _notifications, new RecordingAuditLogService());
 
     [Fact]
     public async Task Single_driver_recalculation_notifies_managers_when_the_driver_turns_high()

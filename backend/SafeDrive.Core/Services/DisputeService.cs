@@ -30,17 +30,20 @@ public sealed class DisputeService : IDisputeService
     private readonly IScoringService _scoring;
     private readonly IBackgroundJobQueue _jobs;
     private readonly INotificationService _notifications;
+    private readonly IAuditLogService _auditLog;
 
     public DisputeService(
         IDrivingEventRepository events,
         IScoringService scoring,
         IBackgroundJobQueue jobs,
-        INotificationService notifications)
+        INotificationService notifications,
+        IAuditLogService auditLog)
     {
         _events = events;
         _scoring = scoring;
         _jobs = jobs;
         _notifications = notifications;
+        _auditLog = auditLog;
     }
 
     public async Task<DrivingEventDto> MarkReviewedAsync(
@@ -136,6 +139,8 @@ public sealed class DisputeService : IDisputeService
         drivingEvent.ReviewedById = reviewerId;
         drivingEvent.ReviewedAt = now;
 
+        RecordDecision(AuditActions.DisputeAccepted, drivingEvent, reviewerId, note: null);
+
         // Accepting the event means the dispute is rejected:
         // the event stays in the score, nothing to recalculate.
         await _events.SaveChangesAsync(cancellationToken);
@@ -189,6 +194,8 @@ public sealed class DisputeService : IDisputeService
             trip.Score = await _scoring.CalculateTripScoreAsync(trip.Events, cancellationToken);
         }
 
+        RecordDecision(AuditActions.DisputeDismissed, drivingEvent, reviewerId, note);
+
         await _events.SaveChangesAsync(cancellationToken);
 
         if (trip.Status == TripStatus.Completed)
@@ -231,6 +238,18 @@ public sealed class DisputeService : IDisputeService
 
         return drivingEvent;
     }
+
+    /// <summary>Audit log row for a dispute decision (brief §10.1); saved with the decision itself.</summary>
+    private void RecordDecision(string action, DrivingEvent e, int reviewerId, string? note) =>
+        _auditLog.Record(reviewerId, action, AuditEntities.DrivingEvent, e.Id, new
+        {
+            eventType = e.Type.ToString(),
+            severity = e.Severity.ToString(),
+            tripId = e.TripId,
+            driverId = e.Trip.DriverId,
+            reason = e.DisputeReason is null ? null : Shorten(e.DisputeReason, 300),
+            note
+        });
 
     private static string Describe(DrivingEvent e) =>
         $"{e.Severity.ToString().ToLowerInvariant()} {e.Type}";
