@@ -95,8 +95,8 @@ What `authGuard` does, in order:
 3. The role is not in the route's `data.roles` → `/forbidden` (403 page).
 
 **Sections with several pages** get their own routes file loaded with `loadChildren`, so all their pages
-download in one chunk: `/drivers` and `/drivers/:id` live in `pages/drivers/drivers.routes.ts`, and `/users`
-and `/users/new` in `pages/users/users.routes.ts`. Repeat
+download in one chunk: `/drivers` and `/drivers/:id` live in `pages/drivers/drivers.routes.ts`, `/trips` and
+`/trips/:id` in `pages/trips/trips.routes.ts`, and `/users` and `/users/new` in `pages/users/users.routes.ts`. Repeat
 `data.roles` on every child route.
 
 **Adding a page**: the route already exists with the `ComingSoon` placeholder. Generate the component, then
@@ -120,6 +120,40 @@ the role's section in `ROLE_NAV`. A unit test checks that every sidebar link ope
 
 Each name opens the driver's scorecard at `/drivers/:id` (FR-27, #77). The "Driver at high risk" notification links
 to the same page.
+
+## My trip (FR-10, FR-12, FR-15)
+
+`/my-trip` (Driver) works through `TripsApi` (`services/trips.ts`) and shows one of four states:
+
+| State               | What the driver sees                                                                                                                           | API                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| No trip in progress | A vehicle list and **Start trip**                                                                                                              | `GET /api/vehicles?pageSize=100`, `POST /api/trips`  |
+| Trip in progress    | Vehicle, start time, time on the road and events so far, refreshed every 30 seconds; the distance form and **End trip** (after a confirmation) | `GET /api/trips/current`, `POST /api/trips/{id}/end` |
+| Trip just ended     | The trip score on a gauge, the distance, duration and events, with links to the trip details or a new trip                                     | the answer of the end request                        |
+| Error               | The API message with Try again                                                                                                                 |                                                      |
+
+The distance is required and between 0 and 10,000 km, the same rule as the API. When a trip is already in
+progress (409, for example started by the simulator) the page shows that trip instead. After a start or an end
+the page calls `ShellData.loadTrip()`, so the sidebar's Current trip card updates at once.
+
+## Trips and trip details (FR-13, FR-14)
+
+`/trips` serves every role from `GET /api/trips`: a driver sees **My trips** (only their own, filtered by the
+API); Admins and Safety Managers see every trip with its driver.
+
+| Feature | How                                                                                                                                                                                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Filters | Status tabs (All, In progress, Completed), driver (staff only), vehicle, score band (FR-17: Low risk 80 – 100, Medium 60 – 79.99, High below 60) and a start-date range in whole days                                                                        |
+| Sort    | Click Started, Distance or Score; the first click shows the highest or newest first, a second click flips it. Default: newest first                                                                                                                          |
+| Paging  | Server-side, 10 per page                                                                                                                                                                                                                                     |
+| URL     | The view is kept in the query string, e.g. `/trips?status=Completed&score=high&sort=score&dir=asc&page=2`. The top-bar search opens `/trips?vehicleId=…`. Invalid values fall back to the defaults; From after To shows a message instead of calling the API |
+| States  | Skeleton on the first load; the current page stays (dimmed) while the next loads; "no match" with Clear filters; a driver with no trips gets a link to My trip; the API error with Try again                                                                 |
+
+`/trips/:id` shows one trip from `GET /api/trips/{id}`: score, status, distance, duration and events (with how many
+still count after disputes), then the route on a map (`components/trip-map`, Leaflet) next to the list of events,
+oldest first. The map joins the events in time order and zooms to show them all; picking an event in the list
+opens it on the map and the other way round. Removed (dismissed) events are listed with who reviewed them and
+drawn faded, because they no longer count in the score. Another driver's trip (404) shows "Trip not found".
 
 ## Events and disputes (FR-20, FR-21, #73)
 

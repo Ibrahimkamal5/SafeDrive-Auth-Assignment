@@ -1,0 +1,157 @@
+<app-page-header
+  title="My trip"
+  subtitle="Start a trip when you set off and end it with the distance when you arrive."
+/>
+
+@let v = view();
+
+@if (v.kind === 'loading') {
+  <app-panel><app-skeleton [rows]="4" /></app-panel>
+} @else if (v.kind === 'error') {
+  <app-panel>
+    <app-empty-state icon="alert" title="Your trip could not be loaded" [message]="v.message">
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadCurrent()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  </app-panel>
+} @else if (v.kind === 'none') {
+  <app-panel
+    title="Start a trip"
+    subtitle="Choose the vehicle you are driving. Driving events are recorded until you end the trip."
+  >
+    <form class="trip-form" novalidate [formGroup]="startForm" (ngSubmit)="start()">
+      <div class="field">
+        <label class="form-label" for="vehicle">Vehicle</label>
+        <select
+          id="vehicle"
+          class="form-select"
+          [formControl]="vehicleId"
+          [class.is-invalid]="showError(vehicleId)"
+          [attr.aria-invalid]="showError(vehicleId)"
+          aria-describedby="vehicle-error"
+        >
+          <option [ngValue]="null" disabled>Choose a vehicle</option>
+          @for (vehicle of vehicles(); track vehicle.id) {
+            <option [ngValue]="vehicle.id">
+              {{ vehicle.plateNumber }} · {{ vehicle.model }} ({{ vehicle.type }})
+            </option>
+          }
+        </select>
+        @if (showError(vehicleId)) {
+          <div id="vehicle-error" class="invalid-feedback">Choose the vehicle you are driving.</div>
+        }
+        @if (vehiclesError(); as message) {
+          <div class="form-text text-danger">Vehicles could not be loaded: {{ message }}</div>
+        }
+      </div>
+
+      @if (actionError(); as message) {
+        <div class="alert alert-danger py-2 mb-3" role="alert">{{ message }}</div>
+      }
+
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+        <app-icon name="play" [size]="16" />
+        {{ submitting() ? 'Starting…' : 'Start trip' }}
+      </button>
+    </form>
+  </app-panel>
+} @else if (v.kind === 'inProgress') {
+  <div class="trip-layout">
+    <app-panel [title]="'Trip #' + v.trip.id" subtitle="In progress">
+      <span panel-actions class="live-dot" aria-hidden="true"></span>
+      <dl class="trip-facts">
+        <div>
+          <dt>Vehicle</dt>
+          <dd>{{ v.trip.plateNumber }}</dd>
+        </div>
+        <div>
+          <dt>Started</dt>
+          <dd>{{ v.trip.startedAt | date: 'HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>On the road</dt>
+          <dd>{{ elapsed() }}</dd>
+        </div>
+        <div>
+          <dt>Events so far</dt>
+          <dd class="events">{{ v.trip.eventCount }}</dd>
+        </div>
+      </dl>
+      <p class="hint">
+        Updated every 30 seconds.
+        <a [routerLink]="['/trips', v.trip.id]">See the events of this trip</a>
+      </p>
+    </app-panel>
+
+    <app-panel title="End the trip" subtitle="Enter the distance you drove, in kilometres.">
+      <form class="trip-form" novalidate [formGroup]="endForm" (ngSubmit)="end(v.trip)">
+        <div class="field">
+          <label class="form-label" for="distance">Distance (km)</label>
+          <input
+            id="distance"
+            class="form-control"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            [max]="maxDistance"
+            step="0.01"
+            placeholder="e.g. 42.5"
+            [formControl]="distance"
+            [class.is-invalid]="showError(distance)"
+            [attr.aria-invalid]="showError(distance)"
+            aria-describedby="distance-error"
+          />
+          @if (showError(distance)) {
+            <div id="distance-error" class="invalid-feedback">
+              @if (distance.hasError('required')) {
+                Enter the distance you drove.
+              } @else {
+                The distance must be between 0 and {{ maxDistance | number }} km.
+              }
+            </div>
+          }
+        </div>
+
+        @if (actionError(); as message) {
+          <div class="alert alert-danger py-2 mb-3" role="alert">{{ message }}</div>
+        }
+
+        <button type="submit" class="btn btn-danger" [disabled]="submitting()">
+          <app-icon name="stop" [size]="16" />
+          {{ submitting() ? 'Ending…' : 'End trip' }}
+        </button>
+      </form>
+    </app-panel>
+  </div>
+} @else {
+  <app-panel [title]="'Trip #' + v.trip.id + ' ended'" subtitle="Your score for this trip">
+    <div class="result" animate.enter="sd-enter-pop">
+      <app-gauge [value]="v.trip.score" label="Trip score" />
+      <dl class="trip-facts">
+        <div>
+          <dt>Vehicle</dt>
+          <dd>{{ v.trip.plateNumber }}</dd>
+        </div>
+        <div>
+          <dt>Distance</dt>
+          <dd>{{ v.trip.distanceKm | number: '1.0-2' }} km</dd>
+        </div>
+        <div>
+          <dt>Duration</dt>
+          <dd>{{ elapsed() }}</dd>
+        </div>
+        <div>
+          <dt>Events</dt>
+          <dd>{{ v.trip.eventCount }}</dd>
+        </div>
+      </dl>
+    </div>
+    <div panel-footer class="result-actions">
+      <a class="btn btn-soft-primary" [routerLink]="['/trips', v.trip.id]">See trip details</a>
+      <button type="button" class="btn btn-primary" (click)="newTrip()">
+        <app-icon name="play" [size]="16" /> Start another trip
+      </button>
+    </div>
+  </app-panel>
+}

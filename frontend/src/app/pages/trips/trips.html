@@ -1,0 +1,265 @@
+<app-page-header
+  [title]="isStaff() ? 'Trips' : 'My trips'"
+  [subtitle]="
+    isStaff()
+      ? 'Every trip with its distance, events and score. Open a trip to see its events on the map.'
+      : 'Your trips with their distance, events and score. Open a trip to see its events on the map.'
+  "
+/>
+
+<app-panel title="Trips" subtitle="Times are shown in your time zone" [flush]="true">
+  <div class="table-tools">
+    <app-filter-tabs
+      label="Filter trips by status"
+      [tabs]="statusTabs"
+      [value]="statusFilter()"
+      (valueChange)="onStatusChange($event)"
+    />
+
+    <div class="filters">
+      @if (isStaff()) {
+        <select
+          #driverSelect
+          class="form-select form-select-sm"
+          aria-label="Driver"
+          (change)="setFilter('driverId', driverSelect.value)"
+        >
+          <option value="" [selected]="driverFilter() === null">All drivers</option>
+          @for (driver of drivers(); track driver[0]) {
+            <option [value]="driver[0]" [selected]="driverFilter() === driver[0]">
+              {{ driver[1] }}
+            </option>
+          }
+        </select>
+      }
+
+      <select
+        #vehicleSelect
+        class="form-select form-select-sm"
+        aria-label="Vehicle"
+        (change)="setFilter('vehicleId', vehicleSelect.value)"
+      >
+        <option value="" [selected]="vehicleFilter() === null">All vehicles</option>
+        @for (vehicle of vehicles(); track vehicle.id) {
+          <option [value]="vehicle.id" [selected]="vehicleFilter() === vehicle.id">
+            {{ vehicle.plateNumber }}
+          </option>
+        }
+      </select>
+
+      <select
+        #scoreSelect
+        class="form-select form-select-sm"
+        aria-label="Score"
+        (change)="setFilter('score', scoreSelect.value)"
+      >
+        <option value="" [selected]="!scoreFilter()">Any score</option>
+        @for (band of scoreBands; track band[0]) {
+          <option [value]="band[0]" [selected]="scoreFilter() === band[0]">
+            {{ band[1].label }}
+          </option>
+        }
+      </select>
+
+      <label class="date">
+        <span>From</span>
+        <input
+          #fromInput
+          class="form-control form-control-sm"
+          type="date"
+          [value]="fromFilter()"
+          (change)="setFilter('from', fromInput.value)"
+        />
+      </label>
+      <label class="date">
+        <span>To</span>
+        <input
+          #toInput
+          class="form-control form-control-sm"
+          type="date"
+          [value]="toFilter()"
+          (change)="setFilter('to', toInput.value)"
+        />
+      </label>
+
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-link btn-sm" (click)="clearFilters()">
+          Clear filters
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (dateRangeError(); as message) {
+    <app-empty-state icon="calendar" title="Check the dates" [message]="message" />
+  } @else if (error(); as message) {
+    <app-empty-state icon="alert" title="Trips could not be loaded" [message]="message">
+      <button type="button" class="btn btn-primary btn-sm" (click)="retry()">
+        <app-icon name="refresh" [size]="14" /> Try again
+      </button>
+    </app-empty-state>
+  } @else if (result(); as page) {
+    @if (page.items.length) {
+      <div class="table-responsive" [class.is-loading]="loading()" [attr.aria-busy]="loading()">
+        <table class="table sd-table mb-0">
+          <caption class="visually-hidden">
+            Trips, sorted by
+            {{
+              sortBy()
+            }}
+            ({{
+              sortDirection() === 'asc' ? 'ascending' : 'descending'
+            }})
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Trip</th>
+              @if (isStaff()) {
+                <th scope="col">Driver</th>
+              }
+              <th scope="col" class="d-none d-md-table-cell">Vehicle</th>
+              <th scope="col" [attr.aria-sort]="ariaSort('startedAt')">
+                <button type="button" class="sort" (click)="sortOn('startedAt')">
+                  Started
+                  <app-icon
+                    [name]="ariaSort('startedAt') === 'ascending' ? 'arrow-up' : 'arrow-down'"
+                    [size]="12"
+                    [class.active]="sortBy() === 'startedAt'"
+                  />
+                </button>
+              </th>
+              <th scope="col" class="d-none d-md-table-cell">Duration</th>
+              <th
+                scope="col"
+                class="text-end d-none d-md-table-cell"
+                [attr.aria-sort]="ariaSort('distanceKm')"
+              >
+                <button type="button" class="sort" (click)="sortOn('distanceKm')">
+                  Distance
+                  <app-icon
+                    [name]="ariaSort('distanceKm') === 'ascending' ? 'arrow-up' : 'arrow-down'"
+                    [size]="12"
+                    [class.active]="sortBy() === 'distanceKm'"
+                  />
+                </button>
+              </th>
+              <th scope="col" class="text-end d-none d-md-table-cell">Events</th>
+              <th scope="col" [attr.aria-sort]="ariaSort('score')">
+                <button type="button" class="sort" (click)="sortOn('score')">
+                  Score
+                  <app-icon
+                    [name]="ariaSort('score') === 'ascending' ? 'arrow-up' : 'arrow-down'"
+                    [size]="12"
+                    [class.active]="sortBy() === 'score'"
+                  />
+                </button>
+              </th>
+              <th scope="col" class="d-none d-md-table-cell">Status</th>
+              <th scope="col" class="d-none d-md-table-cell">
+                <span class="visually-hidden">Details</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (trip of page.items; track trip.id) {
+              <tr>
+                <td>
+                  <a class="trip-link" [routerLink]="['/trips', trip.id]">#{{ trip.id }}</a>
+                  @if (trip.status === 'InProgress') {
+                    <!-- Phones hide the Status column, so a trip in progress is marked here. -->
+                    <div class="d-md-none mt-1">
+                      <app-badge tone="info" [dot]="true">{{
+                        statusLabels[trip.status]
+                      }}</app-badge>
+                    </div>
+                  }
+                </td>
+                @if (isStaff()) {
+                  <td class="driver-name">{{ trip.driverName }}</td>
+                }
+                <td class="text-nowrap d-none d-md-table-cell">{{ trip.plateNumber }}</td>
+                <td class="text-nowrap">
+                  <span class="d-none d-md-inline">{{
+                    trip.startedAt | date: 'd MMM y, HH:mm'
+                  }}</span>
+                  <span class="d-md-none">{{ trip.startedAt | date: 'd MMM, HH:mm' }}</span>
+                </td>
+                <td class="text-nowrap d-none d-md-table-cell">{{ duration(trip) }}</td>
+                <td class="text-end text-nowrap d-none d-md-table-cell">
+                  @if (trip.distanceKm !== null) {
+                    {{ trip.distanceKm | number: '1.0-2' }} km
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="text-end d-none d-md-table-cell">{{ trip.eventCount }}</td>
+                <td><app-score-pill [score]="trip.score" /></td>
+                <td class="d-none d-md-table-cell">
+                  <app-badge
+                    [tone]="trip.status === 'InProgress' ? 'info' : 'neutral'"
+                    [dot]="trip.status === 'InProgress'"
+                  >
+                    {{ statusLabels[trip.status] }}
+                  </app-badge>
+                </td>
+                <td class="text-end d-none d-md-table-cell">
+                  <a
+                    class="open"
+                    [routerLink]="['/trips', trip.id]"
+                    [attr.aria-label]="'Open trip ' + trip.id"
+                  >
+                    <app-icon name="chevron-right" [size]="18" />
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (hasFilters()) {
+      <app-empty-state icon="search" title="No trips match" message="Try other filters.">
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="clearFilters()">
+          Clear filters
+        </button>
+      </app-empty-state>
+    } @else if (page.totalCount > 0) {
+      <app-empty-state icon="trips" title="This page is empty" message="The list is shorter now.">
+        <button type="button" class="btn btn-soft-primary btn-sm" (click)="onPageChange(1)">
+          Go to the first page
+        </button>
+      </app-empty-state>
+    } @else if (isStaff()) {
+      <app-empty-state
+        icon="trips"
+        title="No trips yet"
+        message="Trips appear here as soon as a driver starts one."
+      />
+    } @else {
+      <app-empty-state
+        icon="trips"
+        title="No trips yet"
+        message="Start your first trip on My trip."
+      >
+        <a class="btn btn-primary btn-sm" routerLink="/my-trip">
+          <app-icon name="play" [size]="14" /> Start a trip
+        </a>
+      </app-empty-state>
+    }
+  } @else {
+    <div class="p-3"><app-skeleton [rows]="6" /></div>
+  }
+
+  @if (result(); as page) {
+    @if (!dateRangeError()) {
+      <app-pagination
+        panel-footer
+        noun="trips"
+        [page]="page.page"
+        [pageSize]="page.pageSize"
+        [totalCount]="page.totalCount"
+        [totalPages]="page.totalPages"
+        (pageChange)="onPageChange($event)"
+      />
+    }
+  }
+</app-panel>

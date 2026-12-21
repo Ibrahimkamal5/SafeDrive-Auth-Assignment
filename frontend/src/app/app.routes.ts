@@ -62,15 +62,7 @@ export const routes: Routes = [
       },
       {
         path: 'trips',
-        title: 'Trips · SafeDrive',
-        data: { heading: 'Trips', ticket: 'FR-13 (#17)' },
-        loadComponent: comingSoon,
-      },
-      {
-        path: 'trips/:id',
-        title: 'Trip details · SafeDrive',
-        data: { heading: 'Trip details', ticket: 'FR-14 (#18)' },
-        loadComponent: comingSoon,
+        loadChildren: () => import('./pages/trips/trips.routes').then((m) => m.TRIPS_ROUTES),
       },
       {
         path: 'events',
@@ -98,8 +90,8 @@ export const routes: Routes = [
       {
         path: 'my-trip',
         title: 'My trip · SafeDrive',
-        data: { roles: ACCESS.driver, heading: 'My trip', ticket: 'FR-10, FR-12 (#16)' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.driver },
+        loadComponent: () => import('./pages/my-trip/my-trip').then((m) => m.MyTrip),
       },
 
       // Admin and Safety Manager

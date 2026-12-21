@@ -1,0 +1,113 @@
+.table-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 1.25rem 1rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filters .form-select {
+  width: auto;
+  min-width: 9rem;
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--sd-text-muted);
+  font-size: 0.85rem;
+}
+
+.date .form-control {
+  width: auto;
+}
+
+/* While the next page loads, the current one stays visible but dimmed. */
+.table-responsive {
+  transition: opacity var(--sd-duration) var(--sd-ease);
+}
+
+.table-responsive.is-loading {
+  opacity: 0.55;
+}
+
+/* Sortable column headers look like the other headers but are buttons. */
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort:hover {
+  color: var(--sd-text);
+}
+
+.sort:focus-visible {
+  border-radius: var(--sd-radius-sm);
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+.sort app-icon {
+  opacity: 0.35;
+}
+
+.sort app-icon.active {
+  color: var(--sd-primary);
+  opacity: 1;
+}
+
+.trip-link {
+  color: var(--sd-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.trip-link:hover {
+  color: var(--sd-primary);
+  text-decoration: underline;
+}
+
+.open {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-text-muted);
+}
+
+.open:hover {
+  background: var(--sd-primary-soft);
+  color: var(--sd-primary);
+}
+
+.driver-name {
+  white-space: nowrap;
+}
+
+/* On a phone a long name wraps, so the score stays on screen. */
+@media (max-width: 767.98px) {
+  .driver-name {
+    white-space: normal;
+  }
+
+  .sd-table th:first-child,
+  .sd-table td:first-child {
+    padding-left: 0.75rem;
+  }
+}

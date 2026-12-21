@@ -1,0 +1,88 @@
+.trip-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+.trip-form {
+  max-width: 26rem;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.trip-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.trip-facts dt {
+  color: var(--sd-text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.trip-facts dd {
+  margin: 0.15rem 0 0;
+  color: var(--sd-text);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.trip-facts .events {
+  color: var(--sd-primary);
+}
+
+.hint {
+  margin: 1rem 0 0;
+  color: var(--sd-text-muted);
+  font-size: 0.85rem;
+}
+
+/* A pulsing dot next to "In progress". */
+.live-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--sd-success);
+  box-shadow: 0 0 0 0 var(--sd-success);
+  animation: live-pulse 1.6s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  to {
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2rem;
+}
+
+.result app-gauge {
+  flex: 0 0 auto;
+}
+
+.result .trip-facts {
+  flex: 1 1 18rem;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
