@@ -46,6 +46,8 @@ describe('Scorecard routes and UI (FR-27)', () => {
         user: { id: 7, role, fullName: 'Test User', mustChangePassword: false },
       }),
     );
+    // jsdom has no canvas: the tests check the data and options given to Chart.js instead.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -86,8 +88,8 @@ describe('Scorecard routes and UI (FR-27)', () => {
     expect(el().querySelector('app-gauge')?.textContent).toContain('82.5');
     expect(el().querySelector('app-risk-badge')?.textContent).toContain('Low');
     expect(el().querySelectorAll('app-weekly-score-chart tbody tr')).toHaveLength(8);
-    expect(el().querySelectorAll('.score-point')).toHaveLength(7);
-    expect(el().querySelectorAll('app-event-breakdown-chart li')).toHaveLength(5);
+    expect(el().querySelectorAll('app-weekly-score-chart canvas[baseChart]')).toHaveLength(1);
+    expect(el().querySelectorAll('app-event-breakdown-chart tbody tr')).toHaveLength(5);
   });
 
   it('blocks drivers from opening the staff scorecard route', async () => {
@@ -126,7 +128,7 @@ describe('Scorecard routes and UI (FR-27)', () => {
     expect(el().querySelector('app-risk-badge')?.textContent).toContain('No data');
     expect(el().textContent).toContain('No score data yet');
     expect(el().textContent).toContain('No driving events in this period');
-    expect(el().querySelectorAll('.score-point')).toHaveLength(0);
+    expect(el().querySelectorAll('app-event-breakdown-chart canvas')).toHaveLength(0);
   });
 
   it('displays API errors and retries the same driver', async () => {

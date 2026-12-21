@@ -79,10 +79,11 @@
 </app-panel>
 
 @if (selectedRule(); as rule) {
-  <div class="editor-backdrop" (click)="cancelEdit()">
+  <div class="editor-backdrop" animate.enter="sd-enter-fade" (click)="cancelEdit()">
     <section
       class="editor-dialog"
       role="dialog"
+      animate.enter="sd-enter-pop"
       aria-modal="true"
       aria-labelledby="editor-title"
       (click)="$event.stopPropagation()"

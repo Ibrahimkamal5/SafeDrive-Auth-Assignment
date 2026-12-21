@@ -23,6 +23,17 @@ svg {
 
 .fill {
   transition: stroke-dasharray 900ms var(--sd-ease);
+  /* The arc sweeps from 0 to the score when the gauge first appears. */
+  animation: gauge-sweep 900ms var(--sd-ease) both;
+}
+
+@keyframes gauge-sweep {
+  from {
+    stroke-dashoffset: var(--sd-gauge-fill);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .value {

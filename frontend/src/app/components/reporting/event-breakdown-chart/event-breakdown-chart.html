@@ -1,15 +1,33 @@
 @if (total() === 0) {
   <p class="no-events" role="status">No driving events in this period.</p>
+} @else {
+  <div class="chart-box" [style.height.px]="height()">
+    <canvas
+      baseChart
+      type="bar"
+      [data]="chartData()"
+      [options]="chartOptions()"
+      role="img"
+      [attr.aria-label]="'Driving events by type, ' + total() + ' in total'"
+    ></canvas>
+  </div>
 }
-<ul class="event-bars" aria-label="Driving events by type">
-  @for (bar of bars(); track bar.type) {
-    <li>
-      <div class="bar-label">
-        <span>{{ bar.label }}</span><strong>{{ bar.count }}</strong>
-      </div>
-      <div class="bar-track" aria-hidden="true">
-        <div class="bar-fill" [style.width.%]="bar.width"></div>
-      </div>
-    </li>
-  }
-</ul>
+<details class="event-values">
+  <summary>View event counts</summary>
+  <table class="table sd-table mb-0">
+    <thead>
+      <tr>
+        <th scope="col">Event type</th>
+        <th scope="col">Events</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.type) {
+        <tr>
+          <th scope="row">{{ row.label }}</th>
+          <td>{{ row.count }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</details>

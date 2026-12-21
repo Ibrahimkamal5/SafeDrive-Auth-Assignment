@@ -215,10 +215,11 @@
 </ng-template>
 
 @if (showCreateForm()) {
-  <div class="action-backdrop" (click)="closeCreateForm()">
+  <div class="action-backdrop" animate.enter="sd-enter-fade" (click)="closeCreateForm()">
     <section
       class="action-dialog wide"
       role="dialog"
+      animate.enter="sd-enter-pop"
       aria-modal="true"
       aria-labelledby="create-title"
       (click)="$event.stopPropagation()"
@@ -358,10 +359,11 @@
 }
 
 @if (action(); as currentAction) {
-  <div class="action-backdrop" (click)="closeAction()">
+  <div class="action-backdrop" animate.enter="sd-enter-fade" (click)="closeAction()">
     <section
       class="action-dialog"
       role="dialog"
+      animate.enter="sd-enter-pop"
       aria-modal="true"
       aria-labelledby="action-title"
       (click)="$event.stopPropagation()"

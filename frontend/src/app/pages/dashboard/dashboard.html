@@ -21,7 +21,7 @@
 } @else {
   @let values = kpiState.status === 'ready' ? kpiState.data : null;
   <section
-    class="kpi-grid"
+    class="kpi-grid sd-stagger"
     aria-label="Fleet key performance indicators"
     [attr.aria-busy]="kpiState.status === 'loading'"
   >
@@ -60,7 +60,7 @@
   </section>
 }
 
-<section class="chart-grid" aria-label="Fleet charts">
+<section class="chart-grid sd-stagger" aria-label="Fleet charts">
   <app-panel
     title="Fleet average score per week"
     subtitle="Last 8 weeks · week starts Sunday (UTC)"

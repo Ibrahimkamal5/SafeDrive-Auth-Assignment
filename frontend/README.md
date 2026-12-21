@@ -164,8 +164,10 @@ drawn faded, because they no longer count in the score. Another driver's trip (4
 | `/drivers/:id` | Admin, Safety Manager | `GET /api/scorecard/{id}` |
 | Export (on all three) | Same as the page | `GET /api/reports/scorecard` with `from`, `to`, `format` (xlsx or pdf) and, for one driver, `driverId` |
 
-The charts (`components/reporting`) are plain SVG and bars: a fixed 0 – 100 score axis where a week without data is
-a gap, not a zero, and a table of the weekly values for screen readers. The export validates the date range (at most
+The charts (`components/reporting`) use Chart.js through **ng2-charts** (`BaseChartDirective`): a line chart with a
+fixed 0 – 100 score axis where a week without data is a gap, not a zero, and a horizontal bar chart of events by type.
+Their colours come from the design tokens and follow light / dark mode, they animate in (not when the user prefers
+reduced motion), and each one has a table of the exact values for screen readers. The export validates the date range (at most
 366 days) before the request and downloads the file the API returns, named from its Content-Disposition header.
 
 ## Events and disputes (FR-20, FR-21, #73)
@@ -326,8 +328,9 @@ second axis. Each chart has an accessible name or a hidden table with the same n
 
 Colours, radii and shadows are CSS variables (with a dark value each, see Dark mode) in `src/styles.css` (`--sd-primary`, `--sd-border`,
 `--sd-radius-lg`...); use them instead of fixed values. Tables use `class="table sd-table"`; card rows use
-`class="sd-grid"`. Entry animations use `animate.enter="sd-enter-rise"` (also `sd-enter-fade`, `sd-enter-pop`),
-and they are turned off for users who prefer reduced motion.
+`class="sd-grid"`. Entry animations use `animate.enter="sd-enter-rise"` (also `sd-enter-fade`, `sd-enter-pop`); dialogs pop in over a
+fading backdrop, `class="sd-stagger"` makes cards and panels rise in one after another, and the score gauge sweeps
+to its value. All of them are turned off for users who prefer reduced motion.
 
 ## App shell data (#82)
 
