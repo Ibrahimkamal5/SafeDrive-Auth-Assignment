@@ -41,6 +41,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISearchService, SearchService>();            // #81 top-bar search
         services.AddScoped<IDrivingEventService, DrivingEventService>(); // #72 FR-21 event list
         services.AddScoped<IAuditLogService, AuditLogService>();        // brief §10.1 audit log
+        services.AddScoped<IBadgeService, BadgeService>();              // brief §10.1 leaderboard and badges
 
         return services;
     }
@@ -74,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<INotificationRepository, NotificationRepository>(); // #29 FR-24
         services.AddScoped<ISearchRepository, SearchRepository>();      // #81 top-bar search
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();  // brief §10.1 audit log
+        services.AddScoped<IBadgeRepository, BadgeRepository>();        // brief §10.1 leaderboard and badges
 
         // ---- Security ----
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
