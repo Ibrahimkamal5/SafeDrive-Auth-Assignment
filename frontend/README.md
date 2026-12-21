@@ -155,6 +155,19 @@ oldest first. The map joins the events in time order and zooms to show them all;
 opens it on the map and the other way round. Removed (dismissed) events are listed with who reviewed them and
 drawn faded, because they no longer count in the score. Another driver's trip (404) shows "Trip not found".
 
+## Dashboard, scorecards and export (FR-25 to FR-28)
+
+| Page | Who | API |
+| --- | --- | --- |
+| `/dashboard` | Admin, Safety Manager | `GET /api/dashboard/kpis`, `fleet-score-weekly?weeks=8`, `events-by-type?days=30` |
+| `/scorecard` | Driver (own scorecard) | `GET /api/scorecard/me` |
+| `/drivers/:id` | Admin, Safety Manager | `GET /api/scorecard/{id}` |
+| Export (on all three) | Same as the page | `GET /api/reports/scorecard` with `from`, `to`, `format` (xlsx or pdf) and, for one driver, `driverId` |
+
+The charts (`components/reporting`) are plain SVG and bars: a fixed 0 – 100 score axis where a week without data is
+a gap, not a zero, and a table of the weekly values for screen readers. The export validates the date range (at most
+366 days) before the request and downloads the file the API returns, named from its Content-Disposition header.
+
 ## Events and disputes (FR-20, FR-21, #73)
 
 `/events` serves every role through `EventsApi` (`services/events.ts`), on top of `GET /api/events`.

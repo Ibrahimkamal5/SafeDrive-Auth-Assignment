@@ -1,0 +1,23 @@
+.score-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem 3rem;
+}
+app-gauge {
+  width: min(100%, 250px);
+}
+.risk-summary h3 {
+  font-size: 0.875rem;
+  color: var(--sd-text-muted);
+  margin: 0 0 0.5rem;
+}
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 425px), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.chart-grid > * {
+  min-width: 0;
+}

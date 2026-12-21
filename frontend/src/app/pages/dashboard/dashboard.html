@@ -1,0 +1,97 @@
+<app-page-header title="Dashboard" subtitle="Fleet safety performance and driving events.">
+  <button
+    type="button"
+    class="btn btn-outline-secondary btn-sm"
+    (click)="refresh()"
+    [disabled]="loading()"
+  >
+    <app-icon name="refresh" [size]="16" /> Refresh
+  </button>
+</app-page-header>
+
+@let kpiState = kpis();
+@if (kpiState.status === 'error') {
+  <app-panel title="Fleet KPIs">
+    <app-empty-state
+      icon="alert"
+      title="Fleet KPIs could not be loaded"
+      [message]="kpiState.message"
+    />
+  </app-panel>
+} @else {
+  @let values = kpiState.status === 'ready' ? kpiState.data : null;
+  <section
+    class="kpi-grid"
+    aria-label="Fleet key performance indicators"
+    [attr.aria-busy]="kpiState.status === 'loading'"
+  >
+    <app-stat-card
+      label="Active drivers"
+      [value]="values?.activeDrivers"
+      icon="drivers"
+      hint="At least one trip in the last 30 days"
+      [loading]="!values"
+    />
+    <app-stat-card
+      label="Fleet average score"
+      [value]="
+        values?.fleetAverageScore === null ? 'No data' : formatScore(values?.fleetAverageScore)
+      "
+      icon="shield"
+      hint="Average score of active drivers (out of 100)"
+      [loading]="!values"
+    />
+    <app-stat-card
+      label="High-risk drivers"
+      [value]="values?.highRiskDrivers"
+      icon="alert"
+      tone="danger"
+      hint="Active drivers with High risk"
+      [loading]="!values"
+    />
+    <app-stat-card
+      label="Events this week"
+      [value]="values?.eventsThisWeek"
+      icon="events"
+      tone="warning"
+      hint="Since Sunday (UTC); dismissed excluded"
+      [loading]="!values"
+    />
+  </section>
+}
+
+<section class="chart-grid" aria-label="Fleet charts">
+  <app-panel
+    title="Fleet average score per week"
+    subtitle="Last 8 weeks · week starts Sunday (UTC)"
+  >
+    @let weeklyState = weekly();
+    @if (weeklyState.status === 'loading') {
+      <div role="status" aria-label="Loading weekly fleet scores"><app-skeleton [rows]="5" /></div>
+    } @else if (weeklyState.status === 'error') {
+      <app-empty-state
+        icon="alert"
+        title="Weekly scores could not be loaded"
+        [message]="weeklyState.message"
+      />
+    } @else {
+      <app-weekly-score-chart [points]="weeklyPoints()" seriesLabel="Fleet average score" />
+    }
+  </app-panel>
+  <app-panel title="Events by type" subtitle="Last 30 days · dismissed events excluded">
+    @let eventState = events();
+    @if (eventState.status === 'loading') {
+      <div role="status" aria-label="Loading driving events"><app-skeleton [rows]="5" /></div>
+    } @else if (eventState.status === 'error') {
+      <app-empty-state
+        icon="alert"
+        title="Driving events could not be loaded"
+        [message]="eventState.message"
+      />
+    } @else {
+      <app-event-breakdown-chart [events]="eventState.data" />
+    }
+  </app-panel>
+</section>
+
+<app-scorecard-export scope="fleet" />

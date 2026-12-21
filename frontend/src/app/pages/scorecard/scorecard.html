@@ -1,0 +1,56 @@
+<app-page-header
+  [title]="isStaffPage() ? 'Driver scorecard' : 'My scorecard'"
+  subtitle="Current driving performance and safety history."
+>
+  @if (isStaffPage()) {
+    <a routerLink="/drivers" class="btn btn-outline-secondary btn-sm">
+      <app-icon name="chevron-left" [size]="16" /> Back to drivers
+    </a>
+  }
+  <button
+    type="button"
+    class="btn btn-outline-secondary btn-sm"
+    (click)="refresh()"
+    [disabled]="state().status === 'loading'"
+  >
+    <app-icon name="refresh" [size]="16" /> Refresh
+  </button>
+</app-page-header>
+
+@let page = state();
+@if (page.status === 'loading') {
+  <app-panel>
+    <div role="status" aria-label="Loading driver scorecard"><app-skeleton [rows]="6" /></div>
+  </app-panel>
+} @else if (page.status === 'error') {
+  <app-panel>
+    <app-empty-state icon="alert" title="Scorecard could not be loaded" [message]="page.message">
+      <button type="button" class="btn btn-primary btn-sm" (click)="refresh()">Try again</button>
+    </app-empty-state>
+  </app-panel>
+} @else {
+  <app-panel [title]="page.data.fullName" subtitle="Current score · last 30 days">
+    <div class="score-summary">
+      <app-gauge [value]="page.data.currentScore" label="Current score" />
+      <div class="risk-summary">
+        <h3>Risk level</h3>
+        <app-risk-badge [level]="page.data.riskLevel" />
+        @if (page.data.currentScore === null) {
+          <p class="text-body-secondary small mb-0 mt-2">No score data yet.</p>
+        }
+      </div>
+    </div>
+  </app-panel>
+  <section class="chart-grid" aria-label="Driver scorecard charts">
+    <app-panel title="Score per week" subtitle="Last 8 weeks · week starts Sunday (UTC)">
+      <app-weekly-score-chart [points]="page.data.weekly" seriesLabel="Driver score" />
+    </app-panel>
+    <app-panel title="Events by type" subtitle="Last 30 days · dismissed events excluded">
+      <app-event-breakdown-chart [events]="page.data.eventsByType" />
+    </app-panel>
+  </section>
+  <app-scorecard-export
+    [scope]="isStaffPage() ? 'driver' : 'own'"
+    [driverId]="page.data.driverId"
+  />
+}
