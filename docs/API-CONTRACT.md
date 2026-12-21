@@ -427,6 +427,21 @@ plateNumber, startedAt, status, score }], vehicles: [{ id, plateNumber, model, t
 Drivers match on name, e-mail or licence (active first); trips on trip number (`1312` or `#1312`, listed first),
 driver name or plate (newest first); vehicles on plate or model. A driver gets empty `drivers` and `vehicles`.
 
+### Audit log (brief §10.1, extra) — Ashraf
+
+| Method | Route | Who | Query | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/audit-logs` | Admin | `userId`, `systemOnly`, `action`, `from`, `to`, `page`, `pageSize` | 200 `PagedResult<AuditLogDto>` | 400 |
+| GET | `/api/audit-logs/actors` | Admin | | 200 `[{ id, fullName, role }]` | |
+| GET | `/api/audit-logs/actions` | Admin | | 200 `string[]` | |
+
+`AuditLogDto`: `{ id, userId, userName, userRole, action, entityName, entityId, details, timestamp }`, newest first.
+`userId` / `userName` are null for changes made by a background job (`systemOnly=true` lists only those). `from` is
+inclusive and `to` exclusive (UTC); `from` must be before `to`. `details` is JSON text with what changed, where a
+changed value is `{ from, to }`. Actions: `RoleChanged`, `UserDeactivated`, `UserReactivated`, `ScoreRuleChanged`,
+`DisputeAccepted`, `DisputeDismissed`, `CoachingScheduled`, `CoachingRescheduled`, `CoachingCompleted`,
+`CoachingMissed`. Each row is saved in the same transaction as the change it describes.
+
 ---
 
 ## 3. Planned endpoints 🟡
