@@ -10,8 +10,9 @@ public interface IScoreRuleService
 
     Task<ScoreRuleDto> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    /// <summary>Changes the penalty points and the active flag of one rule (Admin).</summary>
-    Task<ScoreRuleDto> UpdateAsync(int id, UpdateScoreRuleRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Changes the penalty points and the active flag of one rule (Admin). The change is recorded in the audit log.</summary>
+    /// <param name="actorId">The signed-in Admin.</param>
+    Task<ScoreRuleDto> UpdateAsync(int actorId, int id, UpdateScoreRuleRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Penalty points per event type as they are right now: inactive rules count 0. Score calculation reads

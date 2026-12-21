@@ -13,12 +13,14 @@ public sealed class UserService : IUserService
     private readonly IUserRepository _users;
     private readonly IRoleRepository _roles;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IAuditLogService _auditLog;
 
-    public UserService(IUserRepository users, IRoleRepository roles, IPasswordHasher passwordHasher)
+    public UserService(IUserRepository users, IRoleRepository roles, IPasswordHasher passwordHasher, IAuditLogService auditLog)
     {
         _users = users;
         _roles = roles;
         _passwordHasher = passwordHasher;
+        _auditLog = auditLog;
     }
 
     public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
@@ -102,7 +104,8 @@ public sealed class UserService : IUserService
             await EnsureAnotherActiveAdminAsync(cancellationToken);
         }
 
-        var wasDriver = user.Role.Name == RoleNames.Driver;
+        var previousRole = user.Role.Name;
+        var wasDriver = previousRole == RoleNames.Driver;
         user.Role = role;
 
         if (role.Name == RoleNames.Driver)
@@ -117,6 +120,9 @@ public sealed class UserService : IUserService
             user.CurrentScore = null;
             user.RiskLevel = null;
         }
+
+        _auditLog.Record(actorId, AuditActions.RoleChanged, AuditEntities.User, user.Id,
+            new { user = user.FullName, role = new { from = previousRole, to = role.Name } });
 
         await _users.SaveChangesAsync(cancellationToken);
         return UserDto.From(user);
@@ -145,6 +151,9 @@ public sealed class UserService : IUserService
         }
 
         user.IsActive = activate;
+        _auditLog.Record(actorId, activate ? AuditActions.UserReactivated : AuditActions.UserDeactivated,
+            AuditEntities.User, user.Id, new { user = user.FullName, email = user.Email, role = user.Role.Name });
+
         await _users.SaveChangesAsync(cancellationToken);
         return UserDto.From(user);
     }

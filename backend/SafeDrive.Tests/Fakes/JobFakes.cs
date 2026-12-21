@@ -42,11 +42,20 @@ internal sealed class FakeScheduledJobRepository : IScheduledJobRepository
         DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
+    /// <summary>Sessions the job will find overdue.</summary>
+    public List<CoachingSession> OverdueSessions { get; } = [];
+
+    public int Saves { get; private set; }
+
     public Task<IReadOnlyList<CoachingSession>> GetOverdueScheduledSessionsAsync(
         DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+        Task.FromResult<IReadOnlyList<CoachingSession>>(OverdueSessions.Where(s => s.ScheduledAt < cutoffUtc).ToList());
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        Saves++;
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class NullEmailSender : IEmailSender

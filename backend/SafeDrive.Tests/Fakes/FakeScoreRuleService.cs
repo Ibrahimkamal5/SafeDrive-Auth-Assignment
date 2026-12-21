@@ -16,6 +16,6 @@ internal sealed class FakeScoreRuleService(IReadOnlyDictionary<DrivingEventType,
     public Task<ScoreRuleDto> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
-    public Task<ScoreRuleDto> UpdateAsync(int id, UpdateScoreRuleRequest request, CancellationToken cancellationToken = default) =>
+    public Task<ScoreRuleDto> UpdateAsync(int actorId, int id, UpdateScoreRuleRequest request, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 }

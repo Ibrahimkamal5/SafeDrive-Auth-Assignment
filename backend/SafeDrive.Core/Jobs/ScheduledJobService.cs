@@ -29,17 +29,20 @@ public sealed class ScheduledJobService : IScheduledJobService
     private readonly IScheduledJobRepository _repository;
     private readonly IEmailSender _email;
     private readonly INotificationService _notifications;
+    private readonly IAuditLogService _auditLog;
 
     public ScheduledJobService(
         IDriverScoreService driverScores,
         IScheduledJobRepository repository,
         IEmailSender email,
-        INotificationService notifications)
+        INotificationService notifications,
+        IAuditLogService auditLog)
     {
         _driverScores = driverScores;
         _repository = repository;
         _email = email;
         _notifications = notifications;
+        _auditLog = auditLog;
     }
 
     public async Task<ScoreJobResult> RecalculateScoresAndFlagHighRiskAsync(
@@ -97,6 +100,14 @@ public sealed class ScheduledJobService : IScheduledJobService
         foreach (var session in sessions)
         {
             session.Status = CoachingSessionStatus.Missed;
+
+            // No user made this change: the job did, so the audit row has no user (brief §10.1).
+            _auditLog.Record(null, AuditActions.CoachingMissed, AuditEntities.CoachingSession, session.Id, new
+            {
+                topic = session.Topic,
+                scheduledAt = session.ScheduledAt,
+                reason = "Not completed within 24 hours of its time"
+            });
         }
 
         await _repository.SaveChangesAsync(cancellationToken);

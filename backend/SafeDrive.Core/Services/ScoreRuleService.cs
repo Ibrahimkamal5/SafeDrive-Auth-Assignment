@@ -1,3 +1,4 @@
+using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.ScoreRules;
 using SafeDrive.Core.Enums;
 using SafeDrive.Core.Exceptions;
@@ -9,10 +10,12 @@ namespace SafeDrive.Core.Services;
 public sealed class ScoreRuleService : IScoreRuleService
 {
     private readonly IScoreRuleRepository _rules;
+    private readonly IAuditLogService _auditLog;
 
-    public ScoreRuleService(IScoreRuleRepository rules)
+    public ScoreRuleService(IScoreRuleRepository rules, IAuditLogService auditLog)
     {
         _rules = rules;
+        _auditLog = auditLog;
     }
 
     public async Task<IReadOnlyList<ScoreRuleDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -29,7 +32,7 @@ public sealed class ScoreRuleService : IScoreRuleService
         return ScoreRuleDto.From(rule);
     }
 
-    public async Task<ScoreRuleDto> UpdateAsync(int id, UpdateScoreRuleRequest request, CancellationToken cancellationToken = default)
+    public async Task<ScoreRuleDto> UpdateAsync(int actorId, int id, UpdateScoreRuleRequest request, CancellationToken cancellationToken = default)
     {
         var rule = await _rules.GetByIdAsync(id, cancellationToken)
                    ?? throw new NotFoundException($"Score rule {id} was not found.");
@@ -41,6 +44,13 @@ public sealed class ScoreRuleService : IScoreRuleService
         {
             return ScoreRuleDto.From(rule);          // nothing changed: keep UpdatedAt as it is
         }
+
+        _auditLog.Record(actorId, AuditActions.ScoreRuleChanged, AuditEntities.ScoreRule, rule.Id, new
+        {
+            rule = rule.EventType.ToString(),
+            penaltyPoints = rule.PenaltyPoints == points ? null : new { from = rule.PenaltyPoints, to = points },
+            active = rule.IsActive == isActive ? null : new { from = rule.IsActive, to = isActive }
+        });
 
         rule.PenaltyPoints = points;
         rule.IsActive = isActive;

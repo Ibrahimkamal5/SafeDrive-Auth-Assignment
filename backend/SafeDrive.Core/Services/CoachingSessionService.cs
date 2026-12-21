@@ -13,13 +13,16 @@ public sealed class CoachingSessionService : ICoachingSessionService
 {
     private readonly ICoachingSessionRepository _repository;
     private readonly INotificationService _notifications;
+    private readonly IAuditLogService _auditLog;
 
     public CoachingSessionService(
         ICoachingSessionRepository repository,
-        INotificationService notifications)
+        INotificationService notifications,
+        IAuditLogService auditLog)
     {
         _repository = repository;
         _notifications = notifications;
+        _auditLog = auditLog;
     }
 
     // FR-22: Schedule a coaching session.
@@ -124,6 +127,13 @@ public sealed class CoachingSessionService : ICoachingSessionService
         await _repository.AddAsync(session, cancellationToken);
 
         // Save the session before sending notifications.
+        await _repository.SaveChangesAsync(cancellationToken);
+
+        // The new session's id exists only after the first save, so its audit row is saved right after it.
+        Record(AuditActions.CoachingScheduled, session, managerId, new
+        {
+            eventIds = session.Events.Select(e => e.Id).ToList()
+        });
         await _repository.SaveChangesAsync(cancellationToken);
 
         await _notifications.NotifyAsync(
@@ -236,7 +246,12 @@ public sealed class CoachingSessionService : ICoachingSessionService
                 "The new session date and time must be in the future.");
         }
 
+        var previousTime = session.ScheduledAt;
         session.ScheduledAt = request.ScheduledAt.Value.UtcDateTime;
+        Record(AuditActions.CoachingRescheduled, session, managerId, new
+        {
+            scheduledAt = new { from = previousTime, to = session.ScheduledAt }
+        });
 
         // Save the new date before sending the notification.
         await _repository.SaveChangesAsync(cancellationToken);
@@ -287,6 +302,7 @@ public sealed class CoachingSessionService : ICoachingSessionService
 
         session.Notes = request.Notes.Trim();
         session.Status = CoachingSessionStatus.Completed;
+        Record(AuditActions.CoachingCompleted, session, managerId, details: null);
 
         await _repository.SaveChangesAsync(cancellationToken);
 
@@ -314,6 +330,7 @@ public sealed class CoachingSessionService : ICoachingSessionService
         }
 
         session.Status = CoachingSessionStatus.Missed;
+        Record(AuditActions.CoachingMissed, session, managerId, details: null);
 
         await _repository.SaveChangesAsync(cancellationToken);
 
@@ -357,6 +374,16 @@ public sealed class CoachingSessionService : ICoachingSessionService
                ?? throw new NotFoundException(
                    "Coaching session not found.");
     }
+
+    /// <summary>Audit log row for a session change (brief §10.1): topic and driver, plus what changed.</summary>
+    private void Record(string action, CoachingSession session, int managerId, object? details) =>
+        _auditLog.Record(managerId, action, AuditEntities.CoachingSession, session.Id, new
+        {
+            topic = session.Topic,
+            driver = session.Driver?.FullName,
+            scheduledAt = session.ScheduledAt,
+            changes = details
+        });
 
     private static void EnsureScheduled(CoachingSession session)
     {
