@@ -9,7 +9,13 @@ namespace SafeDrive.Core.DTOs.Jobs;
 public sealed record JobQueuedDto(string JobId, string Job, string DashboardUrl);
 
 /// <summary>Result of the nightly score job, shown in the Hangfire dashboard.</summary>
-public sealed record ScoreJobResult(int DriversRecalculated, int DriversFlaggedHighRisk, int NotificationsCreated, int EmailsSent, int EmailsFailed);
+public sealed record ScoreJobResult(
+    int DriversRecalculated,
+    int DriversFlaggedHighRisk,
+    int NotificationsCreated,
+    int EmailsSent,
+    int EmailsFailed,
+    int BadgesAwarded = 0);
 
 /// <summary>Result of an email job, shown in the Hangfire dashboard.</summary>
 public sealed record EmailJobResult(int Recipients, int EmailsSent, int EmailsFailed);

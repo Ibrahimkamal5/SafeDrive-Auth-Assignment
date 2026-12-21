@@ -30,19 +30,22 @@ public sealed class ScheduledJobService : IScheduledJobService
     private readonly IEmailSender _email;
     private readonly INotificationService _notifications;
     private readonly IAuditLogService _auditLog;
+    private readonly IBadgeService _badges;
 
     public ScheduledJobService(
         IDriverScoreService driverScores,
         IScheduledJobRepository repository,
         IEmailSender email,
         INotificationService notifications,
-        IAuditLogService auditLog)
+        IAuditLogService auditLog,
+        IBadgeService badges)
     {
         _driverScores = driverScores;
         _repository = repository;
         _email = email;
         _notifications = notifications;
         _auditLog = auditLog;
+        _badges = badges;
     }
 
     public async Task<ScoreJobResult> RecalculateScoresAndFlagHighRiskAsync(
@@ -52,12 +55,17 @@ public sealed class ScheduledJobService : IScheduledJobService
             cancellationToken);
 
         var flag = await FlagHighRiskAsync(results, cancellationToken);
+
+        // Brief §10.1: badges are awarded in the nightly job, from the scores just saved.
+        var badges = await _badges.AwardBadgesAsync(DateTime.UtcNow, cancellationToken);
+
         return new ScoreJobResult(
             results.Count,
             flag.Flagged,
             flag.NotificationsCreated,
             flag.EmailsSent,
-            flag.EmailsFailed);
+            flag.EmailsFailed,
+            badges.Total);
     }
 
     public async Task<EmailJobResult> SendWeeklyScorecardsAsync(CancellationToken cancellationToken = default)
