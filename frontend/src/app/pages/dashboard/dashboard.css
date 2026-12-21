@@ -1,0 +1,17 @@
+.kpi-grid,
+.chart-grid {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+}
+.chart-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 425px), 1fr));
+  margin-top: 1.25rem;
+}
+.chart-grid > *,
+.kpi-grid > * {
+  min-width: 0;
+}

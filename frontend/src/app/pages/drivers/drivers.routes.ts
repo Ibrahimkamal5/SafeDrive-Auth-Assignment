@@ -16,7 +16,7 @@ export const DRIVERS_ROUTES: Routes = [
   {
     path: ':id',
     title: 'Driver scorecard · SafeDrive',
-    data: { roles: ACCESS.staff, heading: 'Driver scorecard', ticket: 'FR-27 (#77)' },
-    loadComponent: () => import('../coming-soon/coming-soon').then((m) => m.ComingSoon),
+    data: { roles: ACCESS.staff },
+    loadComponent: () => import('../scorecard/scorecard').then((m) => m.Scorecard),
   },
 ];

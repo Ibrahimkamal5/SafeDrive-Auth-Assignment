@@ -1,0 +1,66 @@
+<app-panel
+  [title]="scope() === 'fleet' ? 'Export fleet scorecards' : 'Export scorecard'"
+  [subtitle]="
+    scope() === 'fleet'
+      ? 'All active drivers · choose a date range'
+      : 'Choose a date range for this driver'
+  "
+>
+  <p class="report-description">
+    Includes completed trips, distance, score, risk level, events by type and coaching sessions.
+  </p>
+  <fieldset [disabled]="downloading() !== null" class="export-fields">
+    <div>
+      <label for="scorecard-report-from" class="form-label">From (UTC)</label>
+      <input
+        id="scorecard-report-from"
+        class="form-control"
+        type="date"
+        required
+        [value]="from()"
+        (input)="changeDate('from', $event)"
+      />
+    </div>
+    <div>
+      <label for="scorecard-report-to" class="form-label">To (UTC)</label>
+      <input
+        id="scorecard-report-to"
+        class="form-control"
+        type="date"
+        required
+        [value]="to()"
+        (input)="changeDate('to', $event)"
+      />
+    </div>
+    <div class="export-buttons">
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!!validation() || downloading() !== null"
+        (click)="download('xlsx')"
+      >
+        <app-icon name="download" [size]="16" /> Export Excel
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="!!validation() || downloading() !== null"
+        (click)="download('pdf')"
+      >
+        <app-icon name="download" [size]="16" /> Export PDF
+      </button>
+    </div>
+  </fieldset>
+  <p class="text-body-secondary small mt-2 mb-0">Both dates included · maximum 366 days.</p>
+  @if (validation(); as message) {
+    <p class="text-danger small mt-2 mb-0" role="alert">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="text-danger small mt-2 mb-0" role="alert">{{ message }}</p>
+  }
+  @if (downloading()) {
+    <p class="small mt-2 mb-0" role="status">Preparing download…</p>
+  } @else if (success(); as message) {
+    <p class="text-success small mt-2 mb-0" role="status">{{ message }}</p>
+  }
+</app-panel>

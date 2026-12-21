@@ -1,0 +1,15 @@
+@if (total() === 0) {
+  <p class="no-events" role="status">No driving events in this period.</p>
+}
+<ul class="event-bars" aria-label="Driving events by type">
+  @for (bar of bars(); track bar.type) {
+    <li>
+      <div class="bar-label">
+        <span>{{ bar.label }}</span><strong>{{ bar.count }}</strong>
+      </div>
+      <div class="bar-track" aria-hidden="true">
+        <div class="bar-fill" [style.width.%]="bar.width"></div>
+      </div>
+    </li>
+  }
+</ul>

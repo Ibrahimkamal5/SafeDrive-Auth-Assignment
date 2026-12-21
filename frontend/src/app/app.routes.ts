@@ -84,8 +84,8 @@ export const routes: Routes = [
       {
         path: 'scorecard',
         title: 'My scorecard · SafeDrive',
-        data: { roles: ACCESS.driver, heading: 'My scorecard', ticket: 'FR-27 (#32)' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.driver },
+        loadComponent: () => import('./pages/scorecard/scorecard').then((m) => m.Scorecard),
       },
       {
         path: 'my-trip',
@@ -98,8 +98,8 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Dashboard · SafeDrive',
-        data: { roles: ACCESS.staff, heading: 'Dashboard', ticket: 'FR-25, FR-26 (#30, #31)' },
-        loadComponent: comingSoon,
+        data: { roles: ACCESS.staff },
+        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
         path: 'monitoring',

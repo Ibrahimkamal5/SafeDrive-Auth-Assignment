@@ -1,0 +1,43 @@
+@if (!hasData()) {
+  <p class="no-data" role="status">No score data for these weeks.</p>
+}
+<div class="chart-scroll">
+  <svg
+    viewBox="0 0 640 214"
+    role="img"
+    [attr.aria-label]="seriesLabel() + ' by week, from 0 to 100'"
+  >
+    @for (tick of ticks; track tick) {
+      <line class="gridline" x1="48" x2="616" [attr.y1]="y(tick)" [attr.y2]="y(tick)" />
+      <text class="axis" x="39" [attr.y]="y(tick) + 4" text-anchor="end">{{ tick }}</text>
+    }
+    <path class="score-line" [attr.d]="line()" />
+    @for (point of chartPoints(); track point.weekStart) {
+      <text class="axis" [attr.x]="point.x" y="202" text-anchor="middle">{{ point.label }}</text>
+      @if (point.y !== null) {
+        <circle class="score-point" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
+          <title>{{ point.weekStart }}: {{ formatScore(point.score) }}</title>
+        </circle>
+      }
+    }
+  </svg>
+</div>
+<details class="weekly-values">
+  <summary>View weekly values (UTC)</summary>
+  <table class="table sd-table mb-0">
+    <thead>
+      <tr>
+        <th scope="col">Week starting</th>
+        <th scope="col">{{ seriesLabel() }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (point of points(); track point.weekStart) {
+        <tr>
+          <th scope="row">{{ point.weekStart }}</th>
+          <td>{{ point.score === null ? 'No data' : formatScore(point.score) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</details>
