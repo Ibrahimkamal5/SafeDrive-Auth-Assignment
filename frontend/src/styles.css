@@ -467,9 +467,11 @@ h3 {
   }
 }
 
-/* Children of .sd-stagger rise in one after another (KPI cards, chart panels). */
+/* Children of .sd-stagger rise in one after another (KPI cards, chart panels). "backwards" applies the first
+ * frame during the delay but keeps no transform once the animation ends, so the cards are not left on their own
+ * compositing layer (which can stop them repainting, for example after a theme change). */
 .sd-stagger > * {
-  animation: sd-rise 360ms var(--sd-ease) both;
+  animation: sd-rise 360ms var(--sd-ease) backwards;
 }
 .sd-stagger > :nth-child(2) {
   animation-delay: 60ms;

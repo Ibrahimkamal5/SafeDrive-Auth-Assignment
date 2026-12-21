@@ -47,6 +47,8 @@ export class WeeklyScoreChart {
           fill: 'origin',
           borderWidth: 2,
           tension: 0.35,
+          // Monotone curves never bend above or below the real weekly values.
+          cubicInterpolationMode: 'monotone',
           pointRadius: 4,
           pointHoverRadius: 6,
           pointBackgroundColor: palette.primary,
