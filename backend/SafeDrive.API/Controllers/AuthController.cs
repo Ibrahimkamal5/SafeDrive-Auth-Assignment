@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SafeDrive.API.Extensions;
 using SafeDrive.API.Filters;
+using SafeDrive.API.Jobs;
 using SafeDrive.Core.DTOs.Auth;
 using SafeDrive.Core.Interfaces.Services;
 
@@ -24,6 +25,7 @@ public sealed class AuthController : ControllerBase
     /// <response code="400">Missing or malformed e-mail / password.</response>
     /// <response code="401">Wrong e-mail or password.</response>
     /// <response code="403">The account is deactivated, or locked after three failed attempts.</response>
+    /// <remarks>A successful login also removes the Hangfire dashboard cookie left by an earlier Admin session.</remarks>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
@@ -33,7 +35,22 @@ public sealed class AuthController : ControllerBase
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
     {
         var response = await _authService.LoginAsync(request, cancellationToken);
+        HangfireDashboardAuthorization.ClearCookie(Response);
         return Ok(response);
+    }
+
+    /// <summary>
+    /// Ends the browser session on the server side: removes the HttpOnly Hangfire dashboard cookie, which the
+    /// Angular app cannot delete itself. The JWT is stateless; the app drops it from localStorage.
+    /// </summary>
+    /// <response code="204">Done (also when there was no cookie or no token).</response>
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public IActionResult Logout()
+    {
+        HangfireDashboardAuthorization.ClearCookie(Response);
+        return NoContent();
     }
 
     /// <summary>Returns the user that owns the token — a quick way to test the token in Swagger.</summary>
