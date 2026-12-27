@@ -9,12 +9,14 @@ public sealed class SaveVehicleDto
     public const int MaxYear = 2100;
 
     /// <summary>Stored trimmed and in upper case, so "abc-123 " and "ABC-123" are the same plate.</summary>
-    [Required, StringLength(20, MinimumLength = 2)]
+    [Required(ErrorMessage = "Plate number is required.")]
+    [StringLength(20, MinimumLength = 2, ErrorMessage = "Plate number must be between 2 and 20 characters.")]
     [RegularExpression(@"^\s*[A-Za-z0-9][A-Za-z0-9\- ]*\s*$",
         ErrorMessage = "Plate number can contain only letters, digits, spaces and hyphens.")]
     public string PlateNumber { get; set; } = string.Empty;
 
-    [Required, StringLength(100, MinimumLength = 2)]
+    [Required(ErrorMessage = "Model is required.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "Model must be between 2 and 100 characters.")]
     public string Model { get; set; } = string.Empty;
 
     /// <summary>Van, Truck or Car.</summary>

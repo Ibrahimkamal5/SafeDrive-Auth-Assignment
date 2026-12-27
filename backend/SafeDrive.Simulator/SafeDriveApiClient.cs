@@ -32,12 +32,12 @@ public sealed class SafeDriveApiClient : IDisposable
         return login.User.FullName;
     }
 
-    /// <summary>A random vehicle from <c>GET /api/vehicles</c>; null when the driver may not read the list.</summary>
-    public async Task<Vehicle?> PickVehicleAsync(Random random, CancellationToken ct)
+    /// <summary>The vehicles from <c>GET /api/vehicles</c> in random order; empty when the driver may not read the list.</summary>
+    public async Task<IReadOnlyList<Vehicle>> GetVehiclesInRandomOrderAsync(Random random, CancellationToken ct)
     {
         using var response = await _http.GetAsync("api/vehicles?pageSize=100", ct);
         if (response.StatusCode == HttpStatusCode.Forbidden)
-            return null;   // before FR-09 only an Admin can read vehicles
+            return [];   // before FR-09 only an Admin can read vehicles
         await EnsureSuccessAsync(response, "Reading the vehicles", ct);
 
         // FR-09 returns a page ({ items: [...] }); the older API returned a plain array.
@@ -47,10 +47,14 @@ public sealed class SafeDriveApiClient : IDisposable
             : document.RootElement.GetProperty("items");
         var vehicles = items.Deserialize<List<Vehicle>>(Json) ?? [];
 
-        return vehicles.Count == 0 ? null : vehicles[random.Next(vehicles.Count)];
+        // Random order: the simulator tries the next one when a vehicle is already on a trip (409).
+        return vehicles.OrderBy(_ => random.Next()).ToList();
     }
 
-    /// <summary><c>POST /api/trips</c>. A 409 (a trip already in progress) returns null so the caller can resume it.</summary>
+    /// <summary>
+    /// <c>POST /api/trips</c>. A 409 returns null: the driver already has a trip in progress (the caller resumes it)
+    /// or the vehicle is on another driver's trip (the caller tries another vehicle).
+    /// </summary>
     public async Task<Trip?> StartTripAsync(int vehicleId, CancellationToken ct)
     {
         using var response = await _http.PostAsJsonAsync("api/trips", new { vehicleId }, Json, ct);

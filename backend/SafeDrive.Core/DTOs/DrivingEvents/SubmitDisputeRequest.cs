@@ -6,7 +6,7 @@ namespace SafeDrive.Core.DTOs.DrivingEvents;
 public sealed class SubmitDisputeRequest
 {
     /// <summary>Why the driver believes the event is wrong (5 - 1000 characters).</summary>
-    [Required]
-    [StringLength(1000, MinimumLength = 5)]
+    [Required(ErrorMessage = "Reason is required.")]
+    [StringLength(1000, MinimumLength = 5, ErrorMessage = "Reason must be between 5 and 1000 characters.")]
     public string Reason { get; set; } = string.Empty;
 }

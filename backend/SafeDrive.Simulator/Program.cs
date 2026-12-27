@@ -118,18 +118,32 @@ async Task<Trip> StartOrResumeTripAsync()
         return current;
     }
 
-    var vehicleId = options.VehicleId;
-    if (vehicleId is null)
+    if (options.VehicleId is int chosen)
     {
-        var vehicle = await api.PickVehicleAsync(random, CancellationToken.None)
-            ?? throw new SimulatorException("No vehicle to drive: pass one with --vehicle <id>.");
-        vehicleId = vehicle.Id;
+        return await StartInAsync(chosen)
+            ?? throw new SimulatorException($"Vehicle {chosen} is already on a trip in progress. Choose another one.");
     }
 
-    return await api.StartTripAsync(vehicleId.Value, CancellationToken.None)
-        // 409: another trip was started between the two calls; carry on with that one.
-        ?? await api.GetCurrentTripAsync(CancellationToken.None)
-        ?? throw new SimulatorException("The API refused to start a trip.");
+    var vehicles = await api.GetVehiclesInRandomOrderAsync(random, CancellationToken.None);
+    if (vehicles.Count == 0)
+        throw new SimulatorException("No vehicle to drive: pass one with --vehicle <id>.");
+
+    foreach (var vehicle in vehicles)
+    {
+        var trip = await StartInAsync(vehicle.Id);
+        if (trip is not null)
+            return trip;
+    }
+
+    throw new SimulatorException("Every vehicle is already on a trip in progress. Try again later.");
+}
+
+// 409 has two causes: this driver's trip was started between the two calls (carry on with it),
+// or the vehicle is already on another driver's trip (null: the caller tries another vehicle).
+async Task<Trip?> StartInAsync(int vehicleId)
+{
+    return await api.StartTripAsync(vehicleId, CancellationToken.None)
+        ?? await api.GetCurrentTripAsync(CancellationToken.None);
 }
 
 EventToSend NextEvent(Route route)

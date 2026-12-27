@@ -535,6 +535,10 @@ namespace SafeDrive.Infra.Data.Migrations
 
                     b.HasIndex("DriverId", "StartedAt");
 
+                    b.HasIndex(new[] { "VehicleId" }, "UX_Trips_OneInProgressPerVehicle")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'InProgress'");
+
                     b.ToTable("Trips", null, t =>
                         {
                             t.HasCheckConstraint("CK_Trips_DistanceKm", "\"DistanceKm\" >= 0");

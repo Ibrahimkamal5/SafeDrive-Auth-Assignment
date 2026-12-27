@@ -4,18 +4,18 @@ namespace SafeDrive.Core.DTOs.Coaching;
 
 public sealed class CreateCoachingSessionRequest
 {
-    [Required]
-    [Range(1, int.MaxValue)]
+    [Required(ErrorMessage = "DriverId is required.")]
+    [Range(1, int.MaxValue, ErrorMessage = "DriverId must be a valid driver id.")]
     public int? DriverId { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "ScheduledAt is required.")]
     public DateTimeOffset? ScheduledAt { get; set; }
 
-    [Required]
-    [StringLength(200, MinimumLength = 3)]
+    [Required(ErrorMessage = "Topic is required.")]
+    [StringLength(200, MinimumLength = 3, ErrorMessage = "Topic must be between 3 and 200 characters.")]
     public string Topic { get; set; } = string.Empty;
 
-    [Required]
+    [Required(ErrorMessage = "At least one driving event is required.")]
     [MinLength(1, ErrorMessage = "At least one driving event is required.")]
     public List<int> EventIds { get; set; } = new();
 }

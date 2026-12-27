@@ -39,6 +39,9 @@ public sealed class TripRepository : ITripRepository
     public Task<bool> VehicleExistsAsync(int vehicleId, CancellationToken cancellationToken = default) =>
         _db.Vehicles.AnyAsync(v => v.Id == vehicleId, cancellationToken);
 
+    public Task<bool> IsVehicleOnTripAsync(int vehicleId, CancellationToken cancellationToken = default) =>
+        _db.Trips.AnyAsync(t => t.VehicleId == vehicleId && t.Status == TripStatus.InProgress, cancellationToken);
+
     public async Task AddAsync(Trip trip, CancellationToken cancellationToken = default) =>
         await _db.Trips.AddAsync(trip, cancellationToken);
 
