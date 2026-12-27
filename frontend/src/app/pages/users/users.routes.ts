@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { ACCESS } from '../../helpers/navigation';
 import { Users } from './users';
 
@@ -18,5 +19,11 @@ export const USERS_ROUTES: Routes = [
     title: 'New account · SafeDrive',
     data: { roles: ACCESS.admin },
     loadComponent: () => import('./new-user/new-user').then((m) => m.NewUser),
+  },
+  {
+    // The "Account locked" notification links to /users/{id}: open the list on the locked accounts,
+    // where the Admin can unlock it.
+    path: ':id',
+    redirectTo: () => inject(Router).parseUrl('/users?status=locked'),
   },
 ];
