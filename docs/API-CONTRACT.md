@@ -55,7 +55,7 @@ app may already use it.
 | 401 Unauthorized | No token, invalid or expired token, or wrong login |
 | 403 Forbidden | Signed in but the role is not allowed, or the password must be changed first; on login, the account is deactivated or locked |
 | 404 Not Found | The id does not exist, or it belongs to another user ("own only") |
-| 409 Conflict | Unique value already used, or the action conflicts with the current state (second trip in progress, deleting a vehicle with trips) |
+| 409 Conflict | Unique value already used, or the action conflicts with the current state (second trip in progress, vehicle already on a trip, deleting a vehicle with trips) |
 
 ### 1.4 Errors
 
@@ -262,7 +262,7 @@ Missed by the `mark-missed-sessions` job (§6.2).
 
 | Method | Route | Who | Body | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/api/trips` | Driver | `{ vehicleId }` | 201 `TripDto` (InProgress), `Location: /api/trips/{id}` | 400, 404 vehicle, **409 a trip already in progress** |
+| POST | `/api/trips` | Driver | `{ vehicleId }` | 201 `TripDto` (InProgress), `Location: /api/trips/{id}` | 400, 404 vehicle, **409 a trip already in progress, or the vehicle is on another driver's trip** |
 | GET | `/api/trips/current` | Driver | | 200 `TripDto` or 204 when none | |
 
 `TripDto`: `{ id, driverId, driverName, vehicleId, plateNumber, startedAt, endedAt, distanceKm, score, status, eventCount }`.
