@@ -125,7 +125,7 @@ public sealed class ScheduledJobService : IScheduledJobService
             await _notifications.NotifyAsync(
                 session.DriverId,
                 "Coaching session missed",
-                $"The coaching session \"{session.Topic}\" on {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC was marked as missed.",
+                $"The coaching session \"{session.Topic}\" on {FleetTime.Format(session.ScheduledAt)} was marked as missed.",
                 $"/coaching-sessions/{session.Id}",
                 cancellationToken);
         }
@@ -238,7 +238,7 @@ public sealed class ScheduledJobService : IScheduledJobService
             html.AppendLine("<p>Driving events this week:</p><ul>");
             foreach (var e in d.EventsByType.OrderByDescending(e => e.Count))
             {
-                html.AppendLine($"<li>{e.Type}: {e.Count}</li>");
+                html.AppendLine($"<li>{EventLabels.Of(e.Type)}: {e.Count}</li>");
             }
 
             html.AppendLine("</ul>");

@@ -139,7 +139,7 @@ public sealed class CoachingSessionService : ICoachingSessionService
         await _notifications.NotifyAsync(
             driver.Id,
             "Coaching session scheduled",
-            $"A coaching session has been scheduled for {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC. Topic: {session.Topic}",
+            $"A coaching session has been scheduled for {FleetTime.Format(session.ScheduledAt)}. Topic: {session.Topic}",
             "/coaching-sessions",
             cancellationToken);
 
@@ -259,7 +259,7 @@ public sealed class CoachingSessionService : ICoachingSessionService
         await _notifications.NotifyAsync(
             session.DriverId,
             "Coaching session rescheduled",
-            $"Your coaching session has been rescheduled to {session.ScheduledAt:yyyy-MM-dd HH:mm} UTC. Topic: {session.Topic}",
+            $"Your coaching session has been rescheduled to {FleetTime.Format(session.ScheduledAt)}. Topic: {session.Topic}",
             "/coaching-sessions",
             cancellationToken);
 

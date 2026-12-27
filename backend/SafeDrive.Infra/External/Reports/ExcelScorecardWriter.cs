@@ -1,4 +1,5 @@
 using ClosedXML.Excel;
+using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Reports;
 using SafeDrive.Core.Enums;
 using SafeDrive.Core.Interfaces.External;
@@ -76,12 +77,5 @@ public sealed class ExcelScorecardWriter : IScorecardReportWriter
         return stream.ToArray();
     }
 
-    internal static string Label(DrivingEventType type) => type switch
-    {
-        DrivingEventType.HarshBraking => "Harsh braking",
-        DrivingEventType.HarshAcceleration => "Harsh acceleration",
-        DrivingEventType.SharpTurn => "Sharp turn",
-        DrivingEventType.PhoneUse => "Phone use",
-        _ => type.ToString()
-    };
+    internal static string Label(DrivingEventType type) => EventLabels.Of(type);
 }
