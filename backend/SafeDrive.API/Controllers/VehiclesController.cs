@@ -129,7 +129,7 @@ public sealed class VehiclesController : ControllerBase
 
         var invalid = await _photos.ValidateAsync(file, cancellationToken);
         if (invalid is not null)
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: invalid);
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad request", detail: invalid);
 
         var newUrl = await _photos.SaveAsync(file, IPhotoStorage.Vehicles, cancellationToken);
         var result = await _vehicleService.SetPhotoAsync(id, newUrl, cancellationToken);
@@ -143,11 +143,12 @@ public sealed class VehiclesController : ControllerBase
         return Ok(result.Vehicle);
     }
 
+    // Same shape as GlobalExceptionHandler: a short title for the status, the message in detail.
     private ObjectResult ToError(VehicleError error) => error switch
     {
-        VehicleError.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "Vehicle not found."),
-        VehicleError.DuplicatePlate => Problem(statusCode: StatusCodes.Status409Conflict, title: "A vehicle with this plate number already exists."),
-        VehicleError.HasTrips => Problem(statusCode: StatusCodes.Status409Conflict, title: "Cannot delete a vehicle that has trips."),
-        _ => Problem(statusCode: StatusCodes.Status500InternalServerError)
+        VehicleError.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found", detail: "Vehicle not found."),
+        VehicleError.DuplicatePlate => Problem(statusCode: StatusCodes.Status409Conflict, title: "Conflict", detail: "A vehicle with this plate number already exists."),
+        VehicleError.HasTrips => Problem(statusCode: StatusCodes.Status409Conflict, title: "Conflict", detail: "Cannot delete a vehicle that has trips."),
+        _ => Problem(statusCode: StatusCodes.Status500InternalServerError, title: "Server error", detail: "An unexpected error occurred.")
     };
 }
