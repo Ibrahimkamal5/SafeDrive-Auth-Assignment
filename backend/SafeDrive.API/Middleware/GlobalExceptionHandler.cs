@@ -15,6 +15,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 {
     /// <summary>Partial unique index on Trips: one trip In Progress per driver (TripConfiguration).</summary>
     private const string OneTripInProgressIndex = "UX_Trips_OneInProgressPerDriver";
+    private const string OneTripPerVehicleIndex = "UX_Trips_OneInProgressPerVehicle";
 
     private readonly IProblemDetailsService _problemDetailsService;
     private readonly ILogger<GlobalExceptionHandler> _logger;
@@ -61,6 +62,9 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     // Two "start trip" requests at the same moment: the second hits the one-trip-in-progress index (#13).
                     DbUpdateException { InnerException: PostgresException { ConstraintName: OneTripInProgressIndex } }
                         => "You already have a trip in progress. End it before starting a new one.",
+                    // Two drivers start a trip in the same vehicle at the same moment (#121).
+                    DbUpdateException { InnerException: PostgresException { ConstraintName: OneTripPerVehicleIndex } }
+                        => "This vehicle is already on a trip in progress. Choose another vehicle.",
                     DbUpdateException when status == StatusCodes.Status409Conflict => "A record with the same unique value already exists.",
                     _ => "An unexpected error occurred."
                 }

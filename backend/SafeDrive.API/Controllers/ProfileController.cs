@@ -66,7 +66,7 @@ public sealed class ProfileController : ControllerBase
     {
         var invalid = await _photos.ValidateAsync(file, cancellationToken);
         if (invalid is not null)
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: invalid);
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad request", detail: invalid);
 
         var newUrl = await _photos.SaveAsync(file, IPhotoStorage.Users, cancellationToken);
         try

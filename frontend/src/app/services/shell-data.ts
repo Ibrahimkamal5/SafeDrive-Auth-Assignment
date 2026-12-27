@@ -23,6 +23,8 @@ export const NIGHTLY_JOB_ID = 'recalculate-scores';
  * - Admin: whether the API answers ("API healthy");
  * - Driver: the trip in progress, if any.
  * Values load on sign-in and refresh every minute; signing out clears them. A failed call keeps the last value.
+ * Staff also reload the activity when the server pushes that a trip started or ended, so the count of trips in
+ * progress does not wait for the next refresh.
  */
 @Injectable({ providedIn: 'root' })
 export class ShellData {
@@ -60,19 +62,24 @@ export class ShellData {
       untracked(() => (active ? this.start() : this.stop()));
     });
 
-    inject(LiveMonitoring)
-      .notifications$.pipe(takeUntilDestroyed())
-      .subscribe((notification) => {
-        this.unread.update((count) => (count ?? 0) + 1);
-        const link = notification.link;
-        this.toast.info(
-          notification.title,
-          link ? { label: 'View', run: () => void this.router.navigateByUrl(link) } : undefined,
-        );
-        if (this.isStaff()) {
-          this.loadActivity(); // a new dispute changes the open disputes count
-        }
-      });
+    const live = inject(LiveMonitoring);
+    live.notifications$.pipe(takeUntilDestroyed()).subscribe((notification) => {
+      this.unread.update((count) => (count ?? 0) + 1);
+      const link = notification.link;
+      this.toast.info(
+        notification.title,
+        link ? { label: 'View', run: () => void this.router.navigateByUrl(link) } : undefined,
+      );
+      if (this.isStaff()) {
+        this.loadActivity(); // a new dispute changes the open disputes count
+      }
+    });
+
+    live.tripChanges$.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.active() && this.isStaff()) {
+        this.loadActivity();
+      }
+    });
 
     inject(DestroyRef).onDestroy(() => this.stop());
   }

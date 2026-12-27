@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Role } from '../models/user.models';
 import { FakeHubConnection, fakeHubConnectionFactory } from '../testing/fake-hub-connection';
 import { Auth } from './auth';
-import { LIVE_HUB_CONNECTION_FACTORY, NOTIFICATION_CREATED } from './live-monitoring';
+import { LIVE_HUB_CONNECTION_FACTORY, NOTIFICATION_CREATED, TRIP_CHANGED } from './live-monitoring';
 import { SHELL_REFRESH_MS, ShellData } from './shell-data';
 import { ToastService } from './toast';
 
@@ -139,6 +139,19 @@ describe('ShellData (#82)', () => {
     expect(toast.message).toBe('Dispute submitted');
     toasts.runAction(toast.id);
     expect(navigate).toHaveBeenCalledWith('/events/41');
+  });
+
+  it('reloads the trips in progress at once when a trip starts or ends', () => {
+    signIn('SafetyManager');
+    const service = setup();
+    http.expectOne('/api/notifications/unread-count').flush({ count: 0 });
+    http.expectOne('/api/dashboard/activity').flush({ tripsInProgress: 0, openDisputes: 0 });
+    http.expectOne('/api/admin/jobs').flush(JOBS);
+
+    hubs[0].receive(TRIP_CHANGED, { tripId: 7, status: 'InProgress' });
+
+    http.expectOne('/api/dashboard/activity').flush({ tripsInProgress: 1, openDisputes: 0 });
+    expect(service.activity()?.tripsInProgress).toBe(1);
   });
 
   it('reports the API as unreachable and keeps the last values', () => {

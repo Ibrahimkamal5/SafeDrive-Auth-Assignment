@@ -58,6 +58,8 @@ export const SAFETY_HUB_URL = `${environment.apiBaseUrl}/hubs/safety`;
 
 /** Server-to-client method that carries one new driving event (sent to Admins and Safety Managers only). */
 export const EVENT_RECEIVED = 'eventReceived';
+/** Server → staff: a trip started or ended (`{ tripId, status }`). */
+export const TRIP_CHANGED = 'tripChanged';
 
 /** Server-to-client method that carries one new notification for the signed-in user (#81). */
 export const NOTIFICATION_CREATED = 'notificationCreated';
@@ -101,6 +103,10 @@ export class LiveMonitoring {
   /** New notifications of the signed-in user, as the server saves them. */
   readonly notifications$ = this.notificationSubject.asObservable();
 
+  private readonly tripChangeSubject = new Subject<void>();
+  /** Admins and Safety Managers: a trip started or ended, so the count of trips in progress changed. */
+  readonly tripChanges$ = this.tripChangeSubject.asObservable();
+
   constructor() {
     // Connect once signed in. Not while a temporary password must be changed: the hub would close the connection.
     effect(() => {
@@ -130,6 +136,7 @@ export class LiveMonitoring {
     ) => void);
     connection.on(NOTIFICATION_CREATED, ((notification: NotificationItem) =>
       this.notificationSubject.next(notification)) as (...args: never[]) => void);
+    connection.on(TRIP_CHANGED, () => this.tripChangeSubject.next());
     connection.onreconnecting(() => this.stateSignal.set('reconnecting'));
     connection.onreconnected(() => this.stateSignal.set('live'));
     connection.onclose(() => {

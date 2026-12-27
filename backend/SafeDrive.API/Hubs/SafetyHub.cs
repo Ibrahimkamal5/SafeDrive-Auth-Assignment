@@ -11,7 +11,8 @@ namespace SafeDrive.API.Hubs;
 /// <item>each connection joins its own user group and receives <see cref="NotificationCreated"/> for its own
 /// notifications, so the bell updates without reloading (#81);</item>
 /// <item>Admins and Safety Managers also join <see cref="SafetyManagersGroup"/> and receive <see cref="EventReceived"/>
-/// whenever a driving event is saved (FR-19). Drivers never join it, so they never see other drivers' events.</item>
+/// whenever a driving event is saved (FR-19), and <see cref="TripChanged"/> when a trip starts or ends.
+/// Drivers never join it, so they never see other drivers' events.</item>
 /// </list>
 /// Clients only listen, so the hub has no client-callable methods.
 /// </summary>
@@ -22,6 +23,7 @@ public sealed class SafetyHub : Hub
     public const string SafetyManagersGroup = "safety-managers";
     public const string EventReceived = "eventReceived";
     public const string NotificationCreated = "notificationCreated";
+    public const string TripChanged = "tripChanged";
 
     /// <summary>The group of one user's connections (one per open tab).</summary>
     public static string UserGroup(int userId) => $"user-{userId}";

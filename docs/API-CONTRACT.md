@@ -138,6 +138,7 @@ Final states (Accepted, Dismissed, Completed, Missed) refuse every action.
 | POST | `/api/auth/login` | Anyone | `{ email, password }` | 200 `{ token, expiresAt, user }` | 400, 401, 403 deactivated or locked |
 | GET | `/api/auth/me` | Signed in | | 200 `UserSummaryDto` | 401 |
 | POST | `/api/auth/change-password` | Signed in | `{ currentPassword, newPassword }` | 200 new `{ token, expiresAt, user }` | 400, 401 |
+| POST | `/api/auth/logout` | Anyone | | 204; removes the HttpOnly Hangfire dashboard cookie (login removes it too, #125) | |
 
 `user` in the login response: `{ id, fullName, email, role, photoUrl, mustChangePassword }`. When
 `mustChangePassword` is true, Angular sends the user to the change-password page first.
@@ -405,6 +406,7 @@ the saved notification.
 | Groups | Every connection joins `user-{id}`; Admins and Safety Managers also join `safety-managers` |
 | Server → client | `eventReceived` with `LiveEventDto` to `safety-managers`, sent the moment `POST /api/trips/{id}/events` saves an event |
 | Server → client | `notificationCreated` with `NotificationDto` to `user-{id}`, sent the moment a notification for that user is saved (#81) |
+| Server → client | `tripChanged` with `{ tripId, status }` to `safety-managers` when a trip starts (`InProgress`) or ends (`Completed`); the app shell reloads its trips-in-progress count (#130) |
 | Client → server | none (the screen only listens) |
 
 `LiveEventDto`: `{ id, tripId, driverId, driverName, plateNumber, type, severity, speedKmh, latitude, longitude,

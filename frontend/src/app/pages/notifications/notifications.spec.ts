@@ -2,10 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { Notifications } from './notifications';
 import { Auth } from '../../services/auth';
+import { LiveMonitoring } from '../../services/live-monitoring';
 import { NotificationsApi } from '../../services/notifications';
 import { ShellData } from '../../services/shell-data';
 import { ToastService } from '../../services/toast';
@@ -64,6 +65,8 @@ describe('Notifications', () => {
 
   let currentRole: ReturnType<typeof signal<string | null>>;
 
+  let pushed: Subject<NotificationItem>;
+
   async function createComponent(role = 'Driver'): Promise<void> {
     currentRole = signal<string | null>(role);
 
@@ -87,6 +90,8 @@ describe('Notifications', () => {
       navigateByUrl: vi.fn<Router['navigateByUrl']>().mockResolvedValue(true),
     };
 
+    pushed = new Subject<NotificationItem>();
+
     api.list.mockReturnValue(of(pageResult));
     api.markRead.mockReturnValue(of(void 0));
     api.markAllRead.mockReturnValue(of(void 0));
@@ -102,6 +107,7 @@ describe('Notifications', () => {
         },
         { provide: Router, useValue: router },
         { provide: ToastService, useValue: toast },
+        { provide: LiveMonitoring, useValue: { notifications$: pushed.asObservable() } },
       ],
     }).compileComponents();
 
@@ -112,6 +118,29 @@ describe('Notifications', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+  });
+
+  it('shows a notification pushed by the server at the top of the first page', async () => {
+    await createComponent();
+    const live: NotificationItem = { ...sampleNotification, id: 99, title: 'Dispute upheld' };
+
+    pushed.next(live);
+    pushed.next(live); // the same push twice is shown once
+    fixture.detectChanges();
+
+    expect(component.items().map((item: NotificationItem) => item.id)).toEqual([99, 12, 13]);
+    expect(component.totalCount()).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('Dispute upheld');
+  });
+
+  it('keeps the list of a later page and only updates the total', async () => {
+    await createComponent();
+    component.page.set(2);
+
+    pushed.next({ ...sampleNotification, id: 99 });
+
+    expect(component.items().map((item: NotificationItem) => item.id)).toEqual([12, 13]);
+    expect(component.totalCount()).toBe(3);
   });
 
   it('should create the notifications page', async () => {

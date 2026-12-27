@@ -251,8 +251,9 @@ public sealed class DisputeService : IDisputeService
             note
         });
 
+    /// <summary>"medium phone use", for notification text.</summary>
     private static string Describe(DrivingEvent e) =>
-        $"{e.Severity.ToString().ToLowerInvariant()} {e.Type}";
+        $"{e.Severity.ToString().ToLowerInvariant()} {EventLabels.InSentence(e.Type)}";
 
     /// <summary>
     /// Keeps notifications within the 1000-character Message column;

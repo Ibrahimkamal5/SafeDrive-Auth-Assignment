@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.DrivingEvents;
@@ -73,6 +72,8 @@ public sealed class TripService : ITripService
 
         await _trips.AddAsync(trip, cancellationToken);
         await _trips.SaveChangesAsync(cancellationToken);
+
+        await AnnounceTripChangedAsync(trip.Id, TripStatus.InProgress, cancellationToken);
 
         // Read it back with the driver name and plate number for the response.
         var saved = await _trips.GetByIdAsync(trip.Id, cancellationToken)
@@ -154,6 +155,8 @@ public sealed class TripService : ITripService
         // event, so the driver does not wait for it.
         _jobs.EnqueueDriverScoreRecalculation(driverId);
 
+        await AnnounceTripChangedAsync(trip.Id, TripStatus.Completed, cancellationToken);
+
         return TripDto.From(trip);
     }
 
@@ -184,6 +187,19 @@ public sealed class TripService : ITripService
     /// every active Safety Manager (in-app + email) when its severity is High. The event is already saved, so a
     /// step that fails is logged and never turns the driver's request into an error.
     /// </summary>
+    /// <summary>The trip is already saved: a failed push only delays the staff's count until its next refresh.</summary>
+    private async Task AnnounceTripChangedAsync(int tripId, TripStatus status, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _liveEvents.PublishTripChangedAsync(tripId, status.ToString(), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Trip {TripId} is {Status} but the change could not be pushed to the staff.", tripId, status);
+        }
+    }
+
     private async Task AnnounceAsync(DrivingEvent drivingEvent, CancellationToken cancellationToken)
     {
         Trip? trip;
@@ -223,7 +239,7 @@ public sealed class TripService : ITripService
                 RoleNames.SafetyManager,
                 "High-severity event",
                 $"{trip.Driver.FullName} ({trip.Vehicle.PlateNumber}): {Describe(drivingEvent.Type)} at " +
-                $"{drivingEvent.SpeedKmh:0.#} km/h on trip #{trip.Id}, {drivingEvent.OccurredAt:yyyy-MM-dd HH:mm} UTC.",
+                $"{drivingEvent.SpeedKmh:0.#} km/h on trip #{trip.Id}, {FleetTime.Format(drivingEvent.OccurredAt)}.",
                 $"/events/{drivingEvent.Id}",
                 cancellationToken);
         }
@@ -234,8 +250,7 @@ public sealed class TripService : ITripService
     }
 
     /// <summary>"HarshBraking" → "harsh braking", for notification text.</summary>
-    private static string Describe(DrivingEventType type) =>
-        Regex.Replace(type.ToString(), "(?<!^)([A-Z])", " $1").ToLowerInvariant();
+    private static string Describe(DrivingEventType type) => EventLabels.InSentence(type);
 
     /// <summary>"2026-12-05T10:15:00Z" arrives as UTC; a time with an offset is converted; one with no zone is taken as UTC.</summary>
     private static DateTime ToUtc(DateTime value) => value.Kind switch
