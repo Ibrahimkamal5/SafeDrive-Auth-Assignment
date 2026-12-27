@@ -85,6 +85,9 @@ export const routes: Routes = [
       // Notification links from the API use /coaching-sessions and /coaching-sessions/{id}.
       { path: 'coaching-sessions', redirectTo: 'coaching', pathMatch: 'full' },
       { path: 'coaching-sessions/:id', redirectTo: 'coaching' },
+      // Dispute and High-severity notifications link to /events/{id}; the events page lists the event
+      // (staff open on the disputes waiting for a decision).
+      { path: 'events/:id', redirectTo: 'events' },
 
       // Driver
       {

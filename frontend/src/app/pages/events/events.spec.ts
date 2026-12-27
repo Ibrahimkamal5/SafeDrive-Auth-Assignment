@@ -8,6 +8,7 @@ import { Auth } from '../../services/auth';
 import { ConfirmService } from '../../services/confirm';
 import { DriversApi } from '../../services/drivers';
 import { EventsApi } from '../../services/events';
+import { ShellData } from '../../services/shell-data';
 import { ToastService } from '../../services/toast';
 import type { DrivingEventDto } from '../../models/driving-event.models';
 
@@ -54,6 +55,8 @@ describe('Events', () => {
 
   let currentRole: ReturnType<typeof signal<string | null>>;
 
+  let shell: { loadActivity: ReturnType<typeof vi.fn<ShellData['loadActivity']>> };
+
   const pageResult = {
     items: [sampleEvent],
     page: 1,
@@ -93,6 +96,8 @@ describe('Events', () => {
 
     confirm.ask.mockResolvedValue(true);
 
+    shell = { loadActivity: vi.fn<ShellData['loadActivity']>() };
+
     await TestBed.configureTestingModule({
       imports: [Events],
       providers: [
@@ -120,6 +125,7 @@ describe('Events', () => {
           },
         },
         { provide: ToastService, useValue: toast },
+        { provide: ShellData, useValue: shell },
       ],
     }).compileComponents();
 
@@ -213,6 +219,7 @@ describe('Events', () => {
     });
 
     expect(toast.success).toHaveBeenCalled();
+    expect(shell.loadActivity).not.toHaveBeenCalled(); // drivers have no disputes count
   });
 
   it('should reject a dispute reason shorter than five characters', async () => {
@@ -299,6 +306,7 @@ describe('Events', () => {
     expect(confirm.ask).toHaveBeenCalled();
     expect(api.acceptDispute).toHaveBeenCalledWith(disputedEvent.id);
     expect(toast.success).toHaveBeenCalledWith('The event was kept in the driver’s score.');
+    expect(shell.loadActivity).toHaveBeenCalledTimes(1); // the sidebar count of open disputes
   });
 
   it('should allow staff to remove a disputed event from the score with a note', async () => {
@@ -319,6 +327,7 @@ describe('Events', () => {
     });
 
     expect(toast.success).toHaveBeenCalledWith('The event was removed from the driver’s score.');
+    expect(shell.loadActivity).toHaveBeenCalledTimes(1); // the sidebar count of open disputes
   });
 
   it('should not allow a driver to accept a disputed event', async () => {

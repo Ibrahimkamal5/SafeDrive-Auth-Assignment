@@ -111,7 +111,11 @@ export class ShellData {
     });
   }
 
-  private loadActivity(): void {
+  /**
+   * Reloads trips in progress and open disputes (Admin, Safety Manager), for example after the events page
+   * keeps or removes a disputed event, so the sidebar count does not wait for the next refresh.
+   */
+  loadActivity(): void {
     this.http.get<DashboardActivity>(`${this.base}/dashboard/activity`).subscribe({
       next: (activity) => this.activitySignal.set(activity),
       error: (error: HttpErrorResponse) => this.onError(error),

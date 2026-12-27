@@ -29,6 +29,7 @@ import { Auth } from '../../services/auth';
 import { ConfirmService } from '../../services/confirm';
 import { DriversApi } from '../../services/drivers';
 import { EventsApi } from '../../services/events';
+import { ShellData } from '../../services/shell-data';
 import { ToastService } from '../../services/toast';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -90,6 +91,7 @@ export class Events implements OnInit {
   private readonly auth = inject(Auth);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly shell = inject(ShellData);
 
   protected readonly role = this.auth.role;
   protected readonly isStaff = computed(
@@ -379,6 +381,9 @@ export class Events implements OnInit {
         );
         this.finishAction();
         this.loadEvents();
+        if (action === 'dismiss') {
+          this.shell.loadActivity(); // one dispute fewer in the sidebar count
+        }
       },
       error: (error: unknown) => {
         this.submitting.set(false);
@@ -438,6 +443,7 @@ export class Events implements OnInit {
         this.busyId.set(null);
         this.toast.success('The event was kept in the driver’s score.');
         this.loadEvents();
+        this.shell.loadActivity(); // one dispute fewer in the sidebar count
       },
       error: (error: unknown) => {
         this.busyId.set(null);
