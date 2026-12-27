@@ -109,6 +109,10 @@ export class Auth {
   logout(reason: LogoutReason = 'signed-out'): void {
     const wasLoggedIn = this.session() !== null;
     this.clear();
+    if (wasLoggedIn && reason === 'signed-out') {
+      // The API removes the HttpOnly Hangfire cookie, which the app cannot delete; a failure changes nothing here.
+      this.http.post<void>(`${this.baseUrl}/logout`, null).subscribe({ error: () => undefined });
+    }
     if (!wasLoggedIn && reason === 'expired') {
       return;
     }

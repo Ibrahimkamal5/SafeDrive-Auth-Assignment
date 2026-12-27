@@ -103,6 +103,21 @@ describe('Auth', () => {
     expect(auth.isLoggedIn()).toBe(false);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: {} });
+
+    // The API removes the HttpOnly Hangfire cookie the browser may still hold.
+    const req = http.expectOne('/api/auth/logout');
+    expect(req.request.method).toBe('POST');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('does not call the API when the session simply expires', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(response()));
+    const auth = setup();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    auth.logout('expired');
+
+    http.expectNone('/api/auth/logout');
   });
 
   it('logs out by itself when the token expires', () => {
