@@ -22,10 +22,11 @@ public class TripStartTests
     private const int OtherCar = 2;
 
     private readonly InMemoryTripRepository _trips = new();
+    private readonly RecordingLiveEventPublisher _live = new();
 
     private TripService Service() => new(
         _trips,
-        new NullLiveEventPublisher(),
+        _live,
         new RecordingNotificationService(),
         new ZeroPenaltyScoring(),
         new NullBackgroundJobQueue(),
@@ -40,6 +41,7 @@ public class TripStartTests
 
         Assert.Equal("InProgress", trip.Status);
         Assert.Equal(Car, trip.VehicleId);
+        Assert.Equal(new[] { (trip.Id, "InProgress") }, _live.TripChanges);   // the staff's count updates at once
     }
 
     [Fact]
@@ -59,6 +61,7 @@ public class TripStartTests
         var error = await Assert.ThrowsAsync<ConflictException>(() => Service().StartAsync(Driver, In(Car)));
         Assert.Contains("vehicle is already on a trip", error.Message);
         Assert.Single(_trips.All);   // nothing was saved for the second driver
+        Assert.Single(_live.TripChanges);   // and nothing was announced for it
     }
 
     [Fact]
@@ -128,9 +131,17 @@ internal sealed class InMemoryTripRepository : ITripRepository
         throw new NotSupportedException();
 }
 
-internal sealed class NullLiveEventPublisher : ILiveEventPublisher
+internal sealed class RecordingLiveEventPublisher : ILiveEventPublisher
 {
+    public List<(int TripId, string Status)> TripChanges { get; } = [];
+
     public Task PublishAsync(LiveEventDto liveEvent, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task PublishTripChangedAsync(int tripId, string status, CancellationToken cancellationToken = default)
+    {
+        TripChanges.Add((tripId, status));
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class ZeroPenaltyScoring : IScoringService
