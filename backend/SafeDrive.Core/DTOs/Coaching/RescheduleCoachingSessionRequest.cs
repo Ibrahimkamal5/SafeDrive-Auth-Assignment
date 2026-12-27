@@ -4,6 +4,6 @@ namespace SafeDrive.Core.DTOs.Coaching;
 
 public sealed class RescheduleCoachingSessionRequest
 {
-    [Required]
+    [Required(ErrorMessage = "ScheduledAt is required.")]
     public DateTimeOffset? ScheduledAt { get; set; }
 }
