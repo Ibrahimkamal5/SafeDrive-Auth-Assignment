@@ -14,9 +14,10 @@ namespace SafeDrive.Core.Services;
 
 /// <summary>
 /// Trip lifecycle (brief §3.3). FR-10: a driver starts a trip in a vehicle; the trip is In Progress and
-/// a driver can have only one trip In Progress. The partial unique index
-/// <c>UX_Trips_OneInProgressPerDriver</c> backs the rule up for two requests sent at the same moment
-/// (the unique violation becomes 409 in <c>GlobalExceptionHandler</c>).
+/// a driver can have only one trip In Progress. A vehicle is also on one trip at a time: a second driver
+/// cannot start a trip in a vehicle that is already on the road. The partial unique indexes
+/// <c>UX_Trips_OneInProgressPerDriver</c> and <c>UX_Trips_OneInProgressPerVehicle</c> back both rules up for
+/// two requests sent at the same moment (the unique violation becomes 409 in <c>GlobalExceptionHandler</c>).
 /// FR-11 / FR-19: every saved driving event is also pushed to the live monitoring screen, and a high-severity
 /// event notifies every Safety Manager (FR-24, in-app + email).
 /// FR-12: the driver ends the trip with the distance driven; the trip is scored (FR-15) and the driver's
@@ -58,6 +59,9 @@ public sealed class TripService : ITripService
 
         if (await _trips.HasTripInProgressAsync(driverId, cancellationToken))
             throw new ConflictException("You already have a trip in progress. End it before starting a new one.");
+
+        if (await _trips.IsVehicleOnTripAsync(vehicleId, cancellationToken))
+            throw new ConflictException("This vehicle is already on a trip in progress. Choose another vehicle.");
 
         var trip = new Trip
         {

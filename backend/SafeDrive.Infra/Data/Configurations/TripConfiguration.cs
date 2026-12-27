@@ -33,6 +33,12 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
             .HasFilter("\"Status\" = 'InProgress'")
             .HasDatabaseName("UX_Trips_OneInProgressPerDriver");
 
+        // FR-10: a vehicle is on one trip at a time. Named, so the plain foreign-key index below stays.
+        builder.HasIndex(t => t.VehicleId, "UX_Trips_OneInProgressPerVehicle")
+            .IsUnique()
+            .HasFilter("\"Status\" = 'InProgress'");
+        builder.HasIndex(t => t.VehicleId);
+
         builder.HasIndex(t => new { t.DriverId, t.StartedAt });   // 30-day score, FR-13
         builder.HasIndex(t => t.StartedAt);                        // date-range filter
 

@@ -17,6 +17,9 @@ public interface ITripRepository
 
     Task<bool> VehicleExistsAsync(int vehicleId, CancellationToken cancellationToken = default);
 
+    /// <summary>True when another trip is In Progress in this vehicle (one vehicle, one driver at a time).</summary>
+    Task<bool> IsVehicleOnTripAsync(int vehicleId, CancellationToken cancellationToken = default);
+
     Task AddAsync(Trip trip, CancellationToken cancellationToken = default);
 
     /// <summary>The trip alone, without driver, vehicle or events (read-only, FR-11). Null if it does not exist.</summary>
