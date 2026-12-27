@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
 import { EmptyState } from '../../components/ui/empty-state/empty-state';
@@ -13,6 +14,7 @@ import { apiErrorMessage } from '../../helpers/api-error';
 import type { PagedResult } from '../../models/api.models';
 import type { NotificationItem } from '../../models/shell.models';
 import { Auth } from '../../services/auth';
+import { LiveMonitoring } from '../../services/live-monitoring';
 import { NotificationsApi } from '../../services/notifications';
 import { ShellData } from '../../services/shell-data';
 import { ToastService } from '../../services/toast';
@@ -24,6 +26,8 @@ const PAGE_SIZE = 10;
 /**
  * Displays user notifications and supports reading and managing them.
  * Implements the notification requirements defined in FR-24.
+ * A notification pushed by the server while the page is open appears at the top of the first page at once,
+ * like the bell count (#127).
  */
 @Component({
   selector: 'app-notifications',
@@ -56,6 +60,12 @@ export class Notifications implements OnInit {
     { value: 'all', label: 'All notifications' },
     { value: 'unread', label: 'Unread' },
   ];
+
+  constructor() {
+    inject(LiveMonitoring)
+      .notifications$.pipe(takeUntilDestroyed())
+      .subscribe((notification) => this.addLive(notification));
+  }
 
   /** Loads the first page once Angular has created the component. */
   ngOnInit(): void {
@@ -93,6 +103,24 @@ export class Notifications implements OnInit {
           this.state.set('error');
         },
       });
+  }
+
+  /**
+   * A new notification is unread, so it belongs on the first page of both filters. Other pages only update the
+   * total, so the list the user is reading does not move.
+   */
+  private addLive(notification: NotificationItem): void {
+    if (this.items().some((item) => item.id === notification.id)) {
+      return;
+    }
+
+    const total = this.totalCount() + 1;
+    this.totalCount.set(total);
+    this.totalPages.set(Math.max(1, Math.ceil(total / PAGE_SIZE)));
+
+    if (this.page() === 1 && this.state() === 'ready') {
+      this.items.update((items) => [notification, ...items].slice(0, PAGE_SIZE));
+    }
   }
 
   protected setFilter(value: string): void {
