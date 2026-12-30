@@ -97,6 +97,33 @@ public sealed class UserRepository : IUserRepository
     public async Task AddAsync(User user, CancellationToken cancellationToken = default) =>
         await _db.Users.AddAsync(user, cancellationToken);
 
+    public async Task SetPasswordResetTokenAsync(User user, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken = default)
+    {
+        user.PasswordResetTokenHash = tokenHash;
+        user.PasswordResetExpiresAt = expiresAt;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> ConsumePasswordResetTokenAsync(
+        string tokenHash,
+        string passwordHash,
+        DateTime now,
+        CancellationToken cancellationToken = default)
+    {
+        var updated = await _db.Users
+            .Where(user => user.PasswordResetTokenHash == tokenHash
+                && user.PasswordResetExpiresAt > now)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(user => user.PasswordHash, passwordHash)
+                .SetProperty(user => user.PasswordResetTokenHash, (string?)null)
+                .SetProperty(user => user.PasswordResetExpiresAt, (DateTime?)null)
+                .SetProperty(user => user.MustChangePassword, false)
+                .SetProperty(user => user.FailedLoginCount, 0)
+                .SetProperty(user => user.LockedAt, (DateTime?)null), cancellationToken);
+
+        return updated == 1;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         _db.SaveChangesAsync(cancellationToken);
 

@@ -9,6 +9,9 @@ import {
   LoginRequest,
   LoginResponse,
   LogoutReason,
+  RegisterRequest,
+  RequestPasswordResetRequest,
+  ResetPasswordRequest,
 } from '../models/auth.models';
 import { UserSummary } from '../models/user.models';
 
@@ -80,6 +83,18 @@ export class Auth {
       tap((response) => this.start(response)),
       map((response) => response.user),
     );
+  }
+
+  register(request: RegisterRequest): Observable<UserSummary> {
+    return this.http.post<UserSummary>(`${this.baseUrl}/register`, request);
+  }
+
+  requestPasswordReset(request: RequestPasswordResetRequest): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/forgot-password`, request);
+  }
+
+  resetPassword(request: ResetPasswordRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/reset-password`, request);
   }
 
   /** Replaces the password; the API returns a new token (mustChangePassword = false), which replaces the old one. */

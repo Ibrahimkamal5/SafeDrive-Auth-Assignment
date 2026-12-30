@@ -82,6 +82,13 @@ git config --global user.email "the-email-on-your-github-account@example.com"
 4. **Frontend:** install Node.js 22.22+ or 24.15+, then `cd frontend`, `npm install`, `npm start` and open
    `http://localhost:4200` (the API must be running). Details: [`frontend/README.md`](frontend/README.md).
 
+### Environment variables
+
+Use .NET User Secrets or deployment environment variables for configuration. Required names are
+`ConnectionStrings__DefaultConnection` and `Jwt__Key`. Optional mail and reset-link settings are
+`Smtp__Host`, `Smtp__Port`, `Smtp__EnableSsl`, `Smtp__From`, `Smtp__Username`, `Smtp__Password`,
+`Smtp__PickupDirectory`, and `PasswordReset__FrontendBaseUrl`. Do not put real values in this repository.
+
 ## Demo logins
 
 Created automatically when the API starts (development / demo only). The accounts use the team members'

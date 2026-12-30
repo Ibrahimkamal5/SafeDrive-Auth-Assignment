@@ -1,3 +1,9 @@
+using System.IO;
+using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using Microsoft.Extensions.Logging;
 using SafeDrive.Core.Common;
 using SafeDrive.Core.DTOs.Auth;
 using SafeDrive.Core.Entities;
@@ -14,14 +20,54 @@ public sealed class AuthService : IAuthService
     private const string InvalidCredentials = "Invalid email or password.";
 
     private readonly IUserRepository _users;
+    private readonly IRoleRepository _roles;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITokenService _tokenService;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<AuthService> _logger;
 
-    public AuthService(IUserRepository users, IPasswordHasher passwordHasher, ITokenService tokenService)
+    public AuthService(
+        IUserRepository users,
+        IRoleRepository roles,
+        IPasswordHasher passwordHasher,
+        ITokenService tokenService,
+        IEmailSender emailSender,
+        ILogger<AuthService> logger)
     {
         _users = users;
+        _roles = roles;
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
+        _emailSender = emailSender;
+        _logger = logger;
+    }
+
+    public async Task<UserSummaryDto> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        if (await _users.EmailExistsAsync(email, cancellationToken))
+        {
+            throw new ConflictException("A user with this email already exists.");
+        }
+
+        var driverRole = await _roles.GetByNameAsync(RoleNames.Driver, cancellationToken)
+            ?? throw new InvalidOperationException("The Driver role is missing from the database.");
+
+        var user = new User
+        {
+            Role = driverRole,
+            FullName = request.FullName.Trim(),
+            Email = email,
+            PhoneNumber = request.PhoneNumber.Trim(),
+            PasswordHash = _passwordHasher.Hash(request.Password),
+            MustChangePassword = false,
+            IsActive = true,
+            JoinedAt = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc)
+        };
+
+        await _users.AddAsync(user, cancellationToken);
+        await _users.SaveChangesAsync(cancellationToken);
+        return UserSummaryDto.From(user);
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
@@ -67,6 +113,57 @@ public sealed class AuthService : IAuthService
         return new LoginResponse(token.Token, token.ExpiresAt, UserSummaryDto.From(user));
     }
 
+    public async Task RequestPasswordResetAsync(
+        string email,
+        string frontendBaseUrl,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _users.GetByEmailAsync(email.Trim().ToLowerInvariant(), cancellationToken);
+        if (user is null)
+        {
+            return;
+        }
+
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        var expiresAt = DateTime.UtcNow.AddMinutes(15);
+        await _users.SetPasswordResetTokenAsync(user, tokenHash, expiresAt, cancellationToken);
+
+        var resetLink = $"{frontendBaseUrl.TrimEnd('/')}/reset-password?token={Uri.EscapeDataString(token)}";
+        var encodedLink = HtmlEncoder.Default.Encode(resetLink);
+        var body = $"""
+            <p>Hello {HtmlEncoder.Default.Encode(user.FullName)},</p>
+            <p>Use this link to choose a new SafeDrive password. It expires in 15 minutes and can only be used once.</p>
+            <p><a href="{encodedLink}">Reset your password</a></p>
+            <p>If you did not request this, you can ignore this email.</p>
+            """;
+        try
+        {
+            await _emailSender.SendAsync(user.Email, "Reset your SafeDrive password", body, cancellationToken);
+        }
+        catch (SmtpException exception)
+        {
+            _logger.LogError(exception, "Password reset email delivery failed for user {UserId}.", user.Id);
+        }
+        catch (IOException exception)
+        {
+            _logger.LogError(exception, "Password reset email pickup failed for user {UserId}.", user.Id);
+        }
+    }
+
+    public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token)));
+        var passwordHash = _passwordHasher.Hash(request.Password);
+        var consumed = await _users.ConsumePasswordResetTokenAsync(
+            tokenHash, passwordHash, DateTime.UtcNow, cancellationToken);
+        if (!consumed)
+        {
+            throw new BadRequestException("This password reset link is invalid or has expired.");
+        }
+    }
+
     public async Task<UserSummaryDto> GetCurrentUserAsync(int userId, CancellationToken cancellationToken = default)
     {
         var user = await _users.GetByIdAsync(userId, cancellationToken)
@@ -92,6 +189,8 @@ public sealed class AuthService : IAuthService
         }
 
         user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
+        user.PasswordResetTokenHash = null;
+        user.PasswordResetExpiresAt = null;
         user.MustChangePassword = false;
         await _users.SaveChangesAsync(cancellationToken);
 

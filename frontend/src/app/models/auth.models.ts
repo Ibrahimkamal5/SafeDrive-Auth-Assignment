@@ -10,6 +10,27 @@ export interface LoginRequest {
   password: string;
 }
 
+/** Body of POST /api/auth/register. Public accounts are SafeDrive Drivers. */
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  password: string;
+  confirmPassword: string;
+}
+
+/** Body of POST /api/auth/forgot-password. */
+export interface RequestPasswordResetRequest {
+  email: string;
+}
+
+/** Body of POST /api/auth/reset-password. */
+export interface ResetPasswordRequest {
+  token: string;
+  password: string;
+  confirmPassword: string;
+}
+
 /** Body of POST /api/auth/change-password. */
 export interface ChangePasswordRequest {
   currentPassword: string;

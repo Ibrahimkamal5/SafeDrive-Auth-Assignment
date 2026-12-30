@@ -33,6 +33,8 @@ CREATE TABLE "Users" (
     "FullName"           VARCHAR(100)  NOT NULL,
     "Email"              VARCHAR(256)  NOT NULL,   -- saved lower-case by the service
     "PasswordHash"       VARCHAR(500)  NOT NULL,   -- never the plain password
+    "PasswordResetTokenHash" VARCHAR(64) NULL,     -- one-time reset token hash; never the token
+    "PasswordResetExpiresAt" TIMESTAMPTZ NULL,
     "PhoneNumber"        VARCHAR(20)   NOT NULL,
     "PhotoUrl"           VARCHAR(500)  NULL,
     "LicenceNumber"      VARCHAR(50)   NULL,       -- drivers only

@@ -14,10 +14,24 @@ namespace SafeDrive.API.Controllers;
 public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IConfiguration _configuration;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IConfiguration configuration)
     {
         _authService = authService;
+        _configuration = configuration;
+    }
+
+    /// <summary>Creates a SafeDrive Driver account (FR-01).</summary>
+    [AllowAnonymous]
+    [HttpPost("register")]
+    [ProducesResponseType<UserSummaryDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UserSummaryDto>> Register(RegisterRequest request, CancellationToken cancellationToken)
+    {
+        var user = await _authService.RegisterAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(Login), user);
     }
 
     /// <summary>Logs in with e-mail and password and returns a JWT (FR-02).</summary>
@@ -37,6 +51,32 @@ public sealed class AuthController : ControllerBase
         var response = await _authService.LoginAsync(request, cancellationToken);
         HangfireDashboardAuthorization.ClearCookie(Response);
         return Ok(response);
+    }
+
+    /// <summary>Requests a single-use password-reset link. The response does not reveal whether the e-mail exists.</summary>
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(
+        RequestPasswordResetRequest request,
+        CancellationToken cancellationToken)
+    {
+        var frontendBaseUrl = _configuration["PasswordReset:FrontendBaseUrl"]
+            ?? throw new InvalidOperationException("PasswordReset:FrontendBaseUrl is not configured.");
+        await _authService.RequestPasswordResetAsync(request.Email, frontendBaseUrl, cancellationToken);
+        return Ok(new { message = "If an account exists for that email, a password reset link has been sent." });
+    }
+
+    /// <summary>Consumes a password-reset link and stores a hash of the new password.</summary>
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _authService.ResetPasswordAsync(request, cancellationToken);
+        return NoContent();
     }
 
     /// <summary>

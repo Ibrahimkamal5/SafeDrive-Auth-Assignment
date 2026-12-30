@@ -1,27 +1,28 @@
+
 {
   "/api": {
-    "target": "https://localhost:7001",
+    "target": "http://localhost:5001",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "warn"
   },
   "/uploads": {
-    "target": "https://localhost:7001",
+    "target": "http://localhost:5001",
     "secure": false,
     "changeOrigin": true
   },
   "/openapi": {
-    "target": "https://localhost:7001",
+    "target": "http://localhost:5001",
     "secure": false,
     "changeOrigin": true
   },
   "/hangfire": {
-    "target": "https://localhost:7001",
+    "target": "http://localhost:5001",
     "secure": false,
     "changeOrigin": true
   },
   "/hubs": {
-    "target": "https://localhost:7001",
+    "target": "http://localhost:5001",
     "secure": false,
     "changeOrigin": true,
     "ws": true

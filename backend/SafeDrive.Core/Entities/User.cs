@@ -21,6 +21,11 @@ public class User
     /// <summary>Hash of the password, never the plain text.</summary>
     public string PasswordHash { get; set; } = string.Empty;
 
+    /// <summary>SHA-256 hash of the single-use password-reset token, when one is pending.</summary>
+    public string? PasswordResetTokenHash { get; set; }
+
+    public DateTime? PasswordResetExpiresAt { get; set; }
+
     public string PhoneNumber { get; set; } = string.Empty;
 
     public string? PhotoUrl { get; set; }

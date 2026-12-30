@@ -26,6 +26,24 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    path: 'register',
+    title: 'Create account · SafeDrive',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/register/register').then((m) => m.Register),
+  },
+  {
+    path: 'forgot-password',
+    title: 'Forgot password · SafeDrive',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    title: 'Reset password · SafeDrive',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/reset-password/reset-password').then((m) => m.ResetPassword),
+  },
+  {
     path: 'forbidden',
     title: 'Access denied · SafeDrive',
     loadComponent: () => import('./pages/forbidden/forbidden').then((m) => m.Forbidden),

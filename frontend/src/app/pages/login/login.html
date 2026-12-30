@@ -65,6 +65,17 @@
         </div>
       }
 
+      @if (registered() === '1') {
+        <div class="alert alert-success small" role="status" animate.enter="sd-enter-rise">
+          Your SafeDrive account is ready. Sign in to continue.
+        </div>
+      }
+      @if (reason() === 'reset') {
+        <div class="alert alert-success small" role="status" animate.enter="sd-enter-rise">
+          Your password has been changed. Sign in with your new password.
+        </div>
+      }
+
       @if (error(); as message) {
         <div class="alert alert-danger small" role="alert" animate.enter="sd-enter-rise">
           {{ message }}
@@ -124,7 +135,7 @@
           }
         </div>
 
-        <p class="forgot">Forgot your password? Ask your administrator to reset it.</p>
+        <p class="forgot"><a routerLink="/forgot-password">Forgot your password?</a></p>
 
         <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="submitting()">
           @if (submitting()) {
@@ -139,6 +150,7 @@
         <div class="role-chips">
           <span>Admin</span><span>Safety Manager</span><span>Driver</span>
         </div>
+        <p class="auth-switch">New to SafeDrive? <a routerLink="/register">Create an account</a></p>
       </div>
     </div>
 

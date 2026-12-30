@@ -35,6 +35,12 @@ public interface IUserRepository
 
     Task AddAsync(User user, CancellationToken cancellationToken = default);
 
+    /// <summary>Sets a password-reset token on an existing user.</summary>
+    Task SetPasswordResetTokenAsync(User user, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken = default);
+
+    /// <summary>Atomically consumes a valid reset token, ensuring it can only be used once.</summary>
+    Task<bool> ConsumePasswordResetTokenAsync(string tokenHash, string passwordHash, DateTime now, CancellationToken cancellationToken = default);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 

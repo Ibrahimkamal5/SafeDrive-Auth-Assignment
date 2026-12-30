@@ -65,6 +65,9 @@ backend/
      },
      "Jwt": {
        "Key": "A_LONG_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS"
+     },
+     "PasswordReset": {
+       "FrontendBaseUrl": "http://localhost:4200"
      }
    }
    ```
@@ -107,6 +110,23 @@ origin. When the frontend is hosted on another origin, list it under `Cors:Allow
 - Read the current user in a controller with `User.GetUserId()` (`Extensions/ClaimsPrincipalExtensions.cs`).
 - Token claims: `sub` (user id), `email`, `name`, `role`, `must_change_password`. Lifetime: `Jwt:ExpiresMinutes`.
 - Passwords are hashed with PBKDF2 (ASP.NET Core Identity `PasswordHasher`); deactivated accounts get **403**.
+- Public registration creates a Driver account, while account recovery stores only a SHA-256 hash of a random
+  single-use reset token. Links expire after 15 minutes and are sent by SMTP (`Smtp:Host`) or written as `.eml`
+  files to `Smtp:PickupDirectory` in development. Configure `PasswordReset:FrontendBaseUrl` for the frontend origin.
+- To deliver reset emails through Gmail, enable 2-Step Verification and create a Google App Password. From the
+  `backend` folder, store the settings in User Secrets (never in the repository), replacing the two placeholders:
+
+  ```powershell
+  dotnet user-secrets set "Smtp:Host" "smtp.gmail.com" --project SafeDrive.API
+  dotnet user-secrets set "Smtp:Port" "587" --project SafeDrive.API
+  dotnet user-secrets set "Smtp:EnableSsl" "true" --project SafeDrive.API
+  dotnet user-secrets set "Smtp:From" "YOUR_GMAIL_ADDRESS" --project SafeDrive.API
+  dotnet user-secrets set "Smtp:Username" "YOUR_GMAIL_ADDRESS" --project SafeDrive.API
+  dotnet user-secrets set "Smtp:Password" "YOUR_GOOGLE_APP_PASSWORD" --project SafeDrive.API
+  ```
+
+  Restart the API after setting these values. The address used in `From` and `Username` should be the Gmail
+  account that created the App Password.
 - **Account lockout** (`SafeDrive.Core/Common/LoginLockout.cs`): three consecutive wrong passwords lock the account
   and the login answers **403**, even with the correct password. Drivers and Safety Managers stay locked until an
   Admin calls `POST /api/users/{id}/unlock`; an Admin account unlocks itself after 15 minutes so the system always

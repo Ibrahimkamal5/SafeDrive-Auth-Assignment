@@ -28,7 +28,8 @@ app may already use it.
 
 ### 1.2 Authentication and roles
 
-- Every endpoint needs `Authorization: Bearer <token>` except `POST /api/auth/login` and the OpenAPI document
+- Every endpoint needs `Authorization: Bearer <token>` except the public registration, login and password-reset
+  endpoints and the OpenAPI document
   (brief §2: there are no public pages).
   This is enforced by a fallback policy, so a new endpoint is protected even if you forget `[Authorize]`.
 - Roles: `Admin`, `SafetyManager`, `Driver`. Use the constants in `Core/Common/RoleNames.cs`
@@ -135,7 +136,10 @@ Final states (Accepted, Dismissed, Completed, Missed) refuse every action.
 
 | Method | Route | Who | Body | Success | Errors |
 |---|---|---|---|---|---|
+| POST | `/api/auth/register` | Anyone | `{ fullName, email, phoneNumber, password, confirmPassword }` | 201 `UserSummaryDto` (Driver role) | 400, 409 duplicate e-mail |
 | POST | `/api/auth/login` | Anyone | `{ email, password }` | 200 `{ token, expiresAt, user }` | 400, 401, 403 deactivated or locked |
+| POST | `/api/auth/forgot-password` | Anyone | `{ email }` | 200 generic confirmation (does not reveal whether the e-mail exists) | 400 |
+| POST | `/api/auth/reset-password` | Anyone | `{ token, password, confirmPassword }` | 204 | 400 invalid, expired or reused token / invalid password |
 | GET | `/api/auth/me` | Signed in | | 200 `UserSummaryDto` | 401 |
 | POST | `/api/auth/change-password` | Signed in | `{ currentPassword, newPassword }` | 200 new `{ token, expiresAt, user }` | 400, 401 |
 | POST | `/api/auth/logout` | Anyone | | 204; removes the HttpOnly Hangfire dashboard cookie (login removes it too, #125) | |
